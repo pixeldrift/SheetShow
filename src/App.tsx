@@ -140,6 +140,8 @@ function App() {
   const away = showData || showOutput; // the editor is hidden while the Data or Output tab is showing
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [multiMode, setMultiMode] = useState(false);
+  /** The picture being cropped on the canvas (its edges move while the picture stays put). */
+  const [cropId, setCropId] = useState<string | null>(null);
   const [clipboard, setClipboard] = useState<DesignItem[]>([]);
   const [saveState, setSaveState] = useState<"saved" | "error">("saved");
   /** `grab` is where on the chip it was picked up, so it keeps that exact place under the finger as it travels (null for a table cell, which is shown as a small chip at the pointer). */
@@ -1126,7 +1128,7 @@ function App() {
       else if (mod && (event.code === "BracketRight" || event.code === "BracketLeft")) { if (has) { event.preventDefault(); arrange(event.code === "BracketRight" ? (event.shiftKey ? "front" : "up") : (event.shiftKey ? "back" : "down")); } }
       else if (mod && key === "g") { event.preventDefault(); if (event.shiftKey) ungroupSelected(); else groupSelected(); }
       else if (key === "delete" || key === "backspace") { if (has) { event.preventDefault(); deleteSelected(); } }
-      else if (key === "escape") setSelectedIds([]);
+      else if (key === "escape") { if (cropId) setCropId(null); else setSelectedIds([]); }
       else if (has && key.startsWith("arrow")) {
         event.preventDefault();
         const step = event.shiftKey ? 0.1 : snap ? 0.05 : 0.01;
@@ -1171,6 +1173,8 @@ function App() {
     const timer = window.setTimeout(() => setTour(tourPlace), 900);
     return () => window.clearTimeout(timer);
   }, [tourPlace, guide.tours, guide.tourSeen, quiet, tourOk]);
+  // Cropping ends when something else is picked or the tab changes.
+  useEffect(() => { if (cropId && (selectedIds.length !== 1 || selectedIds[0] !== cropId || workspace !== "template" || away)) setCropId(null); }, [cropId, selectedIds, workspace, away]);
   /** Output tab: open one sheet in the page layout. */
   const openSheet = (K: number) => {
     setShowOutput(false); setShowData(false); switchWorkspace("layout");
@@ -1238,6 +1242,7 @@ function App() {
 
           <div className="editor-content">
             <div className="canvas-frame">
+              {cropId && workspace === "template" && <div className="override-chip crop-chip" role="status">Cropping · drag an edge to trim, drag the picture to slide it <button type="button" onClick={() => setCropId(null)}>Done</button></div>}
               {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> Editing only <strong>{recordLabel(currentRecord)}</strong></div>}
               <Viewport
                 containerRef={viewportRef}
@@ -1260,7 +1265,7 @@ function App() {
                   <TemplateStage
                     items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={template.width} height={template.height} zoom={view.zoom}
                     selectedIds={selectedIds} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
-                    onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit}
+                    cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit}
                   />
                 ) : (
                   stack ? (
@@ -1345,6 +1350,7 @@ function App() {
                 onDelete: deleteVariant, onRules: setRules, onBasis: (variantBasis) => setSheet((sh) => ({ ...sh, variantBasis })),
               }}
               onClose={() => setInspectorOpen(false)}
+              crop={{ id: cropId, onToggle: (id) => { setCropId((c) => (c === id ? null : id)); setSelectedIds([id]); } }}
             />
           </div>
           <button className="drawer-toggle left" title="Show the Fields and Layers drawer (your data columns, and every object in the design)" aria-label="Show fields" aria-pressed={dataOpen} onPointerDown={(e) => drawers.start("left", e, "open")} onClick={(e) => { if (e.detail === 0) setDataOpen(true); }}>

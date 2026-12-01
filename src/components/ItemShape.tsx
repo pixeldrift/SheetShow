@@ -7,6 +7,7 @@ import { PX_PER_IN, valueFor } from "../lib/data";
 import { fontStack } from "../lib/fonts";
 import { layoutText, spacingPx, type TextLayout } from "../lib/text";
 import { ImageFxFilter, hasImageFx } from "./ImageFxFilter";
+import { pictureRect, rememberSize, useNaturalSize, visibleCrop, type Crop } from "../lib/crop";
 
 type Props = {
   item: DesignItem;
@@ -22,6 +23,8 @@ type Props = {
   raw?: boolean;
   /** Editor only: mark selected text that is linked to the data with a small database icon. */
   badge?: boolean;
+  /** Editor only: this picture is being cropped, so the whole picture shows faded behind its frame. */
+  cropMode?: boolean;
   /** This item has hand edits on this record's copy. */
   overridden?: boolean;
   /** Set for the editable canvas; omitted for thumbnails and print output. */
@@ -63,11 +66,17 @@ export const OVERRIDE = "#7c5cdb"; // violet marks anything that has been hand-e
 const PT = 96 / 72; // CSS px per point
 
 /** Tries each URL in turn (a web source can fail, leaving a library fallback). */
-function ImageLayer({ urls, w, h, fit, editor, label }: { urls: string[]; w: number; h: number; fit: "cover" | "contain"; editor: boolean; label: string }) {
+function ImageLayer({ urls, w, h, fit, editor, label, crop, itemId }: { urls: string[]; w: number; h: number; fit: "cover" | "contain"; editor: boolean; label: string; crop?: Crop; itemId?: string }) {
   const [index, setIndex] = useState(0);
   const key = urls.join("\n");
   useEffect(() => setIndex(0), [key]);
   const url = urls[index];
+  const size = useNaturalSize(url);
+  useEffect(() => { if (size && itemId) rememberSize(itemId, size); }, [size, itemId]);
+  if (url && crop && size) {
+    const r = pictureRect(size, crop, w, h, fit);
+    return <image href={url} x={r.x} y={r.y} width={r.w} height={r.h} preserveAspectRatio="none" onError={() => setIndex((n) => n + 1)} />;
+  }
   if (url) return <image href={url} width={w} height={h} preserveAspectRatio={fit === "contain" ? "xMidYMid meet" : "xMidYMid slice"} onError={() => setIndex((n) => n + 1)} />;
   if (!editor) return null; // missing pictures print blank; the editor shows a tile so you can see and fix them
   return (
@@ -80,7 +89,7 @@ function ImageLayer({ urls, w, h, fit, editor, label }: { urls: string[]; w: num
 }
 
 /** One design object as SVG, positioned in inches. Shared by the editor, page layout and print output. */
-export function ItemShape({ item: source, record, meta, outline, zoom = 1, interactive, overridden, raw, badge, onPointerDown }: Props) {
+export function ItemShape({ item: source, record, meta, outline, zoom = 1, interactive, overridden, raw, badge, cropMode, onPointerDown }: Props) {
   const images = useImages();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const { item, w, boxH, h, fontSize, lines } = layoutItem(source, record, meta, raw);
@@ -94,6 +103,8 @@ export function ItemShape({ item: source, record, meta, outline, zoom = 1, inter
   // Frame: drawn inside the box so it never pushes past the item's edges. Rectangles keep their legacy 1px outline.
   const hasStroke = !!item.stroke && item.stroke !== "none";
   const strokePx = hasStroke ? (item.strokeWidth !== undefined ? item.strokeWidth * PT : item.type === "rect" ? 1 : PT) : 0;
+  const dash: Record<string, unknown> = item.strokeStyle === "dashed" ? { strokeDasharray: `${Math.max(strokePx * 3, 4)} ${Math.max(strokePx * 2, 3)}` }
+    : item.strokeStyle === "dotted" ? { strokeDasharray: `0 ${Math.max(strokePx * 2, 3)}`, strokeLinecap: "round" } : {};
   // Text boxes can have a background and frame too; they follow the text's own frame height.
   const shapeH = item.type === "text" ? h : boxH;
   const radii = cornerRadii(item, w, shapeH);
@@ -120,6 +131,7 @@ export function ItemShape({ item: source, record, meta, outline, zoom = 1, inter
     else if (item.src) urls = [item.src];
   }
 
+  const cropSize = useNaturalSize(item.type === "image" && cropMode ? urls[0] : undefined);
   const shadow = item.shadow;
   return (
     <g
@@ -137,16 +149,21 @@ export function ItemShape({ item: source, record, meta, outline, zoom = 1, inter
         </defs>
       )}
       <g opacity={(item.opacity ?? 1) * (source._ruleHidden ? 0.22 : 1)} filter={shadow ? `url(#${uid}s)` : undefined}>
-        {item.type === "rect" && outlineShape(strokePx / 2, { fill: item.fill ?? "#e9eee9", stroke: hasStroke ? item.stroke : "none", strokeWidth: strokePx })}
+        {item.type === "rect" && outlineShape(strokePx / 2, { fill: item.fill ?? "#e9eee9", stroke: hasStroke ? item.stroke : "none", strokeWidth: strokePx, ...dash })}
         {item.type === "image" && (
           <>
-            <g clipPath={`url(#${uid}c)`}><g filter={hasImageFx(item.imageFx) ? `url(#${uid}fx)` : undefined}><ImageLayer urls={urls} w={w} h={boxH} fit={item.imageFit ?? "cover"} editor={editor} label={missingLabel} /></g></g>
-            {strokePx > 0 && outlineShape(strokePx / 2, { fill: "none", stroke: item.stroke, strokeWidth: strokePx, pointerEvents: "none" })}
+            {cropMode && cropSize && urls[0] && (() => {
+              // Cropping: the whole picture shows faded, so you can see how much is available outside the frame.
+              const r = pictureRect(cropSize, visibleCrop(item.crop, cropSize, w, boxH, item.imageFit ?? "cover"), w, boxH, item.imageFit ?? "cover");
+              return <image href={urls[0]} x={r.x} y={r.y} width={r.w} height={r.h} preserveAspectRatio="none" opacity={0.3} pointerEvents="none" />;
+            })()}
+            <g clipPath={`url(#${uid}c)`}><g filter={hasImageFx(item.imageFx) ? `url(#${uid}fx)` : undefined}><ImageLayer urls={urls} w={w} h={boxH} fit={item.imageFit ?? "cover"} editor={editor} label={missingLabel} crop={item.crop} itemId={item.id} /></g></g>
+            {strokePx > 0 && outlineShape(strokePx / 2, { fill: "none", stroke: item.stroke, strokeWidth: strokePx, pointerEvents: "none", ...dash })}
           </>
         )}
         {item.type === "text" && (
           <>
-            {(item.fill || hasStroke) && outlineShape(strokePx / 2, { fill: item.fill ?? "none", stroke: hasStroke ? item.stroke : "none", strokeWidth: strokePx })}
+            {(item.fill || hasStroke) && outlineShape(strokePx / 2, { fill: item.fill ?? "none", stroke: hasStroke ? item.stroke : "none", strokeWidth: strokePx, ...dash })}
             {/* Invisible hit area so thin text is easy to grab with a finger. */}
             {editor && <rect width={w} height={h} fill="transparent" />}
             <g clipPath={item.overflow === "clip" ? `url(#${uid}t)` : undefined}><text x={textX} y={padT + fontSize * 1.15} fontFamily={fontStack(item.fontFamily)} fontStyle={item.italic ? "italic" : "normal"} letterSpacing={item.letterSpacing ? spacingPx(item) : undefined} style={item.kerning === false ? { fontKerning: "none" } : undefined} textDecoration={item.underline ? "underline" : undefined} fontSize={fontSize} fontWeight={item.weight ?? 500} fill={item.color ?? "#34443d"} textAnchor={anchor}
