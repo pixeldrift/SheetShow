@@ -63,6 +63,7 @@ import { ID, addColumn, blankRow, columnsOf, duplicateRows, isIncluded, keepOneR
 import { PrintSheets } from "./components/PrintSheets";
 import { matchedStock } from "./components/StockPicker";
 import { buildSequence, defaultPlan, describePlan, perSheetOf, sheetIndexOf } from "./lib/packet";
+import { lastTextStyle, rememberTextStyle } from "./lib/textStyle";
 import { footprint, freeSpot, gridPlacements, numbering, numberingMode, placementsOf, renumber } from "./lib/placements";
 import { bleedLimits, effectiveBleed, gapsFor, maxBleed } from "./lib/bleed";
 
@@ -228,7 +229,7 @@ function App() {
   const setMainSheet = setSheetOf(mainId);
   const setPlan = part("plan", "plan");
   /** Override mode on the template page: every edit below is kept for the record being previewed, and only that record. */
-  const recMode = workspace === "template" && instanceMode && !preview;
+  const recMode = workspace === "template" && instanceMode;
   const recOverride = recMode ? instanceOverrides[currentRecord[ID]] : undefined;
   const liveItems = useMemo(() => (recMode ? applyOverride(items, recOverride) : items), [recMode, items, recOverride]);
   const selectedItems = useMemo(() => liveItems.filter((item) => selectedIds.includes(item.id)), [liveItems, selectedIds]);
@@ -253,7 +254,7 @@ function App() {
   const [cardSel, setCardSel] = useState<{ page: string; id: string } | null>(null);
   const [showOrder, setShowOrder] = useState(false);
   /** Hand-arranging the page: pick, drag, add and delete cards. (Override mode is the other thing you can do on a sheet.) */
-  const arranging = workspace === "layout" && !instanceMode && !preview && !away;
+  const arranging = workspace === "layout" && !instanceMode && !away;
   const selectedCard = cardSel ? placementsOf(D.sheets[cardSel.page] ?? sheet, template.width, template.height).find((c) => c.id === cardSel.id) ?? null : null;
   const cardPage = cardSel?.page ?? activeId;
   /** Any change to the cards turns that page into a hand-arranged one (starting from what the grid gave). */
@@ -555,8 +556,10 @@ function App() {
   };
 
   // ── Items ───────────────────────────────────────────────────────────────
-  const updateItem = useCallback((id: string, patch: Partial<DesignItem>, coalesce?: string) =>
-    history.set((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)), { coalesce }), [history.set]);
+  const updateItem = useCallback((id: string, patch: Partial<DesignItem>, coalesce?: string) => {
+    if (!recMode && itemsRef.current.find((i) => i.id === id)?.type === "text") rememberTextStyle(patch); // the next text object starts like this one
+    return history.set((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)), { coalesce });
+  }, [history.set]);
 
   const addItem = (item: DesignItem) => {
     history.set((list) => [...list, item]);
@@ -570,7 +573,7 @@ function App() {
   };
 
   const addText = (field?: string, x = 0.5, y = 0.5) =>
-    addItem({ id: uid(), type: "text", x, y, w: 2.5, h: 0.28, text: field ? fieldDisplayName(field) : "Your text", field, fontSize: 12, color: "#34443d", weight: 500, visible: true });
+    addItem({ id: uid(), type: "text", x, y, w: 2.5, h: 0.28, text: field ? fieldDisplayName(field) : "Your text", field, fontSize: 12, color: "#34443d", weight: 500, ...lastTextStyle(), visible: true });
 
   /** Text with a white background, a thin frame and some padding: a ready-made box for notes and labels. */
   const addShape = () => addItem({ id: uid(), type: "rect", x: 0.35, y: 0.35, w: 1.1, h: 0.65, fill: "#e9eee9", stroke: "#cbd5cc", visible: true });
@@ -605,7 +608,10 @@ function App() {
   const groupSelected = () => { if (selectedItems.length > 1) history.set((list) => groupItems(list, selectedIds, nextGroupName(list))); };
   const ungroupSelected = () => history.set((list) => ungroupItems(list, selectedIds));
   const renameGroup = (groupId: string, name: string) => history.set((list) => renameGroupIn(list, groupId, name), { coalesce: `rename-group:${groupId}` });
-  const updateMany = (ids: string[], patch: Partial<DesignItem>, coalesce?: string) => history.set((list) => list.map((item) => (ids.includes(item.id) ? { ...item, ...patch } : item)), coalesce ? { coalesce } : undefined);
+  const updateMany = (ids: string[], patch: Partial<DesignItem>, coalesce?: string) => {
+    if (!recMode && items.some((i) => ids.includes(i.id) && i.type === "text")) rememberTextStyle(patch);
+    return history.set((list) => list.map((item) => (ids.includes(item.id) ? { ...item, ...patch } : item)), coalesce ? { coalesce } : undefined);
+  };
   const selectGroupOf = (id: string) => { const item = items.find((i) => i.id === id); if (item) setSelectedIds(item.groupId ? items.filter((i) => i.groupId === item.groupId).map((i) => i.id) : [id]); };
   const scaleGroup = (updates: { id: string; x: number; y: number; w: number; h: number; fontSize?: number }[]) => history.set((list) => {
     const byId = new Map(updates.map((u) => [u.id, u]));
@@ -1153,7 +1159,7 @@ function App() {
         palette={palette("edit")} onPalette={setPalette("edit")} canDock={canDock} />) },
     { id: "align", always: false, node: <AlignBar units={unitsOf(items, selectedIds).length} onAlign={align} onDistribute={distribute} palette={palette("align")} onPalette={setPalette("align")} canDock={canDock} /> },
     { id: "arrange", always: false, node: <ArrangeBar onArrange={arrange} palette={palette("arrange")} onPalette={setPalette("arrange")} canDock={canDock} /> },
-  ].filter((t) => !preview || t.id === "edit") : [];
+  ] : [];
   const dockedNow = (id: string) => palette(id).docked && canDock;
   // Floating palettes show when there is something to act on; docked ones stay put in the toolbar.
   const templateTools = {
@@ -1259,7 +1265,7 @@ function App() {
                 onBackgroundClick={() => { setSelectedIds([]); setInstanceSel(null); setCardSel(null); }}
                 marqueeMode={multiMode && workspace === "template"}
                 onMarquee={workspace === "template" ? onMarquee : undefined}
-                paperClassName={`${preview ? "preview" : ""}${stack ? " stack" : ""}`}
+                paperClassName={`${preview && workspace === "layout" ? "preview" : ""}${stack ? " stack" : ""}`}
               >
                 {workspace === "template" ? (
                   <TemplateStage
@@ -1289,13 +1295,13 @@ function App() {
                 )}
               </Viewport>
 
-              {workspace === "layout" && !preview && (
+              {workspace === "layout" && (
                 <div className="variant-bar" data-no-pan role="tablist" aria-label="Pages">
                   {D.pages.map((p, i) => <button key={p.id} role="tab" aria-selected={p.id === activeId} className={p.id === activeId ? "variant-chip active" : "variant-chip"} onClick={() => goToPage(p.id)} title={`Show ${p.name}`}>{D.pages.length > 1 ? `${String.fromCharCode(65 + i)} · ${p.name}` : p.name}</button>)}
                   <button className="variant-chip" onClick={() => addPage()} title="Add another page template: a letter, the back of a page, a second sheet style" aria-label="Add a page">+<Spark id="add-page" title="Add a page template" text="Make a second layout, like the back of a page or a letter, then choose what prints under What prints." /></button>
                 </div>
               )}
-              {workspace === "template" && !preview && (
+              {workspace === "template" && (
                 <div className="variant-bar" data-no-pan role="tablist" aria-label="Templates">
                   {variants.map((v, i) => <button key={v.id} role="tab" aria-selected={v.id === variantId} className={v.id === variantId ? "variant-chip active" : "variant-chip"} onClick={() => { setActiveVariant(v.id); setSelectedIds([]); }} title={`Edit ${v.name}`}>{variants.length > 1 ? `${String.fromCharCode(65 + i)} · ${v.name}` : v.name}</button>)}
                   <button className="variant-chip" onClick={addVariant} title="Add another template, e.g. to alternate colors between records" aria-label="Add a template">+<Spark id="add-template" title="Alternate templates" text="Add a second design, then set rules for when it applies, like every other record, or if a conference attendee is a presenter." /></button>

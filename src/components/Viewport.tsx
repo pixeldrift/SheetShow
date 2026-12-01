@@ -75,7 +75,29 @@ export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, width
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const twoFingers = useRef<{ dist: number; zoom: number; mid: { x: number; y: number }; pan: { x: number; y: number } } | null>(null);
   const midOf = () => { const [a, b] = [...touches.current.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) }; };
+  // ── Spacebar (desktop): hold it and drag anywhere, even over objects, to move the canvas ──
+  const spaceDown = useRef(false);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  useEffect(() => {
+    const typing = (t: EventTarget | null) => { const el = t as HTMLElement | null; return !!el && (["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || el.isContentEditable); };
+    const visible = () => !!containerRef.current && containerRef.current.getClientRects().length > 0 && !document.querySelector(".dialog-scrim, .tour-layer");
+    const down = (e: KeyboardEvent) => { if (e.code !== "Space" || typing(e.target) || !visible()) return; e.preventDefault(); if (!spaceDown.current) { spaceDown.current = true; setSpaceHeld(true); } };
+    const up = (e: KeyboardEvent) => { if (e.code !== "Space" || !spaceDown.current) return; e.preventDefault(); spaceDown.current = false; setSpaceHeld(false); };
+    const reset = () => { spaceDown.current = false; setSpaceHeld(false); };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", reset);
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", reset); };
+  }, [containerRef]);
   const onPointerDownCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (spaceDown.current && event.pointerType === "mouse" && event.button === 0) {
+      // Space is held: this press moves the canvas and never reaches the objects under it.
+      event.stopPropagation(); event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      gesture.current = { kind: "pan", pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, panX: viewRef.current.pan.x, panY: viewRef.current.pan.y, moved: true };
+      return;
+    }
     if (event.pointerType !== "touch" || (event.target as HTMLElement).closest("[data-no-pan]")) return;
     touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (touches.current.size < 2) return;
@@ -201,7 +223,7 @@ export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, width
   return (
     <div
       ref={containerRef}
-      className="viewport"
+      className={spaceHeld ? "viewport space-pan" : "viewport"}
       onPointerDownCapture={onPointerDownCapture}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

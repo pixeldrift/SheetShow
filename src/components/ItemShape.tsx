@@ -25,6 +25,8 @@ type Props = {
   badge?: boolean;
   /** Editor only: this picture is being cropped, so the whole picture shows faded behind its frame. */
   cropMode?: boolean;
+  /** Print preview: no hover outlines or marks on things that are not selected. */
+  quiet?: boolean;
   /** This item has hand edits on this record's copy. */
   overridden?: boolean;
   /** Set for the editable canvas; omitted for thumbnails and print output. */
@@ -89,7 +91,7 @@ function ImageLayer({ urls, w, h, fit, editor, label, crop, itemId }: { urls: st
 }
 
 /** One design object as SVG, positioned in inches. Shared by the editor, page layout and print output. */
-export function ItemShape({ item: source, record, meta, outline, zoom = 1, interactive, overridden, raw, badge, cropMode, onPointerDown }: Props) {
+export function ItemShape({ item: source, record, meta, outline, zoom = 1, interactive, overridden, raw, badge, cropMode, quiet, onPointerDown }: Props) {
   const images = useImages();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const { item, w, boxH, h, fontSize, lines } = layoutItem(source, record, meta, raw);
@@ -184,24 +186,24 @@ export function ItemShape({ item: source, record, meta, outline, zoom = 1, inter
         );
       })()}
       {/* Outline sits exactly on the frame edge, so the resize handles (centered on the same edge) attach to it. */}
-      {editor && !outline && <rect className="hover-outline" width={w} height={h} fill="none" stroke={ACCENT} strokeWidth={1 / zoom} pointerEvents="none" />}
-      {source._ruleHidden && editor && <rect width={w} height={h} fill="none" stroke="#8f968d" strokeWidth={1 / zoom} strokeDasharray={`${3 / zoom} ${3 / zoom}`} pointerEvents="none" />}
-      {overridden && !outline && <rect width={w} height={h} fill="none" stroke={OVERRIDE} strokeWidth={1.5 / zoom} strokeDasharray={`${4 / zoom} ${3 / zoom}`} pointerEvents="none" />}
+      {editor && !outline && !quiet && <rect className="hover-outline" width={w} height={h} fill="none" stroke={ACCENT} strokeWidth={1 / zoom} pointerEvents="none" />}
+      {source._ruleHidden && editor && !quiet && <rect width={w} height={h} fill="none" stroke="#8f968d" strokeWidth={1 / zoom} strokeDasharray={`${3 / zoom} ${3 / zoom}`} pointerEvents="none" />}
+      {overridden && !outline && !quiet && <rect width={w} height={h} fill="none" stroke={OVERRIDE} strokeWidth={1.5 / zoom} strokeDasharray={`${4 / zoom} ${3 / zoom}`} pointerEvents="none" />}
       {outline && <rect width={w} height={h} fill="none" stroke={outline === "primary" && overridden ? OVERRIDE : ACCENT} strokeWidth={(outline === "primary" ? 1.5 : 1) / zoom} strokeOpacity={outline === "primary" ? 1 : 0.7} pointerEvents="none" />}
     </g>
   );
 }
 
 /** A full template rendered at natural size, clipped to its bounds. In page edit mode its items can be picked. */
-export function TemplateThumbnail({ items, record, meta, width, height, bleed = 0, interactive, selectedItemId, overriddenIds, zoom }: {
+export function TemplateThumbnail({ items, record, meta, width, height, bleed = 0, interactive, quiet, selectedItemId, overriddenIds, zoom }: {
   items: DesignItem[]; record: RecordRow; meta: RecordMeta; width: number; height: number; /** Artwork may run this far (inches) past the trim edge. */ bleed?: number;
-  interactive?: boolean; selectedItemId?: string | null; overriddenIds?: Set<string>; zoom?: number;
+  interactive?: boolean; quiet?: boolean; selectedItemId?: string | null; overriddenIds?: Set<string>; zoom?: number;
 }) {
   return (
     <svg className="template-thumb" width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} viewBox={`${-bleed * PX_PER_IN} ${-bleed * PX_PER_IN} ${(width + bleed * 2) * PX_PER_IN} ${(height + bleed * 2) * PX_PER_IN}`}
       style={bleed ? { position: "absolute", left: -bleed * PX_PER_IN, top: -bleed * PX_PER_IN } : undefined}>
       {items.filter((item) => item.visible !== false && !item.reference).map((item) => (
-        <ItemShape key={item.id} item={item} record={record} meta={meta} interactive={interactive} zoom={zoom}
+        <ItemShape key={item.id} item={item} record={record} meta={meta} interactive={interactive} quiet={quiet} zoom={zoom}
           outline={interactive && selectedItemId === item.id ? "primary" : undefined} overridden={overriddenIds?.has(item.id)} />
       ))}
     </svg>

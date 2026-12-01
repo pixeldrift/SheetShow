@@ -127,7 +127,6 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
   };
 
   const startMove = (event: PointerEvent<SVGGElement>, item: DesignItem) => {
-    if (preview) return;
     event.stopPropagation();
     releaseFocus();
     if (cropId === item.id) {
@@ -330,8 +329,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
   return (
     <svg
       ref={svgRef}
-      className={preview && !bleed ? "template-svg clip" : "template-svg"}
-      style={preview && bleed ? { clipPath: `inset(${-bleed * PX_PER_IN}px)` } : undefined}
+      className="template-svg"
       width={width * PX_PER_IN}
       height={height * PX_PER_IN}
       viewBox={`0 0 ${width * PX_PER_IN} ${height * PX_PER_IN}`}
@@ -350,9 +348,13 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         <rect x={margins.left * PX_PER_IN} y={margins.top * PX_PER_IN} width={Math.max(0, width - margins.left - margins.right) * PX_PER_IN} height={Math.max(0, height - margins.top - margins.bottom) * PX_PER_IN}
           fill="none" stroke="#7c5cdb" strokeWidth="1" strokeDasharray="5 4" opacity="0.7" pointerEvents="none" />
       ) : null}
-      {items.filter((item) => item.visible !== false && !(preview && item.reference)).map((item) => (
-        <ItemShape key={item.id} item={item} record={record} meta={meta} outline={!preview && selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge={!preview} cropMode={cropId === item.id} onPointerDown={(event) => startMove(event, item)} />
-      ))}
+      {/* Print preview: artwork past the edge of the card is hidden, and only what is selected still shows its editing marks. You can keep selecting and editing. */}
+      {preview && <defs><clipPath id="previewClip"><rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} /></clipPath></defs>}
+      <g clipPath={preview ? "url(#previewClip)" : undefined}>
+        {items.filter((item) => item.visible !== false && !(preview && item.reference)).map((item) => (
+          <ItemShape key={item.id} item={item} record={record} meta={meta} outline={selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge cropMode={cropId === item.id} quiet={preview} onPointerDown={(event) => startMove(event, item)} />
+        ))}
+      </g>
       {!preview && bleed > 0 && (
         // Drawn over the artwork so the edge is always visible: a long-dash-and-dot amber line with a pale halo, so it reads differently from the solid orange selection and ruler guides, the pink snap lines and the violet margin guide.
         <g fill="none" pointerEvents="none">
@@ -385,7 +387,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
       ) : l.axis === "x"
         ? <line key={i} x1={l.at * PX_PER_IN} x2={l.at * PX_PER_IN} y1={l.from * PX_PER_IN} y2={l.to * PX_PER_IN} stroke="#e2337f" strokeWidth={1 / zoom} pointerEvents="none" />
         : <line key={i} y1={l.at * PX_PER_IN} y2={l.at * PX_PER_IN} x1={l.from * PX_PER_IN} x2={l.to * PX_PER_IN} stroke="#e2337f" strokeWidth={1 / zoom} pointerEvents="none" />)}
-      {!preview && group.length > 1 && (() => {
+      {group.length > 1 && (() => {
         const box = boundsOf(group), reach = 30 / zoom;
         const x = box.x * PX_PER_IN, y = box.y * PX_PER_IN, w = box.w * PX_PER_IN, h = box.h * PX_PER_IN;
         return (
@@ -408,7 +410,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
           </g>
         );
       })()}
-      {!preview && single && !single.locked && single.visible !== false && (() => {
+      {single && !single.locked && single.visible !== false && (() => {
         const { w, h } = itemFrame(single, record, meta, rawFields), rotation = single.rotation ?? 0;
         const reach = 30 / zoom;
         return (

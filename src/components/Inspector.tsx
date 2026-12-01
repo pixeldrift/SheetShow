@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { kindIcon } from "./LayersPanel";
 import type { DrawerChrome } from "./DrawerChrome";
 import {
-  ChevronDown, FileText, LayoutTemplate, Plus, Shapes, Group, Ungroup,
+  ChevronDown, CircleHelp, FileText, LayoutTemplate, Plus, Shapes, Group, Ungroup,
   AlignCenter, AlignLeft, AlignRight, AlertTriangle, BadgeCheck, ChevronRight, Copy, Eye, EyeOff, FileImage,
   CaseUpper, Hash, Image as ImageIcon, Italic, Underline, Layers, TextCursorInput, Link2Off, ListFilter, Lock, RotateCcw, RotateCw, Search, SlidersHorizontal, Square, Trash2, Type, Unlock,
   X, Filter,
@@ -208,6 +208,7 @@ function ItemProperties({ cropState, multi, item, onUpdate, onDuplicate, onDelet
   const patch = (p: Partial<DesignItem>, key?: string) => onUpdate(item.id, p, key ?? `prop:${item.id}:${Object.keys(p).join()}`);
   const [tokenMode, toggleTokenMode] = useTokenMode();
   const [convertAt, setConvertAt] = useState<{ x: number; y: number; w: number } | null>(null);
+  const [tipsOpen, setTipsOpen] = useState(false);
   const convertRef = useRef<HTMLButtonElement>(null);
   const convert = (action: () => void) => { setConvertAt(null); action(); };
   // With several objects selected, `item` is a merge of them: values that differ are left blank and listed in `multi.mixed`.
@@ -254,8 +255,11 @@ function ItemProperties({ cropState, multi, item, onUpdate, onDuplicate, onDelet
             )}
             {!item.field && (
               <>
-                <p className="hint">Press Enter for a new line. Pick a field in the Fields drawer to link this text, or write your own wording with fields in double braces: <code>{"{{city}}, {{state}} {{zip}}"}</code>. Extra spaces tidy themselves.</p>
-                <p className="hint">Only when there is a value: <code>{"{{first}} {{last}}{{?title}}, {{title}}{{/}}"}</code>. Compare with <code>=</code> <code>!=</code> <code>contains</code> <code>starts</code> <code>ends</code> (add <code>!</code> to negate a word), put <code>~</code> before a quoted value to match loosely (ignoring spaces and punctuation), join with <code>and</code> / <code>or</code>, and use <code>{"{{else}}"}</code>: <code>{"{{?type = \"VIP\"}}★{{else}}·{{/}}"}</code>.</p>
+                <button type="button" className="help-toggle" aria-expanded={tipsOpen} onClick={() => setTipsOpen((o) => !o)}><CircleHelp size={13} /> Writing tips <ChevronDown size={12} className="help-chevron" /></button>
+                {tipsOpen && <div className="help-fold">
+                  <p className="hint">Press Enter for a new line. Pick a field in the Fields drawer to link this text, or write your own wording with fields in double braces: <code>{"{{city}}, {{state}} {{zip}}"}</code>. Extra spaces tidy themselves.</p>
+                  <p className="hint">Only when there is a value: <code>{"{{first}} {{last}}{{?title}}, {{title}}{{/}}"}</code>. Compare with <code>=</code> <code>!=</code> <code>contains</code> <code>starts</code> <code>ends</code> (add <code>!</code> to negate a word), put <code>~</code> before a quoted value to match loosely (ignoring spaces and punctuation), join with <code>and</code> / <code>or</code>, and use <code>{"{{else}}"}</code>: <code>{"{{?type = \"VIP\"}}★{{else}}·{{/}}"}</code>.</p>
+                </div>}
                 {mergeIssues(item.text ?? "", imageTools.columns).map((issue) => <p key={issue} className="hint warn">{issue}</p>)}
               </>
             )}

@@ -1250,3 +1250,10 @@ html,body{touch-action:manipulation}
 
 .crop-chip{pointer-events:auto!important;background:#fff6ea;border-color:#f1c9a3;color:#a8601f;max-width:calc(100% - 24px);white-space:normal;text-align:center}
 .crop-chip button{margin-left:8px;border:0;background:#d17c4b;color:#fff;border-radius:999px;padding:3px 12px;font-weight:700}
+.viewport.space-pan,.viewport.space-pan *{cursor:grab!important}.viewport.space-pan:active,.viewport.space-pan:active *{cursor:grabbing!important}
+
+/* Writing tips: a roll-up behind a small help button */
+.help-toggle{display:flex;align-items:center;gap:5px;margin:6px 0 2px;padding:3px 0;border:0;background:transparent;color:#8a7a6f;font-size:11px;font-weight:700}
+.help-toggle[aria-expanded="true"]{color:#b86e46}
+.help-toggle[aria-expanded="true"] .help-chevron{transform:rotate(180deg)}
+.help-fold{border-left:2px solid #efd6c5;padding-left:10px;margin:2px 0 6px}
