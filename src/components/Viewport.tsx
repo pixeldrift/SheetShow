@@ -13,6 +13,8 @@ type Props = {
   widthIn: number;
   heightIn: number;
   showRulers: boolean;
+  /** The smallest zoom allowed. Lower than the usual minimum when the content is very large. */
+  minZoom?: number;
   /** Bleed in inches (template page): the rulers and guide lines sit outside it, and guides may be placed within it. */
   bleedIn?: number;
   guides: Guide[];
@@ -37,13 +39,15 @@ type Gesture =
  * Pan / zoom surface. The page is centered in the viewport and offset by `view.pan`,
  * so a pan of (0, 0) is always "centered" regardless of drawer state or zoom.
  */
-export function Viewport({ containerRef, view, onView, widthIn, heightIn, showRulers, bleedIn = 0, guides, onGuides, onRulerDoubleClick, onBackgroundClick, marqueeMode, onMarquee, children, paperClassName }: Props) {
+export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, widthIn, heightIn, showRulers, bleedIn = 0, guides, onGuides, onRulerDoubleClick, onBackgroundClick, marqueeMode, onMarquee, children, paperClassName }: Props) {
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<Gesture | null>(null);
   const paperRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
+  const minRef = useRef(minZoom);
+  minRef.current = minZoom;
 
   const paperW = widthIn * PX_PER_IN * view.zoom;
   const paperH = heightIn * PX_PER_IN * view.zoom;
@@ -57,7 +61,7 @@ export function Viewport({ containerRef, view, onView, widthIn, heightIn, showRu
       event.preventDefault();
       const current = viewRef.current;
       if (event.ctrlKey || event.metaKey) {
-        onView({ zoom: clamp(current.zoom * Math.exp(-event.deltaY * 0.01), MIN_ZOOM, MAX_ZOOM) });
+        onView({ zoom: clamp(current.zoom * Math.exp(-event.deltaY * 0.01), minRef.current, MAX_ZOOM) });
       } else {
         onView({ pan: { x: current.pan.x - event.deltaX, y: current.pan.y - event.deltaY } });
       }
@@ -90,7 +94,7 @@ export function Viewport({ containerRef, view, onView, widthIn, heightIn, showRu
       const start = twoFingers.current, host = containerRef.current;
       if (!start || touches.current.size !== 2 || !host) return;
       const m = midOf(), box = host.getBoundingClientRect();
-      const zoom = clamp(start.zoom * (m.dist / start.dist), MIN_ZOOM, MAX_ZOOM);
+      const zoom = clamp(start.zoom * (m.dist / start.dist), minRef.current, MAX_ZOOM);
       // the spot of the page that was under the fingers stays under them, whatever the zoom does
       const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
       const qx = (start.mid.x - cx - start.pan.x) / start.zoom, qy = (start.mid.y - cy - start.pan.y) / start.zoom;

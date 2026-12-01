@@ -15,7 +15,7 @@ type Props = {
   snap: boolean; onSnap: () => void;
   snapOptions: SnapOptions; onSnapOptions: (options: SnapOptions) => void;
   preview: boolean; onPreview: () => void;
-  zoom: number; onZoom: (zoom: number) => void; onZoomPreset: () => void;
+  zoom: number; minZoom?: number; onZoom: (zoom: number) => void; onZoomPreset: () => void;
   multi: boolean; onMulti: () => void;
   /** Page layout: arrows from card to card in record order, and a quick way to add a card. */
   showOrder?: boolean; onShowOrder?: () => void; onAddCard?: () => void;
@@ -86,7 +86,7 @@ export function Toolbar(p: Props) {
       {p.docked}
       <div className="toolbar-spacer" />
       <div className="zoom-control">
-        <input aria-label="Zoom level" className="zoom-slider" type="range" min={Math.log(MIN_ZOOM)} max={Math.log(MAX_ZOOM)} step="0.01" value={Math.log(p.zoom)} onChange={(e) => p.onZoom(Math.exp(Number(e.target.value)))} />
+        <input aria-label="Zoom level" className="zoom-slider" type="range" min={Math.log(p.minZoom ?? MIN_ZOOM)} max={Math.log(MAX_ZOOM)} step="0.01" value={Math.log(p.zoom)} onChange={(e) => p.onZoom(Math.exp(Number(e.target.value)))} />
         <ZoomField zoom={p.zoom} onZoom={p.onZoom} onPreset={p.onZoomPreset} />
       </div>
 

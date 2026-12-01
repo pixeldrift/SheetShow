@@ -500,14 +500,19 @@ function App() {
   const widthOf = (w: Workspace) => (w === "template" ? template.width : stack ? stackW : sheet.pageWidth);
   const heightOf = (w: Workspace) => (w === "template" ? template.height : stack ? stackH : sheet.pageHeight);
 
-  const fitZoom = (w: Workspace) => {
+  /** The zoom that shows the whole thing in the window, however big it is. */
+  const rawFit = (w: Workspace) => {
     const el = viewportRef.current;
     const availW = Math.max(120, (el?.clientWidth ?? 800) - 110);
     const availH = Math.max(120, (el?.clientHeight ?? 600) - 150);
     // A scrolling column fits the sheet's width (you scroll for the rest); everything else fits whole.
     const fitH = w === "layout" && pageView === "scroll" ? Infinity : availH / (heightOf(w) * PX_PER_IN);
-    return Number(clamp(Math.min(availW / (widthOf(w) * PX_PER_IN), fitH), MIN_ZOOM, MAX_ZOOM).toFixed(2));
+    return Math.min(availW / (widthOf(w) * PX_PER_IN), fitH);
   };
+  /** The smallest zoom depends on how big the thing is: a business card stops at 10%, but a 4 by 3 foot banner can go as small as it takes to see all of it (and then half as small again). */
+  const minZoomFor = (w: Workspace) => Math.max(0.005, Math.min(MIN_ZOOM, rawFit(w) * 0.5));
+  const minZoom = minZoomFor(workspace);
+  const fitZoom = (w: Workspace) => Number(clamp(rawFit(w), minZoomFor(w), MAX_ZOOM).toFixed(3));
 
   // First visit to a workspace (or after its size changed from a preset): fit and center it.
   useLayoutEffect(() => {
@@ -516,7 +521,7 @@ function App() {
   // Changing how sheets are shown (or how many there are) refits.
   useEffect(() => { setViews((v) => ({ ...v, layout: { ...v.layout, fitted: false } })); }, [pageView, pageCount, sheet.pageWidth, sheet.pageHeight]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const setZoom = (zoom: number) => patchView({ zoom: clamp(zoom, MIN_ZOOM, MAX_ZOOM) });
+  const setZoom = (zoom: number) => patchView({ zoom: clamp(zoom, minZoom, MAX_ZOOM) });
   const toggleZoomPreset = () => {
     const fit = fitZoom(workspace);
     const zoom = Math.abs(view.zoom - fit) < 0.02 ? 1 : fit;
@@ -1217,7 +1222,7 @@ function App() {
           snap={snap} onSnap={() => setSnap((v) => !v)} snapOptions={snapOptions} onSnapOptions={changeSnapOptions}
           preview={preview} onPreview={() => setPreview((v) => !v)}
           multi={multiMode} onMulti={() => setMultiMode((v) => !v)}
-          zoom={view.zoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset}
+          zoom={view.zoom} minZoom={minZoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset}
           showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
         />
 
@@ -1236,6 +1241,7 @@ function App() {
               {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> Editing only <strong>{recordLabel(currentRecord)}</strong></div>}
               <Viewport
                 containerRef={viewportRef}
+                minZoom={minZoom}
                 view={view}
                 onView={patchView}
                 widthIn={widthOf(workspace)}
