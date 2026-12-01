@@ -145,7 +145,7 @@ export function LayoutStage(p: Props) {
               const inner = (
                 <>
               {record && meta && info
-              ? <TemplateThumbnail items={info.items} record={record} width={templateWidth} height={templateHeight} bleed={p.bleed} meta={meta} interactive={p.edit && !preview} selectedItemId={sel} overriddenIds={overriddenIds} zoom={p.zoom} />
+              ? <TemplateThumbnail items={info.items} record={record} width={templateWidth} height={templateHeight} bleed={p.bleed} meta={meta} interactive={p.edit} quiet={preview} selectedItemId={sel} overriddenIds={overriddenIds} zoom={p.zoom} />
               : <span className="empty-slot">Empty</span>}
               {editingHere && record && meta && id && <InlineTextEditor item={editingHere} initial={valueFor(editingHere, record, meta)} onCommit={(v) => p.onCommitText?.(v)} onCancel={() => p.onCancelEdit?.()} />}
                 </>
@@ -154,11 +154,11 @@ export function LayoutStage(p: Props) {
                 ? <div className="card-rotor" style={{ left: ((fp.w - templateWidth) / 2) * PX_PER_IN, top: ((fp.h - templateHeight) / 2) * PX_PER_IN, width: templateWidth * PX_PER_IN, height: templateHeight * PX_PER_IN, transform: `rotate(${card.rotation}deg)` }}>{inner}</div>
                 : inner;
             })()}
-            {p.arrange && p.selectedCard === card.id && !preview && (
+            {p.arrange && p.selectedCard === card.id && (
               <button type="button" className="card-rotate" data-no-pan aria-label="Turn the card a quarter" title="Turn a quarter (R)" onClick={(e) => { e.stopPropagation(); p.onRotateCard?.(card.id); }}><RotateCw size={13} /></button>
             )}
-            {!preview && record && <span className="slot-number" title={`This is record ${index + 1} of your data`}><Database size={10} />{index + 1}</span>}
-            {!preview && (
+            {(!preview || (p.arrange && p.selectedCard === card.id)) && record && <span className="slot-number" title={`This is record ${index + 1} of your data`}><Database size={10} />{index + 1}</span>}
+            {(!preview || (p.arrange && p.selectedCard === card.id)) && (
               <span className={p.arrange && p.selectedCard === card.id ? "slot-position editing" : "slot-position"} data-no-pan title={`Record ${card.number} on this sheet. Cards with the same number show the same record.`}>
                 {p.arrange && p.selectedCard === card.id && <button type="button" aria-label="Lower the record number" onClick={(e) => { e.stopPropagation(); p.onNumberCard?.(card.id, Math.max(1, card.number - 1)); }}><Minus size={10} /></button>}
                 <LayoutTemplate size={11} /><b>{card.number}</b>

@@ -1243,3 +1243,34 @@ html,body{touch-action:manipulation}
 .number-input input::placeholder{color:#b8a89a;font-style:italic}
 .style-buttons button{position:relative}
 .style-buttons .mixed-dot{position:absolute;top:3px;right:3px;margin:0;width:6px;height:6px}
+
+.line-style{display:flex;width:100%}
+.line-style button{flex:1;display:grid;place-items:center;height:30px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.crop-chip{pointer-events:auto!important;background:#fff6ea;border-color:#f1c9a3;color:#a8601f;max-width:calc(100% - 24px);white-space:normal;text-align:center}
+.crop-chip button{margin-left:8px;border:0;background:#d17c4b;color:#fff;border-radius:999px;padding:3px 12px;font-weight:700}
+.viewport.space-pan,.viewport.space-pan *{cursor:grab!important}.viewport.space-pan:active,.viewport.space-pan:active *{cursor:grabbing!important}
+
+/* Writing tips: a roll-up behind a small help button */
+.help-toggle{display:flex;align-items:center;gap:5px;margin:6px 0 2px;padding:3px 0;border:0;background:transparent;color:#8a7a6f;font-size:11px;font-weight:700}
+.help-toggle[aria-expanded="true"]{color:#b86e46}
+.help-toggle[aria-expanded="true"] .help-chevron{transform:rotate(180deg)}
+.help-fold{border-left:2px solid #efd6c5;padding-left:10px;margin:2px 0 6px}
+
+/* Top toolbar: on a desktop, each button gets its one-word name underneath, in small type */
+.tb-label{display:none}
+.fit-btn{display:none}
+@media (min-width:1000px) and (hover:hover) and (pointer:fine){
+  .canvas-toolbar{height:60px;gap:6px}
+  .canvas-toolbar .labeled{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:auto;min-width:46px;height:48px;padding:0 6px;border-radius:8px}
+  .canvas-toolbar .labeled .tb-label{display:block;font-size:10px;line-height:1;font-weight:600;color:#78847a;letter-spacing:.1px;white-space:nowrap}
+  .canvas-toolbar .labeled[aria-pressed="true"] .tb-label{color:#bd7147}
+  .canvas-toolbar .labeled .spark{top:2px;right:6px}
+  .canvas-toolbar .split-tool{display:flex;align-items:center}
+  .canvas-toolbar .split-caret{height:48px}
+  .canvas-toolbar .seg-mini{padding:2px}
+  .canvas-toolbar .seg-mini button.labeled,.canvas-toolbar .seg-mini button:has(.tb-label){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:44px;min-width:44px}
+  .canvas-toolbar .seg-mini .tb-label{display:block;font-size:10px;line-height:1;font-weight:600}
+  .fit-btn{display:flex}
+}

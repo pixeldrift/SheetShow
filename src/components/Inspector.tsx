@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { kindIcon } from "./LayersPanel";
 import type { DrawerChrome } from "./DrawerChrome";
 import {
-  ChevronDown, FileText, LayoutTemplate, Plus, Shapes, Group, Ungroup,
+  ChevronDown, CircleHelp, FileText, LayoutTemplate, Plus, Shapes, Group, Ungroup,
   AlignCenter, AlignLeft, AlignRight, AlertTriangle, BadgeCheck, ChevronRight, Copy, Eye, EyeOff, FileImage,
   CaseUpper, Hash, Image as ImageIcon, Italic, Underline, Layers, TextCursorInput, Link2Off, ListFilter, Lock, RotateCcw, RotateCw, Search, SlidersHorizontal, Square, Trash2, Type, Unlock,
   X, Filter,
@@ -13,7 +13,7 @@ import { averyPresets, fieldDisplayName, prettyField, specialFields } from "../l
 import type { FontLibrary } from "../hooks/useFontLibrary";
 import { MixedContext, MixedDot, NumberField, Pair, Section } from "./Fields";
 import { FontPicker } from "./FontPicker";
-import { EffectsSection, ImageColorSection, PictureSection, ShapeStyleSection, type ImageTools } from "./ItemStyleSections";
+import { CropSection, EffectsSection, ImageColorSection, PictureSection, ShapeStyleSection, type ImageTools } from "./ItemStyleSections";
 import { VariantsSection } from "./VariantSections";
 import { ConditionsSection } from "./ConditionsSection";
 import { PrinterCalibrationSection } from "./PrinterCalibrationSection";
@@ -71,6 +71,8 @@ type Props = {
     onNumberAll: (mode: "same" | "each") => void; onReset: () => void; onNumber: (n: number) => void; onTemplate: (id: string | undefined) => void;
     onPosition: (x: number, y: number) => void; onRotate: (turn: 0 | 90 | 180 | 270) => void; onDuplicate: () => void; onDelete: () => void; onAdd: () => void;
   };
+  /** The picture being cropped on the canvas, and the switch for it. */
+  crop?: { id: string | null; onToggle: (id: string) => void };
   bleed?: Bleed; bleedInfo: { max: number; effective: number; standard: boolean; custom: boolean; edgeLimited: boolean }; onBleed: (bleed: Bleed | undefined) => void;
   templateMargins?: { top: number; right: number; bottom: number; left: number }; onTemplateMargins: (margins: { top: number; right: number; bottom: number; left: number }) => void;
   templateHeight: number;
@@ -130,7 +132,7 @@ export function Inspector(props: Props) {
                 </div>
               </div>
             )}
-          <ItemProperties item={selected} onUpdate={onUpdate} onDuplicate={props.onDuplicate} onDelete={props.onDelete} fontLibrary={props.fontLibrary} imageTools={props.imageTools} fitNote={props.fitNote} instanceMode={!!props.instance} onFitReview={() => props.onAudit(selected!.id)} />
+          <ItemProperties cropState={props.crop} item={selected} onUpdate={onUpdate} onDuplicate={props.onDuplicate} onDelete={props.onDelete} fontLibrary={props.fontLibrary} imageTools={props.imageTools} fitNote={props.fitNote} instanceMode={!!props.instance} onFitReview={() => props.onAudit(selected!.id)} />
           </>
         ) : workspace === "template" ? (
           <TemplateSetup {...props} />
@@ -202,10 +204,11 @@ function MultiProperties({ count, onRotateBy, onDuplicate, onDelete, group, grou
   );
 }
 
-function ItemProperties({ multi, item, onUpdate, onDuplicate, onDelete, fontLibrary, imageTools, fitNote, instanceMode, onFitReview }: { multi?: MultiInfo; instanceMode?: boolean; onFitReview?: () => void; fitNote?: { text: string; bad: boolean } | null; imageTools: ImageTools; item: DesignItem; onUpdate: Props["onUpdate"]; onDuplicate: () => void; onDelete: () => void; fontLibrary: FontLibrary }) {
+function ItemProperties({ cropState, multi, item, onUpdate, onDuplicate, onDelete, fontLibrary, imageTools, fitNote, instanceMode, onFitReview }: { cropState?: Props["crop"]; multi?: MultiInfo; instanceMode?: boolean; onFitReview?: () => void; fitNote?: { text: string; bad: boolean } | null; imageTools: ImageTools; item: DesignItem; onUpdate: Props["onUpdate"]; onDuplicate: () => void; onDelete: () => void; fontLibrary: FontLibrary }) {
   const patch = (p: Partial<DesignItem>, key?: string) => onUpdate(item.id, p, key ?? `prop:${item.id}:${Object.keys(p).join()}`);
   const [tokenMode, toggleTokenMode] = useTokenMode();
   const [convertAt, setConvertAt] = useState<{ x: number; y: number; w: number } | null>(null);
+  const [tipsOpen, setTipsOpen] = useState(false);
   const convertRef = useRef<HTMLButtonElement>(null);
   const convert = (action: () => void) => { setConvertAt(null); action(); };
   // With several objects selected, `item` is a merge of them: values that differ are left blank and listed in `multi.mixed`.
@@ -252,8 +255,11 @@ function ItemProperties({ multi, item, onUpdate, onDuplicate, onDelete, fontLibr
             )}
             {!item.field && (
               <>
-                <p className="hint">Press Enter for a new line. Pick a field in the Fields drawer to link this text, or write your own wording with fields in double braces: <code>{"{{city}}, {{state}} {{zip}}"}</code>. Extra spaces tidy themselves.</p>
-                <p className="hint">Only when there is a value: <code>{"{{first}} {{last}}{{?title}}, {{title}}{{/}}"}</code>. Compare with <code>=</code> <code>!=</code> <code>contains</code> <code>starts</code> <code>ends</code> (add <code>!</code> to negate a word), put <code>~</code> before a quoted value to match loosely (ignoring spaces and punctuation), join with <code>and</code> / <code>or</code>, and use <code>{"{{else}}"}</code>: <code>{"{{?type = \"VIP\"}}★{{else}}·{{/}}"}</code>.</p>
+                <button type="button" className="help-toggle" aria-expanded={tipsOpen} onClick={() => setTipsOpen((o) => !o)}><CircleHelp size={13} /> Writing tips <ChevronDown size={12} className="help-chevron" /></button>
+                {tipsOpen && <div className="help-fold">
+                  <p className="hint">Press Enter for a new line. Pick a field in the Fields drawer to link this text, or write your own wording with fields in double braces: <code>{"{{city}}, {{state}} {{zip}}"}</code>. Extra spaces tidy themselves.</p>
+                  <p className="hint">Only when there is a value: <code>{"{{first}} {{last}}{{?title}}, {{title}}{{/}}"}</code>. Compare with <code>=</code> <code>!=</code> <code>contains</code> <code>starts</code> <code>ends</code> (add <code>!</code> to negate a word), put <code>~</code> before a quoted value to match loosely (ignoring spaces and punctuation), join with <code>and</code> / <code>or</code>, and use <code>{"{{else}}"}</code>: <code>{"{{?type = \"VIP\"}}★{{else}}·{{/}}"}</code>.</p>
+                </div>}
                 {mergeIssues(item.text ?? "", imageTools.columns).map((issue) => <p key={issue} className="hint warn">{issue}</p>)}
               </>
             )}
@@ -327,6 +333,7 @@ function ItemProperties({ multi, item, onUpdate, onDuplicate, onDelete, fontLibr
       )}
 
       {isImage && !multi && <PictureSection item={item} patch={patch} tools={imageTools} />}
+      {isImage && !multi && cropState && <CropSection item={item} patch={patch} active={cropState.id === item.id} onToggle={() => cropState.onToggle(item.id)} />}
       {isImage && <ImageColorSection item={item} patch={patch} />}
       <ShapeStyleSection item={item} patch={patch} />
       <EffectsSection item={item} patch={patch} />

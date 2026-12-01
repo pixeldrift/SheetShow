@@ -6,6 +6,7 @@ import type { ImageLibrary } from "../hooks/useImageLibrary";
 import { TRANSFORM_NAMES, defaultImageSource, needsReview, patternFields } from "../lib/images";
 import { prettyField } from "../lib/data";
 import { convertRadius, paddingsOf } from "../lib/shape";
+import { drawnSize, reframe, usePictureSizes, visibleCrop } from "../lib/crop";
 import { MixedDot, MixedField, NumberField, Pair, Section, useMixed } from "./Fields";
 
 type Patch = (patch: Partial<DesignItem>, key?: string) => void;
@@ -108,6 +109,44 @@ export function PictureSection({ item, patch, tools }: { item: DesignItem; patch
   );
 }
 
+/** Trim a picture's edges and see how much of it is in use. The numbers are the share of the picture hidden on each side; the picture stays the same size on the page. */
+export function CropSection({ item, patch, active, onToggle }: { item: DesignItem; patch: Patch; active: boolean; onToggle: () => void }) {
+  usePictureSizes(); // re-reads once the picture's size is known
+  const size = drawnSize(item.id);
+  const fit = item.imageFit ?? "cover";
+  const ready = !!size && fit === "cover";
+  const vis = visibleCrop(item.crop, size, item.w, item.h, fit);
+  const pct = (v: number) => Math.round(v * 1000) / 10;
+  const setTrim = (side: "l" | "t" | "r" | "b", value: number) => {
+    if (!size) return;
+    const kx = item.w / (size.w * (1 - vis.l - vis.r)), ky = item.h / (size.h * (1 - vis.t - vis.b));
+    const want = Math.min(97, Math.max(0, value)) / 100;
+    const d = { l: 0, t: 0, r: 0, b: 0 };
+    if (side === "l" || side === "r") d[side] = (want - vis[side]) * size.w * kx; else d[side] = (want - vis[side]) * size.h * ky;
+    const next = reframe(item, size, vis, d);
+    if (next) patch({ x: next.x, y: next.y, w: next.w, h: next.h, crop: next.crop }, `crop:${item.id}`);
+  };
+  return (
+    <Section title="CROP">
+      <button className={active ? "button wide first button-primary" : "button wide first"} disabled={!ready} onClick={onToggle}>
+        {active ? "Done cropping" : "Crop on the canvas"}
+      </button>
+      <p className="hint">
+        {!size ? "Waiting for the picture to load…" : fit !== "cover" ? <>Set <strong>Scale to box</strong> to “Fill box” to crop this picture.</>
+          : active ? "Drag the frame's edges to trim; drag the picture to slide it. The faded part is the rest of the picture."
+          : "Trim each edge by a percentage of the picture, or crop on the canvas."}
+      </p>
+      <div className="two-col spaced">
+        <Pair label="Left"><NumberField value={pct(vis.l)} min={0} max={97} step={1} places={1} unit="%" onChange={(n) => setTrim("l", n)} /></Pair>
+        <Pair label="Right"><NumberField value={pct(vis.r)} min={0} max={97} step={1} places={1} unit="%" onChange={(n) => setTrim("r", n)} /></Pair>
+        <Pair label="Top"><NumberField value={pct(vis.t)} min={0} max={97} step={1} places={1} unit="%" onChange={(n) => setTrim("t", n)} /></Pair>
+        <Pair label="Bottom"><NumberField value={pct(vis.b)} min={0} max={97} step={1} places={1} unit="%" onChange={(n) => setTrim("b", n)} /></Pair>
+      </div>
+      {item.crop && <button className="button wide" onClick={() => patch({ crop: undefined })}>Reset crop</button>}
+    </Section>
+  );
+}
+
 /** A small on/off switch; `on` is the persistent state, nothing lingers after a tap. */
 export function Switch({ on, onChange, label }: { on: boolean; onChange: (on: boolean) => void; label: string }) {
   return <button type="button" role="switch" aria-checked={on} aria-label={label} className="switch" onClick={() => onChange(!on)}><span /></button>;
@@ -161,7 +200,7 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
       <div className={`style-row${hasBackground ? "" : " two"}`}>
         {hasBackground && (
           <Pair label="Background" prop="fill">
-            <ColorChip value={item.fill} fallback={item.type === "text" ? "#ffffff" : "#e9eee9"} label="Background" onChange={(c) => patch({ fill: c })} onClear={item.type === "text" ? () => patch({ fill: undefined }) : undefined} />
+            <ColorChip value={item.type === "rect" ? (item.fill === "none" ? undefined : item.fill ?? "#e9eee9") : item.fill} fallback={item.type === "text" ? "#ffffff" : "#e9eee9"} label="Background" onChange={(c) => patch({ fill: c })} onClear={() => patch({ fill: item.type === "text" ? undefined : "none" })} />
           </Pair>
         )}
         <Pair label="Border" prop="stroke">
@@ -171,6 +210,20 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
           <NumberField value={borderSize} min={0} max={40} step={0.25} places={2} unit="pt" onChange={(n) => (n <= 0 ? patch({ stroke: "none" }) : patch({ strokeWidth: n, stroke: hasStroke ? item.stroke : "#cbd5cc" }))} />
         </Pair>
       </div>
+      {hasStroke && (
+        <div className="spaced-block">
+          <Pair label="Border style" prop="strokeStyle">
+            <div className="seg-mini line-style" role="group" aria-label="Border style">
+              {([["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"]] as const).map(([value, name]) => (
+                <button key={value} className={(item.strokeStyle ?? "solid") === value ? "active" : ""} aria-pressed={(item.strokeStyle ?? "solid") === value} onClick={() => patch({ strokeStyle: value === "solid" ? undefined : value })}>
+                  <svg width="26" height="8" viewBox="0 0 26 8" aria-hidden><line x1="1" y1="4" x2="25" y2="4" stroke="currentColor" strokeWidth="2" strokeLinecap={value === "dotted" ? "round" : "butt"} strokeDasharray={value === "dashed" ? "6 4" : value === "dotted" ? "0 4.5" : undefined} /></svg>
+                  <span className="sr-only">{name}</span>
+                </button>
+              ))}
+            </div>
+          </Pair>
+        </div>
+      )}
 
       {/* Padding (text boxes) and rounding: one number each, drag it to scrub or tap to type; the twirl reveals one box per side or corner. */}
       {/* Each twirl-down opens its boxes right under its own field. With either open, the two fields stack so that is unambiguous. */}

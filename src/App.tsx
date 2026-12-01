@@ -63,6 +63,7 @@ import { ID, addColumn, blankRow, columnsOf, duplicateRows, isIncluded, keepOneR
 import { PrintSheets } from "./components/PrintSheets";
 import { matchedStock } from "./components/StockPicker";
 import { buildSequence, defaultPlan, describePlan, perSheetOf, sheetIndexOf } from "./lib/packet";
+import { lastTextStyle, rememberTextStyle } from "./lib/textStyle";
 import { footprint, freeSpot, gridPlacements, numbering, numberingMode, placementsOf, renumber } from "./lib/placements";
 import { bleedLimits, effectiveBleed, gapsFor, maxBleed } from "./lib/bleed";
 
@@ -140,6 +141,8 @@ function App() {
   const away = showData || showOutput; // the editor is hidden while the Data or Output tab is showing
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [multiMode, setMultiMode] = useState(false);
+  /** The picture being cropped on the canvas (its edges move while the picture stays put). */
+  const [cropId, setCropId] = useState<string | null>(null);
   const [clipboard, setClipboard] = useState<DesignItem[]>([]);
   const [saveState, setSaveState] = useState<"saved" | "error">("saved");
   /** `grab` is where on the chip it was picked up, so it keeps that exact place under the finger as it travels (null for a table cell, which is shown as a small chip at the pointer). */
@@ -226,7 +229,7 @@ function App() {
   const setMainSheet = setSheetOf(mainId);
   const setPlan = part("plan", "plan");
   /** Override mode on the template page: every edit below is kept for the record being previewed, and only that record. */
-  const recMode = workspace === "template" && instanceMode && !preview;
+  const recMode = workspace === "template" && instanceMode;
   const recOverride = recMode ? instanceOverrides[currentRecord[ID]] : undefined;
   const liveItems = useMemo(() => (recMode ? applyOverride(items, recOverride) : items), [recMode, items, recOverride]);
   const selectedItems = useMemo(() => liveItems.filter((item) => selectedIds.includes(item.id)), [liveItems, selectedIds]);
@@ -251,7 +254,7 @@ function App() {
   const [cardSel, setCardSel] = useState<{ page: string; id: string } | null>(null);
   const [showOrder, setShowOrder] = useState(false);
   /** Hand-arranging the page: pick, drag, add and delete cards. (Override mode is the other thing you can do on a sheet.) */
-  const arranging = workspace === "layout" && !instanceMode && !preview && !away;
+  const arranging = workspace === "layout" && !instanceMode && !away;
   const selectedCard = cardSel ? placementsOf(D.sheets[cardSel.page] ?? sheet, template.width, template.height).find((c) => c.id === cardSel.id) ?? null : null;
   const cardPage = cardSel?.page ?? activeId;
   /** Any change to the cards turns that page into a hand-arranged one (starting from what the grid gave). */
@@ -500,14 +503,19 @@ function App() {
   const widthOf = (w: Workspace) => (w === "template" ? template.width : stack ? stackW : sheet.pageWidth);
   const heightOf = (w: Workspace) => (w === "template" ? template.height : stack ? stackH : sheet.pageHeight);
 
-  const fitZoom = (w: Workspace) => {
+  /** The zoom that shows the whole thing in the window, however big it is. */
+  const rawFit = (w: Workspace) => {
     const el = viewportRef.current;
     const availW = Math.max(120, (el?.clientWidth ?? 800) - 110);
     const availH = Math.max(120, (el?.clientHeight ?? 600) - 150);
     // A scrolling column fits the sheet's width (you scroll for the rest); everything else fits whole.
     const fitH = w === "layout" && pageView === "scroll" ? Infinity : availH / (heightOf(w) * PX_PER_IN);
-    return Number(clamp(Math.min(availW / (widthOf(w) * PX_PER_IN), fitH), MIN_ZOOM, MAX_ZOOM).toFixed(2));
+    return Math.min(availW / (widthOf(w) * PX_PER_IN), fitH);
   };
+  /** The smallest zoom depends on how big the thing is: a business card stops at 10%, but a 4 by 3 foot banner can go as small as it takes to see all of it (and then half as small again). */
+  const minZoomFor = (w: Workspace) => Math.max(0.005, Math.min(MIN_ZOOM, rawFit(w) * 0.5));
+  const minZoom = minZoomFor(workspace);
+  const fitZoom = (w: Workspace) => Number(clamp(rawFit(w), minZoomFor(w), MAX_ZOOM).toFixed(3));
 
   // First visit to a workspace (or after its size changed from a preset): fit and center it.
   useLayoutEffect(() => {
@@ -516,7 +524,12 @@ function App() {
   // Changing how sheets are shown (or how many there are) refits.
   useEffect(() => { setViews((v) => ({ ...v, layout: { ...v.layout, fitted: false } })); }, [pageView, pageCount, sheet.pageWidth, sheet.pageHeight]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const setZoom = (zoom: number) => patchView({ zoom: clamp(zoom, MIN_ZOOM, MAX_ZOOM) });
+  const setZoom = (zoom: number) => patchView({ zoom: clamp(zoom, minZoom, MAX_ZOOM) });
+  /** Zoom to fit and center, always (the percentage's own tap flips between fit and 100%). */
+  const fitView = () => {
+    const zoom = fitZoom(workspace);
+    patchView({ zoom, pan: pageView === "scroll" && stack ? panForPage(visiblePage, zoom) : { x: 0, y: 0 }, fitted: true });
+  };
   const toggleZoomPreset = () => {
     const fit = fitZoom(workspace);
     const zoom = Math.abs(view.zoom - fit) < 0.02 ? 1 : fit;
@@ -548,8 +561,10 @@ function App() {
   };
 
   // ── Items ───────────────────────────────────────────────────────────────
-  const updateItem = useCallback((id: string, patch: Partial<DesignItem>, coalesce?: string) =>
-    history.set((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)), { coalesce }), [history.set]);
+  const updateItem = useCallback((id: string, patch: Partial<DesignItem>, coalesce?: string) => {
+    if (!recMode && itemsRef.current.find((i) => i.id === id)?.type === "text") rememberTextStyle(patch); // the next text object starts like this one
+    return history.set((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)), { coalesce });
+  }, [history.set]);
 
   const addItem = (item: DesignItem) => {
     history.set((list) => [...list, item]);
@@ -563,7 +578,7 @@ function App() {
   };
 
   const addText = (field?: string, x = 0.5, y = 0.5) =>
-    addItem({ id: uid(), type: "text", x, y, w: 2.5, h: 0.28, text: field ? fieldDisplayName(field) : "Your text", field, fontSize: 12, color: "#34443d", weight: 500, visible: true });
+    addItem({ id: uid(), type: "text", x, y, w: 2.5, h: 0.28, text: field ? fieldDisplayName(field) : "Your text", field, fontSize: 12, color: "#34443d", weight: 500, ...lastTextStyle(), visible: true });
 
   /** Text with a white background, a thin frame and some padding: a ready-made box for notes and labels. */
   const addShape = () => addItem({ id: uid(), type: "rect", x: 0.35, y: 0.35, w: 1.1, h: 0.65, fill: "#e9eee9", stroke: "#cbd5cc", visible: true });
@@ -598,7 +613,10 @@ function App() {
   const groupSelected = () => { if (selectedItems.length > 1) history.set((list) => groupItems(list, selectedIds, nextGroupName(list))); };
   const ungroupSelected = () => history.set((list) => ungroupItems(list, selectedIds));
   const renameGroup = (groupId: string, name: string) => history.set((list) => renameGroupIn(list, groupId, name), { coalesce: `rename-group:${groupId}` });
-  const updateMany = (ids: string[], patch: Partial<DesignItem>, coalesce?: string) => history.set((list) => list.map((item) => (ids.includes(item.id) ? { ...item, ...patch } : item)), coalesce ? { coalesce } : undefined);
+  const updateMany = (ids: string[], patch: Partial<DesignItem>, coalesce?: string) => {
+    if (!recMode && items.some((i) => ids.includes(i.id) && i.type === "text")) rememberTextStyle(patch);
+    return history.set((list) => list.map((item) => (ids.includes(item.id) ? { ...item, ...patch } : item)), coalesce ? { coalesce } : undefined);
+  };
   const selectGroupOf = (id: string) => { const item = items.find((i) => i.id === id); if (item) setSelectedIds(item.groupId ? items.filter((i) => i.groupId === item.groupId).map((i) => i.id) : [id]); };
   const scaleGroup = (updates: { id: string; x: number; y: number; w: number; h: number; fontSize?: number }[]) => history.set((list) => {
     const byId = new Map(updates.map((u) => [u.id, u]));
@@ -1121,7 +1139,7 @@ function App() {
       else if (mod && (event.code === "BracketRight" || event.code === "BracketLeft")) { if (has) { event.preventDefault(); arrange(event.code === "BracketRight" ? (event.shiftKey ? "front" : "up") : (event.shiftKey ? "back" : "down")); } }
       else if (mod && key === "g") { event.preventDefault(); if (event.shiftKey) ungroupSelected(); else groupSelected(); }
       else if (key === "delete" || key === "backspace") { if (has) { event.preventDefault(); deleteSelected(); } }
-      else if (key === "escape") setSelectedIds([]);
+      else if (key === "escape") { if (cropId) setCropId(null); else setSelectedIds([]); }
       else if (has && key.startsWith("arrow")) {
         event.preventDefault();
         const step = event.shiftKey ? 0.1 : snap ? 0.05 : 0.01;
@@ -1146,7 +1164,7 @@ function App() {
         palette={palette("edit")} onPalette={setPalette("edit")} canDock={canDock} />) },
     { id: "align", always: false, node: <AlignBar units={unitsOf(items, selectedIds).length} onAlign={align} onDistribute={distribute} palette={palette("align")} onPalette={setPalette("align")} canDock={canDock} /> },
     { id: "arrange", always: false, node: <ArrangeBar onArrange={arrange} palette={palette("arrange")} onPalette={setPalette("arrange")} canDock={canDock} /> },
-  ].filter((t) => !preview || t.id === "edit") : [];
+  ] : [];
   const dockedNow = (id: string) => palette(id).docked && canDock;
   // Floating palettes show when there is something to act on; docked ones stay put in the toolbar.
   const templateTools = {
@@ -1166,6 +1184,8 @@ function App() {
     const timer = window.setTimeout(() => setTour(tourPlace), 900);
     return () => window.clearTimeout(timer);
   }, [tourPlace, guide.tours, guide.tourSeen, quiet, tourOk]);
+  // Cropping ends when something else is picked or the tab changes.
+  useEffect(() => { if (cropId && (selectedIds.length !== 1 || selectedIds[0] !== cropId || workspace !== "template" || away)) setCropId(null); }, [cropId, selectedIds, workspace, away]);
   /** Output tab: open one sheet in the page layout. */
   const openSheet = (K: number) => {
     setShowOutput(false); setShowData(false); switchWorkspace("layout");
@@ -1217,7 +1237,7 @@ function App() {
           snap={snap} onSnap={() => setSnap((v) => !v)} snapOptions={snapOptions} onSnapOptions={changeSnapOptions}
           preview={preview} onPreview={() => setPreview((v) => !v)}
           multi={multiMode} onMulti={() => setMultiMode((v) => !v)}
-          zoom={view.zoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset}
+          zoom={view.zoom} minZoom={minZoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset} onFit={fitView}
           showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
         />
 
@@ -1233,9 +1253,11 @@ function App() {
 
           <div className="editor-content">
             <div className="canvas-frame">
+              {cropId && workspace === "template" && <div className="override-chip crop-chip" role="status">Cropping · drag an edge to trim, drag the picture to slide it <button type="button" onClick={() => setCropId(null)}>Done</button></div>}
               {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> Editing only <strong>{recordLabel(currentRecord)}</strong></div>}
               <Viewport
                 containerRef={viewportRef}
+                minZoom={minZoom}
                 view={view}
                 onView={patchView}
                 widthIn={widthOf(workspace)}
@@ -1248,13 +1270,13 @@ function App() {
                 onBackgroundClick={() => { setSelectedIds([]); setInstanceSel(null); setCardSel(null); }}
                 marqueeMode={multiMode && workspace === "template"}
                 onMarquee={workspace === "template" ? onMarquee : undefined}
-                paperClassName={`${preview ? "preview" : ""}${stack ? " stack" : ""}`}
+                paperClassName={`${preview && workspace === "layout" ? "preview" : ""}${stack ? " stack" : ""}`}
               >
                 {workspace === "template" ? (
                   <TemplateStage
                     items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={template.width} height={template.height} zoom={view.zoom}
                     selectedIds={selectedIds} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
-                    onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit}
+                    cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit}
                   />
                 ) : (
                   stack ? (
@@ -1278,13 +1300,13 @@ function App() {
                 )}
               </Viewport>
 
-              {workspace === "layout" && !preview && (
+              {workspace === "layout" && (
                 <div className="variant-bar" data-no-pan role="tablist" aria-label="Pages">
                   {D.pages.map((p, i) => <button key={p.id} role="tab" aria-selected={p.id === activeId} className={p.id === activeId ? "variant-chip active" : "variant-chip"} onClick={() => goToPage(p.id)} title={`Show ${p.name}`}>{D.pages.length > 1 ? `${String.fromCharCode(65 + i)} · ${p.name}` : p.name}</button>)}
                   <button className="variant-chip" onClick={() => addPage()} title="Add another page template: a letter, the back of a page, a second sheet style" aria-label="Add a page">+<Spark id="add-page" title="Add a page template" text="Make a second layout, like the back of a page or a letter, then choose what prints under What prints." /></button>
                 </div>
               )}
-              {workspace === "template" && !preview && (
+              {workspace === "template" && (
                 <div className="variant-bar" data-no-pan role="tablist" aria-label="Templates">
                   {variants.map((v, i) => <button key={v.id} role="tab" aria-selected={v.id === variantId} className={v.id === variantId ? "variant-chip active" : "variant-chip"} onClick={() => { setActiveVariant(v.id); setSelectedIds([]); }} title={`Edit ${v.name}`}>{variants.length > 1 ? `${String.fromCharCode(65 + i)} · ${v.name}` : v.name}</button>)}
                   <button className="variant-chip" onClick={addVariant} title="Add another template, e.g. to alternate colors between records" aria-label="Add a template">+<Spark id="add-template" title="Alternate templates" text="Add a second design, then set rules for when it applies, like every other record, or if a conference attendee is a presenter." /></button>
@@ -1339,6 +1361,7 @@ function App() {
                 onDelete: deleteVariant, onRules: setRules, onBasis: (variantBasis) => setSheet((sh) => ({ ...sh, variantBasis })),
               }}
               onClose={() => setInspectorOpen(false)}
+              crop={{ id: cropId, onToggle: (id) => { setCropId((c) => (c === id ? null : id)); setSelectedIds([id]); } }}
             />
           </div>
           <button className="drawer-toggle left" title="Show the Fields and Layers drawer (your data columns, and every object in the design)" aria-label="Show fields" aria-pressed={dataOpen} onPointerDown={(e) => drawers.start("left", e, "open")} onClick={(e) => { if (e.detail === 0) setDataOpen(true); }}>

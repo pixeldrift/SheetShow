@@ -13,6 +13,8 @@ type Props = {
   widthIn: number;
   heightIn: number;
   showRulers: boolean;
+  /** The smallest zoom allowed. Lower than the usual minimum when the content is very large. */
+  minZoom?: number;
   /** Bleed in inches (template page): the rulers and guide lines sit outside it, and guides may be placed within it. */
   bleedIn?: number;
   guides: Guide[];
@@ -37,13 +39,15 @@ type Gesture =
  * Pan / zoom surface. The page is centered in the viewport and offset by `view.pan`,
  * so a pan of (0, 0) is always "centered" regardless of drawer state or zoom.
  */
-export function Viewport({ containerRef, view, onView, widthIn, heightIn, showRulers, bleedIn = 0, guides, onGuides, onRulerDoubleClick, onBackgroundClick, marqueeMode, onMarquee, children, paperClassName }: Props) {
+export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, widthIn, heightIn, showRulers, bleedIn = 0, guides, onGuides, onRulerDoubleClick, onBackgroundClick, marqueeMode, onMarquee, children, paperClassName }: Props) {
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<Gesture | null>(null);
   const paperRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
+  const minRef = useRef(minZoom);
+  minRef.current = minZoom;
 
   const paperW = widthIn * PX_PER_IN * view.zoom;
   const paperH = heightIn * PX_PER_IN * view.zoom;
@@ -57,7 +61,7 @@ export function Viewport({ containerRef, view, onView, widthIn, heightIn, showRu
       event.preventDefault();
       const current = viewRef.current;
       if (event.ctrlKey || event.metaKey) {
-        onView({ zoom: clamp(current.zoom * Math.exp(-event.deltaY * 0.01), MIN_ZOOM, MAX_ZOOM) });
+        onView({ zoom: clamp(current.zoom * Math.exp(-event.deltaY * 0.01), minRef.current, MAX_ZOOM) });
       } else {
         onView({ pan: { x: current.pan.x - event.deltaX, y: current.pan.y - event.deltaY } });
       }
@@ -71,7 +75,29 @@ export function Viewport({ containerRef, view, onView, widthIn, heightIn, showRu
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const twoFingers = useRef<{ dist: number; zoom: number; mid: { x: number; y: number }; pan: { x: number; y: number } } | null>(null);
   const midOf = () => { const [a, b] = [...touches.current.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) }; };
+  // ── Spacebar (desktop): hold it and drag anywhere, even over objects, to move the canvas ──
+  const spaceDown = useRef(false);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  useEffect(() => {
+    const typing = (t: EventTarget | null) => { const el = t as HTMLElement | null; return !!el && (["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || el.isContentEditable); };
+    const visible = () => !!containerRef.current && containerRef.current.getClientRects().length > 0 && !document.querySelector(".dialog-scrim, .tour-layer");
+    const down = (e: KeyboardEvent) => { if (e.code !== "Space" || typing(e.target) || !visible()) return; e.preventDefault(); if (!spaceDown.current) { spaceDown.current = true; setSpaceHeld(true); } };
+    const up = (e: KeyboardEvent) => { if (e.code !== "Space" || !spaceDown.current) return; e.preventDefault(); spaceDown.current = false; setSpaceHeld(false); };
+    const reset = () => { spaceDown.current = false; setSpaceHeld(false); };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", reset);
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", reset); };
+  }, [containerRef]);
   const onPointerDownCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (spaceDown.current && event.pointerType === "mouse" && event.button === 0) {
+      // Space is held: this press moves the canvas and never reaches the objects under it.
+      event.stopPropagation(); event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      gesture.current = { kind: "pan", pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, panX: viewRef.current.pan.x, panY: viewRef.current.pan.y, moved: true };
+      return;
+    }
     if (event.pointerType !== "touch" || (event.target as HTMLElement).closest("[data-no-pan]")) return;
     touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (touches.current.size < 2) return;
@@ -90,7 +116,7 @@ export function Viewport({ containerRef, view, onView, widthIn, heightIn, showRu
       const start = twoFingers.current, host = containerRef.current;
       if (!start || touches.current.size !== 2 || !host) return;
       const m = midOf(), box = host.getBoundingClientRect();
-      const zoom = clamp(start.zoom * (m.dist / start.dist), MIN_ZOOM, MAX_ZOOM);
+      const zoom = clamp(start.zoom * (m.dist / start.dist), minRef.current, MAX_ZOOM);
       // the spot of the page that was under the fingers stays under them, whatever the zoom does
       const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
       const qx = (start.mid.x - cx - start.pan.x) / start.zoom, qy = (start.mid.y - cy - start.pan.y) / start.zoom;
@@ -197,7 +223,7 @@ export function Viewport({ containerRef, view, onView, widthIn, heightIn, showRu
   return (
     <div
       ref={containerRef}
-      className="viewport"
+      className={spaceHeld ? "viewport space-pan" : "viewport"}
       onPointerDownCapture={onPointerDownCapture}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

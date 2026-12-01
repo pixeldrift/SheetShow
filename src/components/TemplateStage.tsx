@@ -3,6 +3,7 @@ import type { DesignItem, Guide, RecordMeta, RecordRow } from "../types";
 import { PX_PER_IN, round } from "../lib/data";
 import { aabb, boundsOf, centerOf, rotateAbout, type Box, type Transform } from "../lib/align";
 import { ItemShape, itemFrame } from "./ItemShape";
+import { drawnSize, panCrop, reframe, visibleCrop, type Crop, type Size } from "../lib/crop";
 import { smartSnap, type SnapLine, type SnapOptions } from "../lib/smartSnap";
 
 type Handle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
@@ -51,11 +52,16 @@ type Props = {
   onDragEnd: () => void;
   /** Double-tap on a text object: edit its words right on the canvas. */
   onEditText?: (id: string) => void;
+  /** The picture being cropped: its edges move while the picture stays put, and dragging inside slides the picture. */
+  cropId?: string | null;
+  onCrop?: (id: string, patch: Partial<DesignItem>) => void;
 };
 
 type Drag =
   | { kind: "move"; primary: string; startX: number; startY: number; origins: Map<string, { x: number; y: number }>; w: number; h: number; box: Box; targets: Box[]; spacing?: Box[]; began?: boolean }
   | { kind: "resize"; id: string; handle: Handle; startX: number; startY: number; box: Box; rotation: number; keepAspect: boolean; targets: Box[] }
+  | { kind: "crop-edge"; id: string; handle: Handle; startX: number; startY: number; frame: { x: number; y: number; w: number; h: number; rotation: number }; size: Size; vis: Crop }
+  | { kind: "crop-pan"; id: string; startX: number; startY: number; frame: { x: number; y: number; w: number; h: number; rotation: number }; size: Size; vis: Crop }
   | { kind: "rotate"; id: string }
   | { kind: "scale-group"; handle: Handle; startX: number; startY: number; box: Box; origins: DesignItem[]; keepAspect: boolean }
   | { kind: "rotate-group"; origins: DesignItem[]; center: { x: number; y: number }; startAngle: number };
@@ -72,7 +78,7 @@ const GUIDE_REACH = 0.08;
 const MIN_SIZE = 0.05;
 
 /** Editable template canvas. Items may be dragged anywhere, including past the template edge and over the rulers. */
-export function TemplateStage({ items, record, meta, width, height, zoom, selectedIds, showGrid, margins, bleed = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
+export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, showGrid, margins, bleed = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
   const drag = useRef<Drag | null>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   /** A double-click on a grouped object picks just that object, but only once the pointer is released without having moved (otherwise it was a quick click-and-drag of the group). */
@@ -114,10 +120,21 @@ export function TemplateStage({ items, record, meta, width, height, zoom, select
   /** Grid snapping, used only while the grid is showing. */
   const gridSnap = (value: number) => Math.round(value / SNAP_STEP) * SNAP_STEP;
 
+  const cropStart = (item: DesignItem) => {
+    const size = drawnSize(item.id);
+    if (!size) return null;
+    return { size, vis: visibleCrop(item.crop, size, item.w, item.h, item.imageFit ?? "cover"), frame: { x: item.x, y: item.y, w: item.w, h: item.h, rotation: item.rotation ?? 0 } };
+  };
+
   const startMove = (event: PointerEvent<SVGGElement>, item: DesignItem) => {
-    if (preview) return;
     event.stopPropagation();
     releaseFocus();
+    if (cropId === item.id) {
+      // Cropping: dragging the picture slides it inside its frame.
+      const c = cropStart(item);
+      if (c) { event.preventDefault(); drag.current = { kind: "crop-pan", id: item.id, startX: event.clientX, startY: event.clientY, ...c }; (event.currentTarget as SVGGElement).setPointerCapture(event.pointerId); }
+      return;
+    }
     const toggle = multi || event.shiftKey || event.metaKey || event.ctrlKey;
     // Clicking a grouped object selects its whole group; Alt-click, or a double-click on a selected one, picks just that object.
     const now = Date.now();
@@ -151,6 +168,12 @@ export function TemplateStage({ items, record, meta, width, height, zoom, select
     event.stopPropagation();
     releaseFocus();
     event.preventDefault();
+    if (cropId === item.id) {
+      // Cropping: the frame's edge moves and the picture stays where it is.
+      const c = cropStart(item);
+      if (c) { drag.current = { kind: "crop-edge", id: item.id, handle, startX: event.clientX, startY: event.clientY, ...c }; (event.currentTarget as SVGElement).setPointerCapture(event.pointerId); }
+      return;
+    }
     const corner = handle.length === 2;
     const frame = itemFrame(item, record, meta, rawFields); // start from what's drawn, which can be taller than item.h for wrapped text
     drag.current = { kind: "resize", id: item.id, handle, startX: event.clientX, startY: event.clientY, box: { x: item.x, y: item.y, w: item.w, h: frame.h / PX_PER_IN }, rotation: item.rotation ?? 0, keepAspect: corner && (item.type === "image" || event.shiftKey), targets: snapTargets([item.id]) };
@@ -212,6 +235,17 @@ export function TemplateStage({ items, record, meta, width, height, zoom, select
     }
     const dx = (event.clientX - d.startX) / scale;
     const dy = (event.clientY - d.startY) / scale;
+    if (d.kind === "crop-edge" || d.kind === "crop-pan") {
+      const th = (d.frame.rotation * Math.PI) / 180, co = Math.cos(th), si = Math.sin(th);
+      const lx = dx * co + dy * si, ly = -dx * si + dy * co; // the drag, in the picture frame's own axes
+      if (d.kind === "crop-pan") onCrop?.(d.id, { crop: panCrop(d.frame, d.size, d.vis, lx, ly) });
+      else {
+        const trim = { l: d.handle.includes("w") ? lx : 0, r: d.handle.includes("e") ? -lx : 0, t: d.handle.includes("n") ? ly : 0, b: d.handle.includes("s") ? -ly : 0 };
+        const next = reframe(d.frame, d.size, d.vis, trim);
+        if (next) onCrop?.(d.id, next);
+      }
+      return;
+    }
     if (d.kind === "move") {
       // On a touch screen an object only starts to move after the finger has travelled a few pixels, so a second finger landing for a
       // two-finger pan or zoom doesn't nudge it first.
@@ -295,8 +329,7 @@ export function TemplateStage({ items, record, meta, width, height, zoom, select
   return (
     <svg
       ref={svgRef}
-      className={preview && !bleed ? "template-svg clip" : "template-svg"}
-      style={preview && bleed ? { clipPath: `inset(${-bleed * PX_PER_IN}px)` } : undefined}
+      className="template-svg"
       width={width * PX_PER_IN}
       height={height * PX_PER_IN}
       viewBox={`0 0 ${width * PX_PER_IN} ${height * PX_PER_IN}`}
@@ -315,9 +348,13 @@ export function TemplateStage({ items, record, meta, width, height, zoom, select
         <rect x={margins.left * PX_PER_IN} y={margins.top * PX_PER_IN} width={Math.max(0, width - margins.left - margins.right) * PX_PER_IN} height={Math.max(0, height - margins.top - margins.bottom) * PX_PER_IN}
           fill="none" stroke="#7c5cdb" strokeWidth="1" strokeDasharray="5 4" opacity="0.7" pointerEvents="none" />
       ) : null}
-      {items.filter((item) => item.visible !== false && !(preview && item.reference)).map((item) => (
-        <ItemShape key={item.id} item={item} record={record} meta={meta} outline={!preview && selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge={!preview} onPointerDown={(event) => startMove(event, item)} />
-      ))}
+      {/* Print preview: artwork past the edge of the card is hidden, and only what is selected still shows its editing marks. You can keep selecting and editing. */}
+      {preview && <defs><clipPath id="previewClip"><rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} /></clipPath></defs>}
+      <g clipPath={preview ? "url(#previewClip)" : undefined}>
+        {items.filter((item) => item.visible !== false && !(preview && item.reference)).map((item) => (
+          <ItemShape key={item.id} item={item} record={record} meta={meta} outline={selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge cropMode={cropId === item.id} quiet={preview} onPointerDown={(event) => startMove(event, item)} />
+        ))}
+      </g>
       {!preview && bleed > 0 && (
         // Drawn over the artwork so the edge is always visible: a long-dash-and-dot amber line with a pale halo, so it reads differently from the solid orange selection and ruler guides, the pink snap lines and the violet margin guide.
         <g fill="none" pointerEvents="none">
@@ -350,7 +387,7 @@ export function TemplateStage({ items, record, meta, width, height, zoom, select
       ) : l.axis === "x"
         ? <line key={i} x1={l.at * PX_PER_IN} x2={l.at * PX_PER_IN} y1={l.from * PX_PER_IN} y2={l.to * PX_PER_IN} stroke="#e2337f" strokeWidth={1 / zoom} pointerEvents="none" />
         : <line key={i} y1={l.at * PX_PER_IN} y2={l.at * PX_PER_IN} x1={l.from * PX_PER_IN} x2={l.to * PX_PER_IN} stroke="#e2337f" strokeWidth={1 / zoom} pointerEvents="none" />)}
-      {!preview && group.length > 1 && (() => {
+      {group.length > 1 && (() => {
         const box = boundsOf(group), reach = 30 / zoom;
         const x = box.x * PX_PER_IN, y = box.y * PX_PER_IN, w = box.w * PX_PER_IN, h = box.h * PX_PER_IN;
         return (
@@ -373,7 +410,7 @@ export function TemplateStage({ items, record, meta, width, height, zoom, select
           </g>
         );
       })()}
-      {!preview && single && !single.locked && single.visible !== false && (() => {
+      {single && !single.locked && single.visible !== false && (() => {
         const { w, h } = itemFrame(single, record, meta, rawFields), rotation = single.rotation ?? 0;
         const reach = 30 / zoom;
         return (

@@ -42,6 +42,8 @@ export type DesignItem = {
   /** Outline around the letters, in points, drawn outside the fill so text stays readable on busy backgrounds. */
   textStroke?: { color: string; width: number };
   imageFit?: "cover" | "contain";
+  /** How much of each edge of a picture is trimmed away (fractions of the picture). */
+  crop?: { l: number; t: number; r: number; b: number };
   /** Color treatment for a picture: hue, saturation, brightness, black and white, a tint or recolor, and a cutout. */
   imageFx?: ImageFx;
   /** A picture from the image library. */
@@ -59,6 +61,8 @@ export type DesignItem = {
   radii?: [number, number, number, number];
   /** Frame / border thickness in points. */
   strokeWidth?: number;
+  /** Border line style (default solid). */
+  strokeStyle?: "solid" | "dashed" | "dotted";
   opacity?: number;
   shadow?: Shadow;
   /** Objects sharing a groupId move, rotate and scale together. The name is repeated on every member. */
