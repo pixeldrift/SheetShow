@@ -107,6 +107,8 @@ Record order (sorting) and print options are shared by every page; each page has
 
 **Print preview** hides everything that doesn't print (guides, hover outlines, artwork past the card's edge) but you can still select and edit: only what is selected shows its handles. **New text** starts with the font, size, color and style you last set, so a whole design stays consistent.
 
+**Zoom to fit.** On a desktop, the **Fit** button at the right of the toolbar zooms so the whole thing is in view and centers it, however far you had wandered (tapping the percentage still flips between fit and 100%). On a desktop each toolbar button also shows its one-word name under the icon.
+
 **Properties sections** (Color, Effects and so on) fold away when you tap their headings, so you can hide the options you are not using.
 
 **Moving around:** drag two fingers anywhere on the canvas, even over an object, to pan, and pinch to zoom, without moving anything. **Overflow warnings:** on the template page a small warning icon appears on a text box whose text will run off the card or out of a visible box for some records; tap it to see which records.

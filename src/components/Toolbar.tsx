@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { SquareDashedMousePointer, ChevronDown, FileSearch, FileText, LayoutGrid, Rows3, Grid2X2, Image as ImageIcon, Magnet, PencilLine, Plus, Route, Ruler, Type } from "lucide-react";
+import { SquareDashedMousePointer, ChevronDown, FileSearch, FileText, LayoutGrid, Rows3, Grid2X2, Image as ImageIcon, Magnet, Maximize, PencilLine, Plus, Route, Ruler, Type } from "lucide-react";
 import { MAX_ZOOM, MIN_ZOOM } from "./Viewport";
 import { ZoomField } from "./ZoomField";
 import { Spark } from "./Spark";
@@ -15,6 +15,8 @@ type Props = {
   snap: boolean; onSnap: () => void;
   snapOptions: SnapOptions; onSnapOptions: (options: SnapOptions) => void;
   preview: boolean; onPreview: () => void;
+  /** Zoom so the whole thing is in view, and center it. */
+  onFit: () => void;
   zoom: number; minZoom?: number; onZoom: (zoom: number) => void; onZoomPreset: () => void;
   multi: boolean; onMulti: () => void;
   /** Page layout: arrows from card to card in record order, and a quick way to add a card. */
@@ -32,8 +34,8 @@ export function Toolbar(p: Props) {
   const snapRef = useRef<HTMLButtonElement>(null);
   const [snapAt, setSnapAt] = useState<{ x: number; y: number } | null>(null);
   // Only the two persistent states (on / off) are drawn; hover and press feedback never linger after a tap.
-  const toggle = (on: boolean, label: string, onClick: () => void, icon: React.ReactNode) => (
-    <button className="tool-button toggle" title={label} aria-label={label} aria-pressed={on} onClick={onClick}>{icon}</button>
+  const toggle = (on: boolean, label: string, onClick: () => void, icon: React.ReactNode, short?: string) => (
+    <button className={short ? "tool-button toggle labeled" : "tool-button toggle"} title={label} aria-label={label} aria-pressed={on} onClick={onClick}>{icon}{short && <span className="tb-label">{short}</span>}</button>
   );
   const openShapes = () => { const r = shapesRef.current?.getBoundingClientRect(); if (r) setShapesAt({ x: r.left, y: r.bottom + 6 }); };
   const choose = (action: () => void) => () => { setShapesAt(null); action(); };
@@ -43,7 +45,7 @@ export function Toolbar(p: Props) {
       {p.workspace === "layout" && p.onAddCard && (
         <>
           <div className="tool-group">
-            <button className="tool-button" title="Add a card to the sheet: another copy of the template" aria-label="Add a card" onClick={p.onAddCard}><Plus size={16} /></button>
+            <button className="tool-button labeled" title="Add a card to the sheet: another copy of the template" aria-label="Add a card" onClick={p.onAddCard}><Plus size={16} /><span className="tb-label">Card</span></button>
           </div>
           <div className="toolbar-divider" />
         </>
@@ -51,41 +53,42 @@ export function Toolbar(p: Props) {
       {p.workspace === "template" && (
         <>
           <div className="tool-group add-inline">
-            <button className="tool-button" title="Add text" aria-label="Add text" onClick={p.onAddText}><Type size={16} /></button>
-            <button className="tool-button" title="Add a shape (a rectangle for now). Convert it to a text box or photo box in Properties" aria-label="Add rectangle" onClick={p.onAddShape}><ShapesIcon size={19} /></button>
-            <button className="tool-button" title="Add image or PDF" aria-label="Add image or PDF" onClick={p.onAddImage}><ImageIcon size={16} /></button>
-            <button className="tool-button" title="Add a reference image: a faded, locked guide at the bottom that never prints" aria-label="Add reference image" onClick={p.onAddReference}><ReferenceImageIcon size={16} /></button>
+            <button className="tool-button labeled" title="Add text" aria-label="Add text" onClick={p.onAddText}><Type size={16} /><span className="tb-label">Text</span></button>
+            <button className="tool-button labeled" title="Add a shape (a rectangle for now). Convert it to a text box or photo box in Properties" aria-label="Add rectangle" onClick={p.onAddShape}><ShapesIcon size={19} /><span className="tb-label">Shape</span></button>
+            <button className="tool-button labeled" title="Add image or PDF" aria-label="Add image or PDF" onClick={p.onAddImage}><ImageIcon size={16} /><span className="tb-label">Image</span></button>
+            <button className="tool-button labeled" title="Add a reference image: a faded, locked guide at the bottom that never prints" aria-label="Add reference image" onClick={p.onAddReference}><ReferenceImageIcon size={16} /><span className="tb-label">Reference</span></button>
           </div>
           <div className="tool-group add-collapsed">
-            <button ref={shapesRef} className="tool-button with-caret" title="Add something to the template" aria-label="Add" aria-haspopup="menu" aria-expanded={!!shapesAt} onClick={() => (shapesAt ? setShapesAt(null) : openShapes())}>
-              <Plus size={16} /><ChevronDown size={10} className="caret" />
+            <button ref={shapesRef} className="tool-button with-caret labeled" title="Add something to the template" aria-label="Add" aria-haspopup="menu" aria-expanded={!!shapesAt} onClick={() => (shapesAt ? setShapesAt(null) : openShapes())}>
+              <Plus size={16} /><ChevronDown size={10} className="caret" /><span className="tb-label">Add</span>
             </button>
           </div>
           <div className="toolbar-divider" />
         </>
       )}
       <div className="tool-group">
-        {p.workspace === "template" && toggle(p.multi, "Select several: tap objects to add or remove them, or drag on empty canvas to draw a selection box", p.onMulti, <SquareDashedMousePointer size={16} />)}
-        {toggle(p.showGrid, "Show grid", p.onGrid, <Grid2X2 size={15} />)}
-        {toggle(p.showRulers, "Show rulers", p.onRulers, <Ruler size={15} />)}
+        {p.workspace === "template" && toggle(p.multi, "Select several: tap objects to add or remove them, or drag on empty canvas to draw a selection box", p.onMulti, <SquareDashedMousePointer size={16} />, "Select")}
+        {toggle(p.showGrid, "Show grid", p.onGrid, <Grid2X2 size={15} />, "Grid")}
+        {toggle(p.showRulers, "Show rulers", p.onRulers, <Ruler size={15} />, "Rulers")}
         <span className="split-tool">
-          {toggle(p.snap, "Smart snapping: line up with other objects, the page and guides (hold Ctrl/⌘ to move freely)", p.onSnap, <Magnet size={15} />)}
+          {toggle(p.snap, "Smart snapping: line up with other objects, the page and guides (hold Ctrl/⌘ to move freely)", p.onSnap, <Magnet size={15} />, "Snap")}
           <button ref={snapRef} className="tool-button split-caret" title="Choose what snaps" aria-label="Snapping options" aria-haspopup="menu" aria-expanded={!!snapAt} onClick={() => { const r = snapRef.current?.getBoundingClientRect(); setSnapAt(snapAt || !r ? null : { x: r.left, y: r.bottom + 6 }); }}><ChevronDown size={11} /></button>
         </span>
-        {toggle(p.instanceMode, p.workspace === "layout" ? "Override mode: click or double-click anything on a sheet to change just that record — edit a name, drop in a different photo, tweak a color" : "Override mode: edits you make to the previewed record are kept for that record only; every other record keeps the template", p.onInstanceMode, <><PencilLine size={15} /><Spark id="override" title="Change one record" text="Turn this on, then edit anything for a single record, like one misspelled name. Every other record keeps the template." /></>)}
-        {p.workspace === "layout" && p.onShowOrder && toggle(!!p.showOrder, "Show the order: thin arrows from card to card in the order their records come (dotted between copies of the same record)", p.onShowOrder, <><Route size={16} /><Spark id="order" title="See the record order" text="Draws thin arrows from card to card in the order their records come. Dotted arrows join cards that show the same record." /></>)}
-        {toggle(p.preview, "Print preview", p.onPreview, <FileSearch size={16} />)}
+        {toggle(p.instanceMode, p.workspace === "layout" ? "Override mode: click or double-click anything on a sheet to change just that record — edit a name, drop in a different photo, tweak a color" : "Override mode: edits you make to the previewed record are kept for that record only; every other record keeps the template", p.onInstanceMode, <><PencilLine size={15} /><Spark id="override" title="Change one record" text="Turn this on, then edit anything for a single record, like one misspelled name. Every other record keeps the template." /></>, "Override")}
+        {p.workspace === "layout" && p.onShowOrder && toggle(!!p.showOrder, "Show the order: thin arrows from card to card in the order their records come (dotted between copies of the same record)", p.onShowOrder, <><Route size={16} /><Spark id="order" title="See the record order" text="Draws thin arrows from card to card in the order their records come. Dotted arrows join cards that show the same record." /></>, "Order")}
+        {toggle(p.preview, "Print preview", p.onPreview, <FileSearch size={16} />, "Preview")}
       </div>
       {p.workspace === "layout" && p.onPageView && (
         <div className="seg-mini view-modes" role="group" aria-label="How sheets are shown">
-          <button className={p.pageView === "single" ? "active" : ""} aria-pressed={p.pageView === "single"} title="One sheet at a time" aria-label="One sheet at a time" onClick={() => p.onPageView!("single")}><FileText size={14} /></button>
-          <button className={p.pageView === "scroll" ? "active" : ""} aria-pressed={p.pageView === "scroll"} title="All sheets, scrolling down the page" aria-label="All sheets in a column" onClick={() => p.onPageView!("scroll")}><Rows3 size={14} /></button>
-          <button className={p.pageView === "grid" ? "active" : ""} aria-pressed={p.pageView === "grid"} title="All sheets in a grid" aria-label="All sheets in a grid" onClick={() => p.onPageView!("grid")}><LayoutGrid size={14} /></button>
+          <button className={p.pageView === "single" ? "active" : ""} aria-pressed={p.pageView === "single"} title="One sheet at a time" aria-label="One sheet at a time" onClick={() => p.onPageView!("single")}><FileText size={14} /><span className="tb-label">Single</span></button>
+          <button className={p.pageView === "scroll" ? "active" : ""} aria-pressed={p.pageView === "scroll"} title="All sheets, scrolling down the page" aria-label="All sheets in a column" onClick={() => p.onPageView!("scroll")}><Rows3 size={14} /><span className="tb-label">Column</span></button>
+          <button className={p.pageView === "grid" ? "active" : ""} aria-pressed={p.pageView === "grid"} title="All sheets in a grid" aria-label="All sheets in a grid" onClick={() => p.onPageView!("grid")}><LayoutGrid size={14} /><span className="tb-label">Grid</span></button>
         </div>
       )}
       {p.docked}
       <div className="toolbar-spacer" />
       <div className="zoom-control">
+        <button className="tool-button labeled fit-btn" title="Zoom to fit: show the whole thing, centered" aria-label="Zoom to fit" onClick={p.onFit}><Maximize size={16} /><span className="tb-label">Fit</span></button>
         <input aria-label="Zoom level" className="zoom-slider" type="range" min={Math.log(p.minZoom ?? MIN_ZOOM)} max={Math.log(MAX_ZOOM)} step="0.01" value={Math.log(p.zoom)} onChange={(e) => p.onZoom(Math.exp(Number(e.target.value)))} />
         <ZoomField zoom={p.zoom} onZoom={p.onZoom} onPreset={p.onZoomPreset} />
       </div>

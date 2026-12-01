@@ -525,6 +525,11 @@ function App() {
   useEffect(() => { setViews((v) => ({ ...v, layout: { ...v.layout, fitted: false } })); }, [pageView, pageCount, sheet.pageWidth, sheet.pageHeight]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setZoom = (zoom: number) => patchView({ zoom: clamp(zoom, minZoom, MAX_ZOOM) });
+  /** Zoom to fit and center, always (the percentage's own tap flips between fit and 100%). */
+  const fitView = () => {
+    const zoom = fitZoom(workspace);
+    patchView({ zoom, pan: pageView === "scroll" && stack ? panForPage(visiblePage, zoom) : { x: 0, y: 0 }, fitted: true });
+  };
   const toggleZoomPreset = () => {
     const fit = fitZoom(workspace);
     const zoom = Math.abs(view.zoom - fit) < 0.02 ? 1 : fit;
@@ -1232,7 +1237,7 @@ function App() {
           snap={snap} onSnap={() => setSnap((v) => !v)} snapOptions={snapOptions} onSnapOptions={changeSnapOptions}
           preview={preview} onPreview={() => setPreview((v) => !v)}
           multi={multiMode} onMulti={() => setMultiMode((v) => !v)}
-          zoom={view.zoom} minZoom={minZoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset}
+          zoom={view.zoom} minZoom={minZoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset} onFit={fitView}
           showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
         />
 
