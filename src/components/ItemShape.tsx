@@ -151,6 +151,32 @@ export function ItemShape({ item: source, record, meta, outline, zoom = 1, inter
         </defs>
       )}
       <g opacity={(item.opacity ?? 1) * (source._ruleHidden ? 0.22 : 1)} filter={shadow ? `url(#${uid}s)` : undefined}>
+        {item.type === "line" && (() => {
+          const sw = Math.max(0.5, (item.strokeWidth ?? 1.5) * PT);
+          const x1 = item.lineFlipX ? w : 0, y1 = item.lineFlipY ? boxH : 0, x2 = item.lineFlipX ? 0 : w, y2 = item.lineFlipY ? 0 : boxH;
+          const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+          const color = item.stroke && item.stroke !== "none" ? item.stroke : "#34443d";
+          const head = Math.max(sw * 4, 9);
+          const cap = (kind: "none" | "arrow" | "dot" | undefined, x: number, y: number, dx: number, dy: number) => {
+            if (kind === "arrow") {
+              const bx = x - dx * head, by = y - dy * head, nx = -dy * head * 0.45, ny = dx * head * 0.45;
+              return <polygon points={`${x},${y} ${bx + nx},${by + ny} ${bx - nx},${by - ny}`} fill={color} stroke={color} strokeWidth={sw * 0.4} strokeLinejoin="round" />;
+            }
+            if (kind === "dot") return <circle cx={x} cy={y} r={Math.max(sw * 1.4, 3)} fill={color} />;
+            return null;
+          };
+          // The line stops short of an arrowhead so its tip stays sharp.
+          const pull = (kind: string | undefined) => (kind === "arrow" ? head * 0.7 : 0);
+          return (
+            <>
+              <line x1={x1 + ux * pull(item.capStart)} y1={y1 + uy * pull(item.capStart)} x2={x2 - ux * pull(item.capEnd)} y2={y2 - uy * pull(item.capEnd)} stroke={color} strokeWidth={sw} fill="none"
+                strokeLinecap={item.strokeStyle === "dotted" ? "round" : "butt"} strokeDasharray={item.strokeStyle === "dashed" ? `${Math.max(sw * 3, 4)} ${Math.max(sw * 2, 3)}` : item.strokeStyle === "dotted" ? `0 ${Math.max(sw * 2, 3)}` : undefined} />
+              {cap(item.capStart, x1, y1, -ux, -uy)}
+              {cap(item.capEnd, x2, y2, ux, uy)}
+              {editor && <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth={Math.max(16, sw)} />}
+            </>
+          );
+        })()}
         {item.type === "rect" && outlineShape(strokePx / 2, { fill: item.fill ?? "#e9eee9", stroke: hasStroke ? item.stroke : "none", strokeWidth: strokePx, ...dash })}
         {item.type === "image" && (
           <>

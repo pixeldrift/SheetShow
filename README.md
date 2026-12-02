@@ -128,7 +128,8 @@ All of these finish with the same choice: replace your records, add to them, or 
   - Pin an object to another (or to the template edge) with a gap, so when text grows or wraps the object below it moves down with it, and a short name pulls its neighbors in
   - Stretch, hug-contents and fill behaviors for boxes, similar to auto-layout / constraints in design tools
   - Pins respect groups and work together with text auto-fit and conditions
-- [ ] **Drawing shapes** (next): line, ellipse/circle, polygon and arrow objects, with stroke width and style (dashed and dotted borders already work on rectangles), fills, end caps, and the same effects, conditions and multi-select editing as other objects. A basic line and circle come first.
+- [x] **Basic drawing shapes**: circle (a box with round corners, switchable back) and a straight line with two draggable ends, thickness, solid/dashed/dotted, and arrow or dot ends; same effects, conditions and multi-select editing as other objects
+  - Deliberately not planned: multi-point lines, curves, polygons or Bézier editing. Anything more elaborate is drawn in a design app and brought in as a picture or PDF
 - [ ] **Icon library**: pick from a library of icons and set their color; icons can be driven by data like any other object
 - [x] Smart guides (snap to other objects' edges, centers and equal gaps)
 - [ ] “My templates”: save your own designs into the gallery from inside the app

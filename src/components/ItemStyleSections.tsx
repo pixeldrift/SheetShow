@@ -147,6 +147,40 @@ export function CropSection({ item, patch, active, onToggle }: { item: DesignIte
   );
 }
 
+/** A line: color, thickness, style, and what it starts and ends with. Its two ends are moved on the canvas or by the numbers under Position. */
+export function LineSection({ item, patch }: { item: DesignItem; patch: Patch }) {
+  const caps = [["none", "None"], ["arrow", "Arrow"], ["dot", "Dot"]] as const;
+  const color = item.stroke && item.stroke !== "none" ? item.stroke : "#34443d";
+  return (
+    <Section title="LINE">
+      <div className="style-row two">
+        <Pair label="Color" prop="stroke"><ColorChip value={color} fallback="#34443d" label="Line color" onChange={(c) => patch({ stroke: c })} /></Pair>
+        <Pair label="Thickness" prop="strokeWidth"><NumberField value={item.strokeWidth ?? 1.5} min={0.25} max={40} step={0.25} places={2} unit="pt" onChange={(n) => patch({ strokeWidth: n })} /></Pair>
+      </div>
+      <div className="spaced-block">
+        <Pair label="Style" prop="strokeStyle">
+          <div className="seg-mini line-style" role="group" aria-label="Line style">
+            {([["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"]] as const).map(([value, name]) => (
+              <button key={value} className={(item.strokeStyle ?? "solid") === value ? "active" : ""} aria-pressed={(item.strokeStyle ?? "solid") === value} onClick={() => patch({ strokeStyle: value === "solid" ? undefined : value })}>
+                <svg width="26" height="8" viewBox="0 0 26 8" aria-hidden><line x1="1" y1="4" x2="25" y2="4" stroke="currentColor" strokeWidth="2" strokeLinecap={value === "dotted" ? "round" : "butt"} strokeDasharray={value === "dashed" ? "6 4" : value === "dotted" ? "0 4.5" : undefined} /></svg>
+                <span className="sr-only">{name}</span>
+              </button>
+            ))}
+          </div>
+        </Pair>
+      </div>
+      <div className="two-col spaced">
+        <Pair label="Start" prop="capStart">
+          <select className="select" aria-label="Start of the line" value={item.capStart ?? "none"} onChange={(e) => patch({ capStart: e.target.value === "none" ? undefined : (e.target.value as "arrow" | "dot") })}>{caps.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+        </Pair>
+        <Pair label="End" prop="capEnd">
+          <select className="select" aria-label="End of the line" value={item.capEnd ?? "none"} onChange={(e) => patch({ capEnd: e.target.value === "none" ? undefined : (e.target.value as "arrow" | "dot") })}>{caps.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+        </Pair>
+      </div>
+    </Section>
+  );
+}
+
 /** A small on/off switch; `on` is the persistent state, nothing lingers after a tap. */
 export function Switch({ on, onChange, label }: { on: boolean; onChange: (on: boolean) => void; label: string }) {
   return <button type="button" role="switch" aria-checked={on} aria-label={label} className="switch" onClick={() => onChange(!on)}><span /></button>;

@@ -3,7 +3,7 @@ export type Workspace = "template" | "layout";
 
 export type DesignItem = {
   id: string;
-  type: "text" | "rect" | "image";
+  type: "text" | "rect" | "image" | "line";
   x: number;
   y: number;
   w: number;
@@ -63,6 +63,12 @@ export type DesignItem = {
   strokeWidth?: number;
   /** Border line style (default solid). */
   strokeStyle?: "solid" | "dashed" | "dotted";
+  /** A line runs between two corners of its box. By default it starts at the top left and ends at the bottom right; these flip where it starts. */
+  lineFlipX?: boolean;
+  lineFlipY?: boolean;
+  /** What the line starts and ends with. */
+  capStart?: "none" | "arrow" | "dot";
+  capEnd?: "none" | "arrow" | "dot";
   opacity?: number;
   shadow?: Shadow;
   /** Objects sharing a groupId move, rotate and scale together. The name is repeated on every member. */

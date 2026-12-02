@@ -3,6 +3,7 @@ import type { DesignItem, Guide, RecordMeta, RecordRow } from "../types";
 import { PX_PER_IN, round } from "../lib/data";
 import { aabb, boundsOf, centerOf, rotateAbout, type Box, type Transform } from "../lib/align";
 import { ItemShape, itemFrame } from "./ItemShape";
+import { linePoints, lineFromPoints, type Pt } from "../lib/line";
 import { drawnSize, panCrop, reframe, visibleCrop, type Crop, type Size } from "../lib/crop";
 import { smartSnap, type SnapLine, type SnapOptions } from "../lib/smartSnap";
 
@@ -62,6 +63,7 @@ type Drag =
   | { kind: "resize"; id: string; handle: Handle; startX: number; startY: number; box: Box; rotation: number; keepAspect: boolean; targets: Box[] }
   | { kind: "crop-edge"; id: string; handle: Handle; startX: number; startY: number; frame: { x: number; y: number; w: number; h: number; rotation: number }; size: Size; vis: Crop }
   | { kind: "crop-pan"; id: string; startX: number; startY: number; frame: { x: number; y: number; w: number; h: number; rotation: number }; size: Size; vis: Crop }
+  | { kind: "line-end"; id: string; which: "a" | "b"; fixed: Pt }
   | { kind: "rotate"; id: string }
   | { kind: "scale-group"; handle: Handle; startX: number; startY: number; box: Box; origins: DesignItem[]; keepAspect: boolean }
   | { kind: "rotate-group"; origins: DesignItem[]; center: { x: number; y: number }; startAngle: number };
@@ -180,6 +182,16 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
     (event.currentTarget as SVGElement).setPointerCapture(event.pointerId);
   };
 
+  /** A line: grab one of its two ends and move it anywhere (Shift snaps the angle to 15° steps); the other end stays put. */
+  const startLineEnd = (event: PointerEvent<SVGElement>, item: DesignItem, which: "a" | "b") => {
+    event.stopPropagation();
+    releaseFocus();
+    event.preventDefault();
+    const pts = linePoints(item);
+    drag.current = { kind: "line-end", id: item.id, which, fixed: which === "a" ? pts.b : pts.a };
+    (event.currentTarget as SVGElement).setPointerCapture(event.pointerId);
+  };
+
   const startRotate = (event: PointerEvent<SVGElement>, item: DesignItem) => {
     event.stopPropagation();
     releaseFocus();
@@ -231,6 +243,22 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
       if (event.shiftKey || snap) degrees = Math.round(degrees / 15) * 15;
       else for (const stop of [0, 90, 180, -90]) if (Math.abs(((degrees - stop + 540) % 360) - 180) < 3) degrees = stop; // gentle magnet at right angles
       onRotate(d.id, round(((degrees + 540) % 360) - 180, 1));
+      return;
+    }
+    if (d.kind === "line-end") {
+      const rect = svgRef.current?.getBoundingClientRect();
+      const line = items.find((candidate) => candidate.id === d.id);
+      if (!rect || !line) return;
+      let p = { x: (event.clientX - rect.left) / scale, y: (event.clientY - rect.top) / scale };
+      if (event.shiftKey) {
+        const ang = Math.round(Math.atan2(p.y - d.fixed.y, p.x - d.fixed.x) / (Math.PI / 12)) * (Math.PI / 12), len = Math.hypot(p.x - d.fixed.x, p.y - d.fixed.y);
+        p = { x: d.fixed.x + Math.cos(ang) * len, y: d.fixed.y + Math.sin(ang) * len };
+      } else if (snap && !event.ctrlKey && !event.metaKey) {
+        const r = smartSnap({ x: p.x, y: p.y, w: 0, h: 0 }, snapTargets([d.id]), guideLines, reach, { x: [0], y: [0] });
+        p = { x: p.x + r.dx, y: p.y + r.dy };
+        setSnapLines(r.lines);
+      }
+      onCrop?.(d.id, lineFromPoints(d.which === "a" ? p : d.fixed, d.which === "a" ? d.fixed : p));
       return;
     }
     const dx = (event.clientX - d.startX) / scale;
@@ -410,7 +438,20 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
           </g>
         );
       })()}
-      {single && !single.locked && single.visible !== false && (() => {
+      {single && single.type === "line" && !single.locked && single.visible !== false && (() => {
+        const pts = linePoints(single);
+        return (
+          <g>
+            {([["a", pts.a], ["b", pts.b]] as const).map(([which, pt]) => (
+              <g key={which} onPointerDown={(event) => startLineEnd(event, single, which)} style={{ cursor: "move", touchAction: "none" }}>
+                <circle cx={pt.x * PX_PER_IN} cy={pt.y * PX_PER_IN} r={hit / 2} fill="transparent" />
+                <circle cx={pt.x * PX_PER_IN} cy={pt.y * PX_PER_IN} r={visual * 0.7} fill="#fff" stroke="#d77d4e" strokeWidth={1.5 / zoom} pointerEvents="none" />
+              </g>
+            ))}
+          </g>
+        );
+      })()}
+      {single && single.type !== "line" && !single.locked && single.visible !== false && (() => {
         const { w, h } = itemFrame(single, record, meta, rawFields), rotation = single.rotation ?? 0;
         const reach = 30 / zoom;
         return (
