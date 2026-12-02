@@ -39,15 +39,46 @@ export async function readProjectFile(file: File): Promise<Project> {
 }
 
 
-/** A project plus its pictures, as one zip: project.json + images/<id>.<ext>. */
-export async function bundleProject(project: Project, assets: Asset[], blobOf: (id: string) => Blob | undefined): Promise<Blob> {
-  const files: Record<string, Uint8Array> = { "project.json": strToU8(JSON.stringify({ ...project, assets })) };
-  for (const asset of assets) {
-    const blob = blobOf(asset.id);
-    if (blob) files[`images/${asset.id}.${asset.path.split(".").pop() ?? "bin"}`] = new Uint8Array(await blob.arrayBuffer());
-  }
-  return zipFiles(files);
+/** Re-encodes a picture so its longest side is at most `max` pixels. Pictures that are already small, and vector or animated ones, are left alone. */
+async function shrinkPicture(asset: Asset, blob: Blob, max = 1600): Promise<{ asset: Asset; blob: Blob }> {
+  const type = blob.type || MIME[asset.path.toLowerCase().split(".").pop() ?? ""] || "";
+  if (!/^image\/(png|jpeg|webp)$/.test(type) || typeof createImageBitmap !== "function") return { asset, blob };
+  try {
+    const bitmap = await createImageBitmap(blob);
+    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && blob.size < 400_000) { bitmap.close(); return { asset, blob }; }
+    const w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, w, h);
+    bitmap.close();
+    const out = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85));
+    return out && out.size < blob.size ? { asset: { ...asset, width: w, height: h, bytes: out.size }, blob: out } : { asset, blob };
+  } catch { return { asset, blob }; }
 }
+
+const toDataUri = (blob: Blob) => new Promise<string>((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = () => reject(r.error); r.readAsDataURL(blob); });
+
+/**
+ * The project as ONE file (JSON). With `pictures`, every library picture is embedded inside it as data, so the file is
+ * self-contained but larger; `shrink` first reduces big pictures to at most 1600 pixels on their longest side.
+ */
+export async function projectFile(project: Project, assets: Asset[], blobOf: (id: string) => Blob | undefined, options: { pictures: boolean; shrink: boolean }): Promise<Blob> {
+  if (!options.pictures || !assets.length) return new Blob([JSON.stringify(project)], { type: "application/json" });
+  const pictures: Record<string, string> = {};
+  const kept: Asset[] = [];
+  for (const original of assets) {
+    const blob = blobOf(original.id);
+    if (!blob) continue;
+    const { asset, blob: data } = options.shrink ? await shrinkPicture(original, blob) : { asset: original, blob };
+    pictures[asset.id] = await toDataUri(data);
+    kept.push(asset);
+  }
+  return new Blob([JSON.stringify({ ...project, assets: kept, pictures })], { type: "application/json" });
+}
+
+/** About how big the file will be with the pictures embedded (base64 adds a third). */
+export const embeddedSize = (assets: Asset[], blobOf: (id: string) => Blob | undefined) => Math.round(assets.reduce((n, a) => n + (blobOf(a.id)?.size ?? 0), 0) * 1.37);
 
 export function downloadBlob(blob: Blob, filename: string) {
   const link = document.createElement("a");
@@ -57,14 +88,21 @@ export function downloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
 }
 
-export const projectFileName = (name: string, bundle: boolean) => `${name.replace(/[^\w\- ]+/g, "").trim() || "sheetshow"}.sheetshow.${bundle ? "zip" : "json"}`;
+export const projectFileName = (name: string) => `${name.replace(/[^\w\- ]+/g, "").trim() || "sheetshow"}.sheetshow`;
 
 const MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", avif: "image/avif", bmp: "image/bmp" };
 
 /** Opens either a plain .json project or a .zip bundle (returning its pictures too). */
 export async function readProjectAny(file: File): Promise<{ project: Project; images?: { asset: Asset; blob: Blob }[] }> {
   const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
-  if (head[0] !== 0x50 || head[1] !== 0x4b) return { project: await readProjectFile(file) };
+  if (head[0] !== 0x50 || head[1] !== 0x4b) {
+    // A single .sheetshow (JSON) file, possibly with the pictures embedded in it.
+    const parsed = JSON.parse(await file.text()) as Project & { assets?: Asset[]; pictures?: Record<string, string> };
+    if (!isProject(parsed)) throw new Error("That file isn’t a SheetShow project.");
+    const { assets, pictures, ...project } = parsed;
+    const images = pictures && assets ? await Promise.all(assets.filter((a) => pictures[a.id]).map(async (asset) => ({ asset, blob: await (await fetch(pictures[asset.id])).blob() }))) : undefined;
+    return { project: { ...project, fonts: project.fonts ?? [], sheet: { ...project.sheet, cropMarks: project.sheet.cropMarks ?? false } }, images: images?.length ? images : undefined };
+  }
   const files = await new Promise<Record<string, Uint8Array>>(async (resolve, reject) =>
     unzip(new Uint8Array(await file.arrayBuffer()), (error, data) => (error ? reject(error) : resolve(data))));
   const json = files["project.json"];

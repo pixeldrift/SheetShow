@@ -30,7 +30,8 @@ import { aabb, alignItems, boundsOf, centerOf, distributeItems, rotateAbout, typ
 import { applyMapping, boundFields, suggestMapping } from "./lib/mapping";
 import { MappingDialog } from "./components/MappingDialog";
 import { ImportDialog } from "./components/ImportDialog";
-import { bundleProject, downloadBlob, loadProject, projectFileName, readProjectAny, saveProject } from "./lib/storage";
+import { downloadBlob, embeddedSize, loadProject, projectFile, projectFileName, readProjectAny, saveProject } from "./lib/storage";
+import { SaveDialog } from "./components/SaveDialog";
 import { useImageLibrary } from "./hooks/useImageLibrary";
 import { ImageContext } from "./components/ImageContext";
 import { ImageLibraryDialog } from "./components/ImageLibraryDialog";
@@ -951,12 +952,13 @@ function App() {
     try { const { project, images } = await readProjectAny(file); await applyProject(project, images); }
     catch (error) { window.alert(error instanceof Error ? error.message : "That project file could not be opened."); }
   };
-  /** One .zip when the project uses pictures (they travel with it); a plain .json otherwise. */
-  const saveToFile = async () => {
-    const project = snapshot();
-    if (!library.assets.length) { downloadBlob(new Blob([JSON.stringify(project)], { type: "application/json" }), projectFileName(docName, false)); return; }
-    downloadBlob(await bundleProject(project, library.assets, library.blobOf), projectFileName(docName, true));
+  /** One .sheetshow file. When the project uses library pictures you choose whether they travel inside it (a larger file). */
+  const [saveOpen, setSaveOpen] = useState(false);
+  const writeFile = async (options: { pictures: boolean; shrink: boolean }) => {
+    setSaveOpen(false);
+    downloadBlob(await projectFile(snapshot(), library.assets, library.blobOf, options), projectFileName(docName));
   };
+  const saveToFile = () => { if (library.assets.length) setSaveOpen(true); else void writeFile({ pictures: false, shrink: false }); };
 
   // ── Data table edits (all undoable with the Data view's own undo) ──
   const idSet = (ids: string[]) => new Set(ids);
@@ -1399,6 +1401,7 @@ function App() {
         <MatchReviewDialog item={items.find((i) => i.id === reviewItemId)!} records={activeRecords} library={library} onOverrides={(changes) => setOverrides(reviewItemId, changes)} onClose={() => setReviewItemId(null)} />
       )}
 
+      {saveOpen && <SaveDialog pictureCount={library.assets.length} size={embeddedSize(library.assets, library.blobOf)} fileName={projectFileName(docName)} onSave={writeFile} onCancel={() => setSaveOpen(false)} />}
       {welcomeOpen && <WelcomeDialog onClose={() => setWelcomeOpen(false)} onGo={(place) => { if (place === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(place); } }} />}
       {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} onReplayWelcome={() => { setHelpOpen(false); setWelcomeOpen(true); }} onStartTour={(id) => { setHelpOpen(false); if (id === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(id); } window.setTimeout(() => setTour(id), 350); }} />}
       {tour && <TourOverlay key={tour} tour={tour} onClose={() => setTour(null)} />}

@@ -132,7 +132,7 @@ A **data-driven picture** shows a different image for each record. Point it at a
 
 ## Saving your work
 
-SheetShow saves automatically in this browser. Use **Save to file** in the Project menu to keep a copy (a .zip when you use pictures) and **Open from file** to bring it back, even on another device.
+SheetShow saves automatically in this browser. Use **Save to file** in the Project menu to keep a copy (one `.sheetshow` file; if you use pictures it asks whether to include them, which makes the file larger, and can shrink big ones to keep it small) and **Open from file** to bring it back, even on another device.
 
 ## Shortcuts
 

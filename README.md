@@ -100,7 +100,7 @@ All of these finish with the same choice: replace your records, add to them, or 
   - [x] Picture objects bound to a column or a filename/URL pattern, with `{{field|transform}}` variables and `||` fallbacks
   - [x] Exact → normalized → fuzzy matching, a match-review screen with manual overrides, placeholder picture
   - [x] Web sources via URL patterns (hotlinked, falling back to library pictures if a download fails)
-  - [x] Project bundle (.zip) that carries the pictures; pre-print warning for pictures with no match
+  - [x] Single-file projects (`.sheetshow`, JSON) that can carry the pictures inside them (optional, with shrinking); older .zip bundles still open; pre-print warning for pictures with no match
   - [x] Download web pictures into the library (when the site allows it) and a print-time check that every web picture loads
   - [ ] Focus-point cropping, picture thumbnails in the data table
 - [x] Corner radius (circles), frames, opacity, drop shadow and glow on pictures and shapes (shadow and opacity on text too)
@@ -134,6 +134,8 @@ All of these finish with the same choice: replace your records, add to them, or 
 - [ ] “My templates”: save your own designs into the gallery from inside the app
 - [ ] Print-ready PDF export with embedded fonts
 - [ ] **Accounts and cloud projects** (the next big missing piece: start on a phone, finish on a computer)
+  - [x] Single-file save and open (`.sheetshow`), with an option to include pictures (and shrink them)
+  - [ ] Save to your own Google Drive: sign in with Google, save and reopen the same file from anywhere (needs a Google Cloud OAuth client ID)
   - Sign in, and save projects to your account instead of downloading a zip; open the same project on any device
   - A single-file project format: one self-contained text file (JSON or XML) with no zip, for download, backup and sharing. Pictures are the catch: either embed them in the file (small ones, as data) or keep them in account storage and reference them
   - Autosave to the cloud with a visible saved/unsaved state, and a project list (rename, duplicate, delete, recent)
