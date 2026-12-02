@@ -142,7 +142,7 @@ All of these finish with the same choice: replace your records, add to them, or 
 - [ ] **BirdBox integration** (aviary management app): embed SheetShow inside BirdBox while the standalone app keeps improving
   - One shared core, two thin shells: the editor ships as a package/module with host adapters (data source, project storage, user, image storage, theme, navigation), so BirdBox supplies its own versions of those and never forks the editor
   - Customizations live in BirdBox's adapters and configuration, never in editor files, so updates to SheetShow flow in with a version bump
-  - See the "Parallel development" notes below
+  - See [docs/parallel-development.md](docs/parallel-development.md)
 - [ ] Hierarchical data adapters and **BirdBox action codes**
   - Codes and special fields that deep-link to a specific BirdBox record, or trigger an action
     (log a cage cleaning, a feeding, opening the last bag of pellets).
