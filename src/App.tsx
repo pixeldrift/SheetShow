@@ -84,6 +84,13 @@ type Doc = {
 const mapAllTemplates = (map: Record<string, DesignItem[]>, mapping: Record<string, string | null>) =>
   Object.fromEntries(Object.entries(map).map(([id, list]) => [id, applyMapping(list, mapping)]));
 
+/** A value that follows `value` only after it has stopped changing for `ms`. */
+function useSettled<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => { const t = window.setTimeout(() => setSettled(value), ms); return () => window.clearTimeout(t); }, [value, ms]);
+  return settled;
+}
+
 function App() {
   // ── Document (restored from this browser's last session when available) ──
   const [initial] = useState(() => loadProject());
@@ -446,11 +453,13 @@ function App() {
    * it is cut off, runs off the card, or spills out of a visible box. Drives the warning icons on the canvas and the note in Properties.
    */
   const cardSize = { w: template.width, h: template.height };
+  // The text-fit check lays out every record, so it waits until you pause rather than running on every keystroke.
+  const settledItems = useSettled(items, 450);
   const textTrouble = useMemo(() => {
     const byItem = new Map<string, { index: number; kind: TextProblemKind }[]>();
     let total = 0;
     if (workspace !== "template" || preview) return { byItem, total };
-    const texts = items.filter((i) => i.type === "text" && i.visible !== false && !i.reference);
+    const texts = settledItems.filter((i) => i.type === "text" && i.visible !== false && !i.reference);
     for (let i = 0; i < Math.min(activeRecords.length, 600); i++) {
       if (pickVariant(rules, variants, activeRecords[i], i, i % slots, sheet.variantBasis ?? "record") !== variantId) continue;
       total++;
@@ -461,7 +470,7 @@ function App() {
       }
     }
     return { byItem, total };
-  }, [items, activeRecords, rules, variants, variantId, sheet, template, workspace, preview]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [settledItems, activeRecords, rules, variants, variantId, sheet, template, workspace, preview]); // eslint-disable-line react-hooks/exhaustive-deps
   const fitNote = (() => {
     if (!selected || selected.type !== "text" || workspace !== "template" || !textTrouble.total) return null;
     const bad = textTrouble.byItem.get(selected.id)?.length ?? 0;

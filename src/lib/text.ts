@@ -16,22 +16,47 @@ const widthOf = (ctx: CanvasRenderingContext2D, text: string, item: DesignItem) 
 };
 export const cssFont = (item: DesignItem) => `${item.italic ? "italic " : ""}${item.weight ?? 500} ${fontSizePx(item)}px ${fontStack(item.fontFamily)}`;
 
-/** Splits text into lines: explicit line breaks always, plus greedy word wrapping to maxWidth (px) when enabled. */
+/** Widths of single words, remembered: a long text repeats most of its words and measuring is the slow part. */
+const wordWidths = new Map<string, number>();
+const lineCache = new Map<string, string[]>();
+const fontKeyOf = (item: DesignItem) => `${cssFont(item)}|${item.kerning === false ? "n" : "a"}|${item.letterSpacing ?? 0}`;
+
+/**
+ * Splits text into lines: explicit line breaks always, plus greedy word wrapping to maxWidth (px) when enabled.
+ * Each word is measured once (and remembered) and the line's width is the sum of its words; only when a line is within a
+ * hair of the limit is it measured whole, so long documents lay out quickly yet break exactly where a real measure would.
+ */
 export function layoutLines(text: string, item: DesignItem, maxWidth: number): string[] {
-  const paragraphs = text.split(/\r?\n/);
-  if (item.wrap === false) return paragraphs;
+  if (item.wrap === false) return text.split(/\r?\n/);
+  const fontKey = fontKeyOf(item);
+  const cacheKey = `${fontKey}|${Math.round(maxWidth * 10)}|${text}`;
+  const hit = lineCache.get(cacheKey);
+  if (hit) return hit;
   const ctx = measure();
   ctx.font = cssFont(item);
+  const wordWidth = (word: string) => {
+    const key = `${fontKey}\u0001${word}`;
+    let w = wordWidths.get(key);
+    if (w === undefined) { w = widthOf(ctx, word, item); if (wordWidths.size > 60000) wordWidths.clear(); wordWidths.set(key, w); }
+    return w;
+  };
   const lines: string[] = [];
-  for (const paragraph of paragraphs) {
-    let line = "";
+  for (const paragraph of text.split(/\r?\n/)) {
+    let line = "", lineW = 0;
     for (const word of paragraph.split(/(\s+)/)) {
-      const candidate = line + word;
-      if (line && widthOf(ctx, candidate.trimEnd(), item) > maxWidth) { lines.push(line.trimEnd()); line = word.trimStart(); }
-      else line = candidate;
+      if (word === "") continue;
+      const w = wordWidth(word);
+      const blank = !word.trim();
+      if (blank || !line) { line += word; lineW += w; continue; }
+      let candidateW = lineW + w;
+      if (Math.abs(candidateW - maxWidth) < maxWidth * 0.015) candidateW = widthOf(ctx, (line + word).trimEnd(), item); // close call: measure it for real
+      if (candidateW > maxWidth) { lines.push(line.trimEnd()); line = word.trimStart(); lineW = wordWidth(line); }
+      else { line += word; lineW = candidateW; }
     }
     lines.push(line.trimEnd());
   }
+  if (lineCache.size > 400) lineCache.clear();
+  lineCache.set(cacheKey, lines);
   return lines;
 }
 
@@ -86,6 +111,18 @@ function truncate(lines: string[], item: DesignItem, w: number, h: number, ignor
  * Auto-fit modes pick the largest size that fits (never below the minimum); "overflow" decides what to do if it still won't.
  */
 export function layoutText(source: DesignItem, text: string, outerW: number, outerH: number): TextLayout {
+  // The same text is laid out again and again (every redraw, and once per record by the text-fit check), so the answer is remembered.
+  const key = [text, outerW.toFixed(2), outerH.toFixed(2), source.fontSize, source.fontFamily, source.weight, source.italic, source.letterSpacing, source.kerning, source.lineHeight, source.wrap, source.autoFit, source.minFontSize, source.overflow, paddingsOf(source).join(",")].join("\u0001");
+  const hit = layoutCache.get(key);
+  if (hit) return { ...hit.layout, item: { ...source, fontSize: hit.fontSize, wrap: hit.wrap } };
+  const layout = computeLayout(source, text, outerW, outerH);
+  if (layoutCache.size > 600) layoutCache.clear();
+  layoutCache.set(key, { layout, fontSize: layout.item.fontSize, wrap: layout.item.wrap });
+  return layout;
+}
+const layoutCache = new Map<string, { layout: TextLayout; fontSize: number | undefined; wrap: boolean | undefined }>();
+
+function computeLayout(source: DesignItem, text: string, outerW: number, outerH: number): TextLayout {
   // Padding insets the text from its box (a text box with a background): lay out in the inner area, report the outer height.
   const [pt, pr, pb, pl] = paddingsOf(source).map((v) => v * PX_PER_IN);
   const w = Math.max(8, outerW - pl - pr), h = Math.max(8, outerH - pt - pb);
@@ -121,7 +158,7 @@ export function layoutText(source: DesignItem, text: string, outerW: number, out
   const fontPx = fontSizePx(item);
   const needH = textHeight(lines.length, fontPx, lh);
   const tooWide = widest(lines, item) > w + TOL;
-  const tooTall = mode !== "width" && needH > h + TOL;
+  const tooTall = mode !== "width" && needH > h + Math.max(TOL, fontPx * 0.2); // a fifth of a line past the box is only the line spacing, not an overflow
   let issue: TextIssue | null = null;
   if (tooWide || tooTall) {
     if (source.overflow === "truncate" || source.overflow === "cut") { lines = truncate(lines, item, w, h, mode === "width", source.overflow === "truncate"); issue = "truncated"; }
