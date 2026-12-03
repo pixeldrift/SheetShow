@@ -56,6 +56,7 @@ import { DEFAULT_NAME, defaultSheet, docFromProject, mapAllTemplates, projectFro
 import { adaptSampleDesign, decideIncoming, needsFieldMatching } from "./lib/importFlow";
 import { chosenPicturePatch, checkedMessage, dataDrivenPictureItem, pictureItem, referenceItem, savedMessage, savingMessage, webUrlsFor, withPictureOverrides } from "./lib/pictures";
 import { newPageId, nextPageName, withBackSide, withoutPage, withPage, withPageName, withPaperSize } from "./lib/pages";
+import { moveItems, patchItem, patchItems, removeItems, scaleItems, transformItems } from "./lib/items";
 import { useStoredState } from "./hooks/useStoredState";
 import { useDialogs } from "./hooks/useDialogs";
 import { useFieldDrag } from "./hooks/useFieldDrag";
@@ -480,7 +481,7 @@ function App() {
   // ── Items ───────────────────────────────────────────────────────────────
   const updateItem = useCallback((id: string, patch: Partial<DesignItem>, coalesce?: string) => {
     if (!recMode && itemsRef.current.find((i) => i.id === id)?.type === "text") rememberTextStyle(patch); // the next text object starts like this one
-    return history.set((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)), { coalesce });
+    return history.set((list) => patchItem(list, id, patch), { coalesce });
   }, [history.set]);
 
   const addItem = (item: DesignItem) => {
@@ -505,7 +506,7 @@ function App() {
 
   const deleteSelected = () => {
     if (!selectedIds.length) return;
-    history.set((list) => list.filter((item) => !selectedIds.includes(item.id)));
+    history.set((list) => removeItems(list, selectedIds));
     setSelectedIds([]);
   };
   const copySelected = () => { if (selectedItems.length) setClipboard(selectedItems.map((item) => ({ ...item }))); };
@@ -520,10 +521,7 @@ function App() {
   };
   const duplicateSelected = () => { if (selectedItems.length) addItems(cloneOffset(selectedItems)); };
 
-  const moveMany = (updates: { id: string; x: number; y: number }[]) => history.set((list) => {
-    const byId = new Map(updates.map((u) => [u.id, u]));
-    return list.map((item) => (byId.has(item.id) ? { ...item, x: byId.get(item.id)!.x, y: byId.get(item.id)!.y } : item));
-  }, { coalesce: "drag" });
+  const moveMany = (updates: { id: string; x: number; y: number }[]) => history.set((list) => moveItems(list, updates), { coalesce: "drag" });
   // ── Groups ──────────────────────────────────────────────────────────────
   const selectedGroupIds = [...new Set(selectedItems.flatMap((i) => (i.groupId ? [i.groupId] : [])))];
   /** The selection is exactly one whole group. */
@@ -535,19 +533,13 @@ function App() {
   const renameGroup = (groupId: string, name: string) => history.set((list) => renameGroupIn(list, groupId, name), { coalesce: `rename-group:${groupId}` });
   const updateMany = (ids: string[], patch: Partial<DesignItem>, coalesce?: string) => {
     if (!recMode && items.some((i) => ids.includes(i.id) && i.type === "text")) rememberTextStyle(patch);
-    return history.set((list) => list.map((item) => (ids.includes(item.id) ? { ...item, ...patch } : item)), coalesce ? { coalesce } : undefined);
+    return history.set((list) => patchItems(list, ids, patch), coalesce ? { coalesce } : undefined);
   };
   const selectGroupOf = (id: string) => { const item = items.find((i) => i.id === id); if (item) setSelectedIds(item.groupId ? items.filter((i) => i.groupId === item.groupId).map((i) => i.id) : [id]); };
-  const scaleGroup = (updates: { id: string; x: number; y: number; w: number; h: number; fontSize?: number }[]) => history.set((list) => {
-    const byId = new Map(updates.map((u) => [u.id, u]));
-    return list.map((item) => { const u = byId.get(item.id); return u ? { ...item, x: u.x, y: u.y, w: u.w, h: u.h, ...(u.fontSize !== undefined ? { fontSize: u.fontSize } : {}) } : item; });
-  }, { coalesce: "scale-group" });
+  const scaleGroup = (updates: { id: string; x: number; y: number; w: number; h: number; fontSize?: number }[]) => history.set((list) => scaleItems(list, updates), { coalesce: "scale-group" });
 
   const resizeItem = (id: string, box: { x: number; y: number; w: number; h: number }) => updateItem(id, box, `resize:${id}`);
-  const applyTransforms = (updates: Transform[], coalesce: string) => history.set((list) => {
-    const byId = new Map(updates.map((u) => [u.id, u]));
-    return list.map((item) => (byId.has(item.id) ? { ...item, ...byId.get(item.id)! } : item));
-  }, { coalesce });
+  const applyTransforms = (updates: Transform[], coalesce: string) => history.set((list) => transformItems(list, updates), { coalesce });
   const rotateGroup = (updates: Transform[]) => applyTransforms(updates, "rotate-group");
   const rotateSelectionBy = (delta: number) => {
     const members = framed(selectedItems);
