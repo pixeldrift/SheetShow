@@ -53,6 +53,11 @@ import type { SortState } from "./components/columnDrag";
 import type { PaletteState } from "./components/Palette";
 import { DataPanel } from "./components/DataPanel";
 import { DEFAULT_NAME, defaultSheet, docFromProject, mapAllTemplates, projectFromDoc, type Doc } from "./lib/document";
+import { useFieldDrag } from "./hooks/useFieldDrag";
+import { useAutosave } from "./hooks/useAutosave";
+import { useSettled } from "./hooks/useSettled";
+import { useShortcuts } from "./hooks/useShortcuts";
+import { usePrint } from "./hooks/usePrint";
 import { Inspector } from "./components/inspector/Inspector";
 import type { TextSel } from "./components/inspector/types";
 import { applyStyle, normalizeRuns, PARA_KEYS, paragraphSpan, stripKeys } from "./lib/runs";
@@ -75,13 +80,6 @@ GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const WIDE_QUERY = "(min-width: 851px)";
 const freshView = (): View => ({ zoom: 1, pan: { x: 0, y: 0 }, fitted: false });
-
-/** A value that follows `value` only after it has stopped changing for `ms`. */
-function useSettled<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => { const t = window.setTimeout(() => setSettled(value), ms); return () => window.clearTimeout(t); }, [value, ms]);
-  return settled;
-}
 
 function App() {
   // ── Document (restored from this browser's last session when available) ──
@@ -135,12 +133,8 @@ function App() {
   /** The picture being cropped on the canvas (its edges move while the picture stays put). */
   const [cropId, setCropId] = useState<string | null>(null);
   const [clipboard, setClipboard] = useState<DesignItem[]>([]);
-  const [saveState, setSaveState] = useState<"saved" | "error">("saved");
   /** `grab` is where on the chip it was picked up, so it keeps that exact place under the finger as it travels (null for a table cell, which is shown as a small chip at the pointer). */
-  const [fieldDrag, setFieldDrag] = useState<{ field: string; x: number; y: number; grab: { dx: number; dy: number; w: number } | null } | null>(null);
   /** The existing text object a dragged field would link to if dropped now. */
-  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
-  const justDragged = useRef(false);
   // A freshly imported file waiting for the person to confirm how its columns map onto the template.
   const drawers = useDrawerGestures((side, open) => (side === "left" ? setDataOpen(open) : setInspectorOpen(open)));
   const [newProjectOpen, setNewProjectOpen] = useState(false);
@@ -168,7 +162,6 @@ function App() {
   });
   const changeSnapOptions = (next: SnapOptions) => { setSnapOptions(next); try { localStorage.setItem("sheetshow.snapOptions", JSON.stringify(next)); } catch { /* storage unavailable */ } };
   const [preview, setPreview] = useState(false);
-  const [printing, setPrinting] = useState<null | "sheets" | "calibration">(null);
   const printer = usePrinterCalibration();
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -879,68 +872,15 @@ function App() {
     addText(field, Number(((clientX - rect.left) / scale).toFixed(2)), Number(((clientY - rect.top) / scale).toFixed(2)));
   };
 
-  const startFieldDrag = (field: string, event: React.PointerEvent) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    const { pointerId, clientX: startX, clientY: startY } = event;
-    const touch = event.pointerType !== "mouse";
-    // A chip from the Fields drawer travels as itself, held at the same spot you grabbed it.
-    const source = event.currentTarget as HTMLElement;
-    const chip = source.classList.contains("field-row") ? source.getBoundingClientRect() : null;
-    const grab = chip ? { dx: startX - chip.left, dy: startY - chip.top, w: chip.width } : null;
-    let active = false;
-    const begin = () => { active = true; setFieldDrag({ field, x: startX, y: startY, grab }); navigator.vibrate?.(8); };
-    const timer = touch ? window.setTimeout(begin, 260) : undefined;
-    const blockScroll = (e: TouchEvent) => { if (active) e.preventDefault(); };
-    const cleanup = () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      window.removeEventListener("touchmove", blockScroll);
-      setFieldDrag(null);
-      setDropTargetId(null);
-    };
-    function move(e: PointerEvent) {
-      if (e.pointerId !== pointerId) return;
-      const dx = e.clientX - startX, dy = e.clientY - startY;
-      if (!active && Math.hypot(dx, dy) > (touch ? 8 : 5)) {
-        // On a touch screen a mostly sideways swipe picks the chip up straight away (the list only scrolls up and down, so the browser
-        // leaves a sideways gesture alone); moving up or down first means the person is scrolling the list.
-        if (touch && !(Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5)) { cleanup(); return; }
-        begin();
-      }
-      if (active) {
-        setFieldDrag({ field, x: e.clientX, y: e.clientY, grab });
-        const over = document.elementFromPoint(e.clientX, e.clientY);
-        const id = over?.closest(".viewport") ? over.closest("[data-item-id]")?.getAttribute("data-item-id") : null;
-        setDropTargetId(!field.startsWith("@tpl:") && id && itemsRef.current.find((i) => i.id === id)?.type === "text" ? id : null);
-      }
-    }
-    function end(e: PointerEvent) {
-      if (e.pointerId !== pointerId) return;
-      const wasActive = active;
-      cleanup();
-      if (!wasActive) return;
-      if (e.type === "pointerup") {
-        if (field.startsWith("@tpl:")) dropTemplate(field.slice(5), e.clientX, e.clientY);
-        else dropField(field, e.clientX, e.clientY);
-        if (!window.matchMedia(WIDE_QUERY).matches) { setDataOpen(false); setRecordsOpen(false); } // overlay drawers: reveal the result
-      }
-      justDragged.current = true; // swallow the click that follows a drag
-      window.setTimeout(() => { justDragged.current = false; }, 60);
-    }
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
-    window.addEventListener("touchmove", blockScroll, { passive: false });
-  };
+  const { fieldDrag, dropTargetId, justDragged, startFieldDrag } = useFieldDrag({
+    canTarget: (id) => itemsRef.current.find((i) => i.id === id)?.type === "text",
+    onDrop: (field, x, y) => { if (field.startsWith("@tpl:")) dropTemplate(field.slice(5), x, y); else dropField(field, x, y); },
+    onDropped: () => { if (!window.matchMedia(WIDE_QUERY).matches) { setDataOpen(false); setRecordsOpen(false); } },
+  });
 
   // ── Projects: autosave to this browser, plus save / open as a file ──
   const snapshot = (): Project => projectFromDoc(D, { name: docName, fonts: fontLibrary.fonts });
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSaveState(saveProject(snapshot()) ? "saved" : "error"), 600);
-    return () => window.clearTimeout(timer);
-  }); // eslint-disable-line react-hooks/exhaustive-deps
+  const saveState = useAutosave(snapshot);
 
   const applyProject = async (raw: Project, images?: { asset: Asset; blob: Blob }[]) => {
     const project = upgradeProject(raw);
@@ -1085,96 +1025,15 @@ function App() {
   };
 
   // ── Print: mount every sheet, print, then unmount ───────────────────────
-  /**
-   * Nothing prints until pictures and text have been checked: web pictures are actually loaded, picture rules that
-   * match nothing are counted, and text that doesn't fit is counted. Problems need a confirmation.
-   */
-  const printNow = async () => {
-    if (printing) { window.print(); return; }
-    setStatus({ text: "Checking pictures and text before printing…", kind: "info", busy: true });
-    const indices = allIndices();
-    const urls = new Set<string>();
-    const chains: { web: string[]; local: boolean; empty: boolean }[] = [];
-    let textProblems = 0;
-    for (const index of indices) {
-      const record = activeRecords[index];
-      const inst = instanceFor(record, index, index % slots);
-      textProblems += instanceIssues(inst.items, record, metaFor(index), { w: template.width, h: template.height }).length;
-      for (const item of inst.items) {
-        if (item.type !== "image" || item.visible === false || !item.imageSource) continue;
-        const match = library.resolver.resolve(item, record);
-        const chain = [match, ...match.alternates].filter((m) => m.kind !== "none");
-        const web = chain.filter((m) => m.url && isWebUrl(m.url)).map((m) => m.url!);
-        web.forEach((u) => urls.add(u));
-        chains.push({ web, local: chain.some((m) => m.asset) || !!item.fallbackAssetId, empty: chain.length === 0 });
-      }
-    }
-    const check = await checkImageUrls([...urls], (done, total) => setStatus({ text: `Checking web pictures… ${done} of ${total}`, kind: "info", busy: true }));
-    const noMatch = chains.filter((c) => c.empty && !c.local).length;
-    const brokenWeb = chains.filter((c) => !c.local && c.web.length > 0 && c.web.every((u) => check.failed.has(u))).length;
-    const problems = [
-      brokenWeb && `${brokenWeb} web picture${brokenWeb === 1 ? "" : "s"} couldn’t be loaded`,
-      noMatch && `${noMatch} picture${noMatch === 1 ? "" : "s"} ${noMatch === 1 ? "has" : "have"} no match`,
-      textProblems && `${textProblems} text${textProblems === 1 ? "" : "s"} ${textProblems === 1 ? "doesn’t" : "don’t"} fit ${textProblems === 1 ? "its" : "their"} box`,
-    ].filter(Boolean) as string[];
-    setStatus(null);
-    if (problems.length && !window.confirm(`Before printing:\n\n• ${problems.join("\n• ")}\n\nAffected pictures will print blank (or show the placeholder) and long text will spill or be cut off.\n\nPrint anyway?\n(Cancel, then use “Review matches”, “Check text fit” or “Save web pictures to the library”.)`)) return;
-    setPrinting("sheets");
-  };
-  /** Test page for printer calibration (crosshairs 1" from each edge, outlines of every label). */
-  const printCalibration = () => { if (printing) return; setPrinting("calibration"); };
-  useEffect(() => {
-    if (!printing) return;
-    const done = () => setPrinting(null);
-    window.addEventListener("afterprint", done);
-    const timer = window.setTimeout(() => window.print(), 150);
-    return () => { window.removeEventListener("afterprint", done); window.clearTimeout(timer); };
-  }, [printing]);
+  const printJob = usePrint(setStatus);
+  const printing = printJob.printing, printCalibration = printJob.printCalibration;
+  const printNow = () => printJob.printNow({
+    indices: allIndices(), records: activeRecords, itemsFor: (record, index) => instanceFor(record, index, index % slots).items, metaFor,
+    card: { w: template.width, h: template.height }, resolver: library.resolver,
+  });
 
   // ── Keyboard shortcuts ──────────────────────────────────────────────────
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const tag = (event.target as HTMLElement).tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (event.target as HTMLElement).isContentEditable) return;
-      const mod = event.metaKey || event.ctrlKey;
-      const key = event.key.toLowerCase();
-      const has = selectedItems.length > 0;
-      const target = doc; // one history for the whole document
-      if (mod && key === "z") { event.preventDefault(); event.shiftKey ? target.redo() : target.undo(); }
-      else if (mod && key === "y") { event.preventDefault(); target.redo(); }
-      else if (workspace === "layout" && !away) {
-        if (key === "escape") { setInstanceSel(null); setEditingText(null); setCardSel(null); }
-        else if (arranging && selectedCard) {
-          if (key === "delete" || key === "backspace") { event.preventDefault(); deleteCard(cardPage, selectedCard.id); }
-          else if (key === "r" && !mod) { event.preventDefault(); rotateCard(cardPage, selectedCard.id, "next"); }
-          else if (key.startsWith("arrow")) {
-            event.preventDefault();
-            const step = event.shiftKey ? 0.1 : 0.01;
-            moveCard(cardPage, selectedCard.id, Number((selectedCard.x + (key === "arrowleft" ? -step : key === "arrowright" ? step : 0)).toFixed(3)), Number((selectedCard.y + (key === "arrowup" ? -step : key === "arrowdown" ? step : 0)).toFixed(3)));
-          }
-        }
-      }
-      else if (workspace !== "template" || away) return;
-      else if (mod && key === "a") { event.preventDefault(); setSelectedIds(items.filter((i) => i.visible !== false).map((i) => i.id)); }
-      else if (mod && key === "c") { if (has) { event.preventDefault(); copySelected(); } }
-      else if (mod && key === "x") { if (has) { event.preventDefault(); cutSelected(); } }
-      else if (mod && key === "v") { if (clipboard.length) { event.preventDefault(); pasteItems(); } }
-      else if (mod && key === "d") { if (has) { event.preventDefault(); duplicateSelected(); } }
-      else if (mod && (event.code === "BracketRight" || event.code === "BracketLeft")) { if (has) { event.preventDefault(); arrange(event.code === "BracketRight" ? (event.shiftKey ? "front" : "up") : (event.shiftKey ? "back" : "down")); } }
-      else if (mod && key === "g") { event.preventDefault(); if (event.shiftKey) ungroupSelected(); else groupSelected(); }
-      else if (key === "delete" || key === "backspace") { if (has) { event.preventDefault(); deleteSelected(); } }
-      else if (key === "escape") { if (cropId) setCropId(null); else setSelectedIds([]); }
-      else if (has && key.startsWith("arrow")) {
-        event.preventDefault();
-        const step = event.shiftKey ? 0.1 : snap ? 0.05 : 0.01;
-        const dx = key === "arrowleft" ? -step : key === "arrowright" ? step : 0;
-        const dy = key === "arrowup" ? -step : key === "arrowdown" ? step : 0;
-        moveMany(selectedItems.filter((i) => !i.locked).map((i) => ({ id: i.id, x: Number((i.x + dx).toFixed(3)), y: Number((i.y + dy).toFixed(3)) })));
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
+  useShortcuts({ selectedItems, doc, workspace, away, setInstanceSel, setEditingText, setCardSel, arranging, selectedCard, deleteCard, cardPage, rotateCard, moveCard, items, setSelectedIds, copySelected, cutSelected, clipboard, pasteItems, duplicateSelected, arrange, ungroupSelected, groupSelected, deleteSelected, cropId, setCropId, snap, moveMany });
 
   // ── Render ──────────────────────────────────────────────────────────────
   const meta = { recordNumber: recordIndex + 1, pageNumber: currentPage + 1, recordCount: activeRecords.length, pageCount };
