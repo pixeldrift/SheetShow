@@ -58,6 +58,7 @@ import { chosenPicturePatch, checkedMessage, dataDrivenPictureItem, pictureItem,
 import { newPageId, nextPageName, withBackSide, withoutPage, withPage, withPageName, withPaperSize } from "./lib/pages";
 import { moveItems, patchItem, patchItems, removeItems, scaleItems, transformItems } from "./lib/items";
 import { useTextEditing } from "./hooks/useTextEditing";
+import { fitZoomFor, minZoomFor as libMinZoomFor, pageAtCenter, pagePosition, panForPage, stackGeometry } from "./lib/stack";
 import { useStoredState } from "./hooks/useStoredState";
 import { useDialogs } from "./hooks/useDialogs";
 import { useFieldDrag } from "./hooks/useFieldDrag";
@@ -392,32 +393,11 @@ function App() {
   // ── Page view: one sheet, or every sheet in a scrolling column or a grid ──
   const [pageView, setPageView] = useState<"single" | "scroll" | "grid">("single");
   const stack = workspace === "layout" && pageView !== "single";
-  const GAP = 0.35; // inches between sheets
-  const stackCols = pageView === "grid" ? (pageCount <= 1 ? 1 : pageCount <= 4 ? 2 : pageCount <= 9 ? 3 : 4) : 1;
-  const stackRows = Math.ceil(pageCount / stackCols);
-  /** Sheets may be different paper sizes; each sits in a cell big enough for the largest. */
-  const cellW = Math.max(...Object.values(D.sheets).map((x) => x.pageWidth)), cellH = Math.max(...Object.values(D.sheets).map((x) => x.pageHeight));
-  const stackW = stackCols * cellW + (stackCols - 1) * GAP;
-  const stackH = stackRows * cellH + (stackRows - 1) * GAP;
-  const pagePos = (k: number) => ({ x: (k % stackCols) * (cellW + GAP), y: Math.floor(k / stackCols) * (cellH + GAP) });
-  /** The pan that brings sheet k into view: its top near the top of the window when it is taller than the window, else its middle. */
-  const panForPage = (k: number, zoom: number) => {
-    const scale = PX_PER_IN * zoom, pos = pagePos(Math.max(0, Math.min(pageCount - 1, k)));
-    const vh = viewportRef.current?.clientHeight ?? 600;
-    const x = -(pos.x + cellW / 2 - stackW / 2) * scale;
-    const tall = cellH * scale > vh - 70;
-    const y = tall ? 40 - vh / 2 - (pos.y - stackH / 2) * scale : -(pos.y + cellH / 2 - stackH / 2) * scale;
-    return { x, y };
-  };
+  const geo = stackGeometry(pageView, pageCount, Object.values(D.sheets));
+  const stackW = geo.width, stackH = geo.height;
+  const panFor = (k: number, zoom: number) => panForPage(geo, k, zoom, pageCount, viewportRef.current?.clientHeight ?? 600);
   /** In a scrolling column or grid: the sheet nearest the middle of the window. */
-  const visiblePage = (() => {
-    if (!stack) return currentPage;
-    const scale = PX_PER_IN * view.zoom;
-    const cx = stackW / 2 - view.pan.x / scale, cy = stackH / 2 - view.pan.y / scale;
-    const col = Math.max(0, Math.min(stackCols - 1, Math.floor(cx / (cellW + GAP))));
-    const row = Math.max(0, Math.min(stackRows - 1, Math.floor(cy / (cellH + GAP))));
-    return Math.min(pageCount - 1, row * stackCols + col);
-  })();
+  const visiblePage = stack ? pageAtCenter(geo, view.pan, view.zoom, pageCount) : currentPage;
   const patchView = useCallback((patch: Partial<View>) => setViews((v) => ({ ...v, [workspace]: { ...v[workspace], ...patch } })), [workspace]);
   const widthOf = (w: Workspace) => (w === "template" ? template.width : stack ? stackW : sheet.pageWidth);
   const heightOf = (w: Workspace) => (w === "template" ? template.height : stack ? stackH : sheet.pageHeight);
@@ -425,20 +405,15 @@ function App() {
   /** The zoom that shows the whole thing in the window, however big it is. */
   const rawFit = (w: Workspace) => {
     const el = viewportRef.current;
-    const availW = Math.max(120, (el?.clientWidth ?? 800) - 110);
-    const availH = Math.max(120, (el?.clientHeight ?? 600) - 150);
-    // A scrolling column fits the sheet's width (you scroll for the rest); everything else fits whole.
-    const fitH = w === "layout" && pageView === "scroll" ? Infinity : availH / (heightOf(w) * PX_PER_IN);
-    return Math.min(availW / (widthOf(w) * PX_PER_IN), fitH);
+    return fitZoomFor({ w: el?.clientWidth ?? 800, h: el?.clientHeight ?? 600 }, { w: widthOf(w), h: heightOf(w) }, w === "layout" && pageView === "scroll");
   };
-  /** The smallest zoom depends on how big the thing is: a business card stops at 10%, but a 4 by 3 foot banner can go as small as it takes to see all of it (and then half as small again). */
-  const minZoomFor = (w: Workspace) => Math.max(0.005, Math.min(MIN_ZOOM, rawFit(w) * 0.5));
+  const minZoomFor = (w: Workspace) => libMinZoomFor(rawFit(w), MIN_ZOOM);
   const minZoom = minZoomFor(workspace);
   const fitZoom = (w: Workspace) => Number(clamp(rawFit(w), minZoomFor(w), MAX_ZOOM).toFixed(3));
 
   // First visit to a workspace (or after its size changed from a preset): fit and center it.
   useLayoutEffect(() => {
-    if (!view.fitted && viewportRef.current) { const zoom = fitZoom(workspace); patchView({ zoom, pan: pageView === "scroll" && stack ? panForPage(currentPage, zoom) : { x: 0, y: 0 }, fitted: true }); }
+    if (!view.fitted && viewportRef.current) { const zoom = fitZoom(workspace); patchView({ zoom, pan: pageView === "scroll" && stack ? panFor(currentPage, zoom) : { x: 0, y: 0 }, fitted: true }); }
   }, [workspace, view.fitted]);
   // Changing how sheets are shown (or how many there are) refits.
   useEffect(() => { setViews((v) => ({ ...v, layout: { ...v.layout, fitted: false } })); }, [pageView, pageCount, sheet.pageWidth, sheet.pageHeight]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -447,12 +422,12 @@ function App() {
   /** Zoom to fit and center, always (the percentage's own tap flips between fit and 100%). */
   const fitView = () => {
     const zoom = fitZoom(workspace);
-    patchView({ zoom, pan: pageView === "scroll" && stack ? panForPage(visiblePage, zoom) : { x: 0, y: 0 }, fitted: true });
+    patchView({ zoom, pan: pageView === "scroll" && stack ? panFor(visiblePage, zoom) : { x: 0, y: 0 }, fitted: true });
   };
   const toggleZoomPreset = () => {
     const fit = fitZoom(workspace);
     const zoom = Math.abs(view.zoom - fit) < 0.02 ? 1 : fit;
-    patchView({ zoom, pan: pageView === "scroll" && stack ? panForPage(visiblePage, zoom) : { x: 0, y: 0 } });
+    patchView({ zoom, pan: pageView === "scroll" && stack ? panFor(visiblePage, zoom) : { x: 0, y: 0 } });
   };
 
   const switchWorkspace = (next: Workspace) => {
@@ -857,7 +832,7 @@ function App() {
       const page = clamp((stack ? visiblePage : currentPage) + delta, 0, pageCount - 1);
       setSheetIndex(page);
       setRecordIndex(Math.min(Math.max(0, activeRecords.length - 1), seq[page]?.base ?? 0));
-      if (stack) patchView({ pan: panForPage(page, view.zoom) });
+      if (stack) patchView({ pan: panFor(page, view.zoom) });
     }
     else setRecordIndex((index) => clamp(index + delta, 0, Math.max(0, activeRecords.length - 1)));
   };
@@ -1004,8 +979,8 @@ function App() {
                   stack ? (
                     <div className="page-stack" style={{ width: stackW * PX_PER_IN, height: stackH * PX_PER_IN }}>
                       {Array.from({ length: pageCount }, (_, K) => {
-                        const pos = pagePos(K);
-                        const near = pageCount <= 10 || Math.abs(K - visiblePage) <= (pageView === "grid" ? stackCols * 2 : 2);
+                        const pos = pagePosition(geo, K);
+                        const near = pageCount <= 10 || Math.abs(K - visiblePage) <= (pageView === "grid" ? geo.cols * 2 : 2);
                         return (
                           <div key={K} className="stack-sheet" style={{ left: pos.x * PX_PER_IN, top: pos.y * PX_PER_IN }}>
                             {near ? (
@@ -1042,7 +1017,7 @@ function App() {
 
             <RecordsDrawer
               open={dialogs.records} records={activeRecords} fields={fields} current={recordIndex} excluded={records.length - activeRecords.length}
-              onPick={(index) => { setRecordIndex(index); if (stack) patchView({ pan: panForPage(sheetOf(index), view.zoom) }); if (!window.matchMedia(WIDE_QUERY).matches) dialogs.set("records", false); }} onClose={() => dialogs.set("records", false)}
+              onPick={(index) => { setRecordIndex(index); if (stack) patchView({ pan: panFor(sheetOf(index), view.zoom) }); if (!window.matchMedia(WIDE_QUERY).matches) dialogs.set("records", false); }} onClose={() => dialogs.set("records", false)}
               onCellPointerDown={startFieldDrag} justDragged={() => justDragged.current} dragging={!!fieldDrag}
               pageOf={workspace === "layout" ? (index) => sheetOf(index) : undefined} currentPage={currentPage}
               sort={dataSort} onSort={dataActions.onSort} onReorderColumn={dataActions.onReorderColumn}
