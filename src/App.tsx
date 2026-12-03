@@ -52,6 +52,7 @@ import { SheetsDialog } from "./components/SheetsDialog";
 import type { SortState } from "./components/columnDrag";
 import type { PaletteState } from "./components/Palette";
 import { DataPanel } from "./components/DataPanel";
+import { DEFAULT_NAME, defaultSheet, docFromProject, mapAllTemplates, projectFromDoc, type Doc } from "./lib/document";
 import { Inspector, type TextSel } from "./components/Inspector";
 import { applyStyle, normalizeRuns, PARA_KEYS, paragraphSpan, stripKeys } from "./lib/runs";
 import { RecordBar } from "./components/RecordBar";
@@ -73,17 +74,6 @@ GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const WIDE_QUERY = "(min-width: 851px)";
 const freshView = (): View => ({ zoom: 1, pan: { x: 0, y: 0 }, fitted: false });
-const defaultSheet: Sheet = { pageWidth: 8.5, pageHeight: 11, columns: 2, rows: 4, gapX: 0.18, gapY: 0.18, marginX: 0.25, marginY: 0.25, repeatMode: "next", cropMarks: false };
-const DEFAULT_NAME = "Untitled project";
-
-/** Everything the undo history covers. */
-type Doc = {
-  items: Record<string, DesignItem[]>; variants: Variant[]; rules: VariantRule[]; template: Project["template"]; sheets: Record<string, Sheet>; pages: PageMeta[]; plan: Plan;
-  records: RecordRow[]; fileName: string; overrides: Record<string, InstanceOverride>;
-};
-/** Applies a column mapping to the linked text and rules of every template. */
-const mapAllTemplates = (map: Record<string, DesignItem[]>, mapping: Record<string, string | null>) =>
-  Object.fromEntries(Object.entries(map).map(([id, list]) => [id, applyMapping(list, mapping)]));
 
 /** A value that follows `value` only after it has stopped changing for `ms`. */
 function useSettled<T>(value: T, ms: number): T {
@@ -97,16 +87,7 @@ function App() {
   const [initial] = useState(() => loadProject());
   // ONE undo history covers every document change: templates, alternate templates, rules, template size, page setup,
   // data, and per-record edits. The pieces below are thin views onto it, so the rest of the editor reads as before.
-  const [startDoc] = useState<Doc>(() => {
-    const vs = initial?.variants?.length ? initial.variants : [{ id: "a", name: "Template A", items: initial?.items ?? starterItems }];
-    const pgs = initial?.pages?.length ? initial.pages : [{ id: "p1", name: "Page 1", sheet: initial?.sheet ?? defaultSheet }];
-    return {
-      items: Object.fromEntries(vs.map((v) => [v.id, v.items])), variants: vs.map(({ id, name }) => ({ id, name })), rules: initial?.rules ?? [],
-      template: initial?.template ?? { width: 3.5, height: 2 },
-      sheets: Object.fromEntries(pgs.map((p) => [p.id, p.sheet])), pages: pgs.map(({ id, name }) => ({ id, name })), plan: initial?.plan ?? defaultPlan(pgs[0].id),
-      records: withIds(initial?.records ?? starterRecords), fileName: initial?.fileName ?? "people.csv", overrides: initial?.overrides ?? {},
-    };
-  });
+  const [startDoc] = useState<Doc>(() => docFromProject(initial));
   const doc = useHistory<Doc>(startDoc);
   const D = doc.value;
   /** A setter for one part of the document (accepts a value or an updater), recorded as an undo step. */
@@ -954,10 +935,7 @@ function App() {
   };
 
   // ── Projects: autosave to this browser, plus save / open as a file ──
-  const snapshot = (): Project => ({
-    version: 1, name: docName, fileName, records, items: itemsDoc.value[variants[0].id] ?? [], template, sheet: mainSheet, pages: D.pages.map((p) => ({ ...p, sheet: D.sheets[p.id] })), plan: D.plan, fonts: fontLibrary.fonts,
-    variants: variants.map((v) => ({ ...v, items: itemsDoc.value[v.id] ?? [] })), rules, overrides: instanceOverrides,
-  });
+  const snapshot = (): Project => projectFromDoc(D, { name: docName, fonts: fontLibrary.fonts });
   useEffect(() => {
     const timer = window.setTimeout(() => setSaveState(saveProject(snapshot()) ? "saved" : "error"), 600);
     return () => window.clearTimeout(timer);
@@ -966,13 +944,9 @@ function App() {
   const applyProject = async (raw: Project, images?: { asset: Asset; blob: Blob }[]) => {
     const project = upgradeProject(raw);
     if (images) await library.replaceAll(images);
-    const vs = project.variants?.length ? project.variants : [{ id: "a", name: "Template A", items: project.items }];
-    const pgs = project.pages?.length ? project.pages : [{ id: "p1", name: "Page 1", sheet: project.sheet }];
-    doc.reset({
-      items: Object.fromEntries(vs.map((v) => [v.id, v.items])), variants: vs.map(({ id, name }) => ({ id, name })), rules: project.rules ?? [],
-      template: project.template, sheets: Object.fromEntries(pgs.map((p) => [p.id, p.sheet])), pages: pgs.map(({ id, name }) => ({ id, name })), plan: project.plan ?? defaultPlan(pgs[0].id), records: withIds(project.records), fileName: project.fileName, overrides: project.overrides ?? {},
-    });
-    setActiveVariant(vs[0].id); setInstanceSel(null); setEditingText(null); setDocName(project.name);
+    const next = docFromProject(project);
+    doc.reset(next);
+    setActiveVariant(next.variants[0].id); setInstanceSel(null); setEditingText(null); setDocName(project.name);
     fontLibrary.restore(project.fonts);
     setSelectedIds([]); setRecordIndex(0); setSheetIndex(0);
     setGuides({ template: [], layout: [] });
