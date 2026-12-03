@@ -100,7 +100,7 @@ All of these finish with the same choice: replace your records, add to them, or 
   - [x] Picture objects bound to a column or a filename/URL pattern, with `{{field|transform}}` variables and `||` fallbacks
   - [x] Exact → normalized → fuzzy matching, a match-review screen with manual overrides, placeholder picture
   - [x] Web sources via URL patterns (hotlinked, falling back to library pictures if a download fails)
-  - [x] Project bundle (.zip) that carries the pictures; pre-print warning for pictures with no match
+  - [x] Single-file projects (`.sheetshow`, JSON) that can carry the pictures inside them (optional, with shrinking); older .zip bundles still open; pre-print warning for pictures with no match
   - [x] Download web pictures into the library (when the site allows it) and a print-time check that every web picture loads
   - [ ] Focus-point cropping, picture thumbnails in the data table
 - [x] Corner radius (circles), frames, opacity, drop shadow and glow on pictures and shapes (shadow and opacity on text too)
@@ -128,20 +128,36 @@ All of these finish with the same choice: replace your records, add to them, or 
   - Pin an object to another (or to the template edge) with a gap, so when text grows or wraps the object below it moves down with it, and a short name pulls its neighbors in
   - Stretch, hug-contents and fill behaviors for boxes, similar to auto-layout / constraints in design tools
   - Pins respect groups and work together with text auto-fit and conditions
-- [ ] **More shapes**: lines, polygons, ellipses and arrows, with stroke styles (dashed, dotted) and fills
+- [x] **Basic drawing shapes**: circle (a box with round corners, switchable back) and a straight line with two draggable ends, thickness, solid/dashed/dotted, and arrow or dot ends; same effects, conditions and multi-select editing as other objects
+  - Deliberately not planned: multi-point lines, curves, polygons or Bézier editing. Anything more elaborate is drawn in a design app and brought in as a picture or PDF
 - [ ] **Icon library**: pick from a library of icons and set their color; icons can be driven by data like any other object
-- [ ] Smart guides (snap to other items' edges)
+- [x] Smart guides (snap to other objects' edges, centers and equal gaps)
 - [ ] “My templates”: save your own designs into the gallery from inside the app
 - [ ] Print-ready PDF export with embedded fonts
-- [ ] Hierarchical data adapters and **BirdBox integration**
+- [ ] **Accounts and cloud projects** (the next big missing piece: start on a phone, finish on a computer)
+  - [x] Single-file save and open (`.sheetshow`), with an option to include pictures (and shrink them)
+  - [ ] Save to your own Google Drive: sign in with Google, save and reopen the same file from anywhere (needs a Google Cloud OAuth client ID)
+  - Sign in, and save projects to your account instead of downloading a zip; open the same project on any device
+  - A single-file project format: one self-contained text file (JSON or XML) with no zip, for download, backup and sharing. Pictures are the catch: either embed them in the file (small ones, as data) or keep them in account storage and reference them
+  - Autosave to the cloud with a visible saved/unsaved state, and a project list (rename, duplicate, delete, recent)
+  - Offline-friendly: keep working with no connection and sync when it returns; today's browser autosave stays as the fallback
+  - Sharing a read-only link or a copy of a project (later)
+- [ ] **BirdBox integration** (aviary management app): embed SheetShow inside BirdBox while the standalone app keeps improving
+  - One shared core, two thin shells: the editor ships as a package/module with host adapters (data source, project storage, user, image storage, theme, navigation), so BirdBox supplies its own versions of those and never forks the editor
+  - Customizations live in BirdBox's adapters and configuration, never in editor files, so updates to SheetShow flow in with a version bump
+  - See [docs/parallel-development.md](docs/parallel-development.md)
+- [ ] Hierarchical data adapters and **BirdBox action codes**
   - Codes and special fields that deep-link to a specific BirdBox record, or trigger an action
     (log a cage cleaning, a feeding, opening the last bag of pellets).
   - Designed as a general “action code” concept — a code carries a record reference plus an optional
     action — so the editor stays app-agnostic and BirdBox is one adapter among several.
+- [ ] **More Avery templates** (labels, cards, badges, tags, plus a few other brands' equivalents), searchable by number and by size
+- [ ] **UI cleanup** for a simpler, more consistent experience: one name per concept everywhere, consistent button and section patterns, fewer places to look, the summary line and "Ready to print?" check, the "next step" pill, a mobile-first audit at 390px, and a fuller wording sweep
+- [ ] **Rework the per-record override interface** (the data is fine; the UI for finding, making and reviewing overrides needs a rethink)
+- [x] Page view showing every sheet in a scrolling column or a grid, as well as one sheet at a time
+- [x] Output tab: every sheet that will print, grouped by packet
 - [ ] Curved text (low priority)
 
 ## License
 
 To be determined.
-- [ ] **Rework the per-record override interface** (the data is fine; the UI for finding, making and reviewing overrides needs a rethink)
-- [x] Page view showing every sheet in a scrolling column or a grid, as well as one sheet at a time

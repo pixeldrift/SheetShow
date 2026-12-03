@@ -1274,3 +1274,11 @@ html,body{touch-action:manipulation}
   .canvas-toolbar .seg-mini .tb-label{display:block;font-size:10px;line-height:1;font-weight:600}
   .fit-btn{display:flex}
 }
+
+.save-dialog{width:min(460px,100%)}
+.save-option{align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.save-option:last-child{border-bottom:0}
+.save-option input{margin-top:3px}
+.save-option span{display:flex;flex-direction:column;gap:2px}
+.save-option small{font-size:11px;color:#8f968d;line-height:1.4}
+.save-option.disabled{opacity:.5}

@@ -16,9 +16,9 @@ const STYLE_ROWS: { key: keyof RuleStyle; label: string; types: DesignItem["type
   { key: "fontSize", label: "Font size", types: ["text"], control: "number", initial: (i) => (i.fontSize ?? 12) * 1.25 },
   { key: "text", label: "Replace text", types: ["text"], control: "text", initial: () => "" },
   { key: "fill", label: "Fill color", types: ["rect"], control: "color", initial: () => "#d2692f" },
-  { key: "stroke", label: "Frame color", types: ["rect", "image"], control: "color", initial: () => "#d2692f" },
+  { key: "stroke", label: "Frame color", types: ["rect", "image", "line"], control: "color", initial: () => "#d2692f" },
   { key: "radius", label: "Corner radius", types: ["rect", "image"], control: "radius", initial: () => 50 },
-  { key: "opacity", label: "Opacity", types: ["text", "rect", "image"], control: "percent", initial: () => 0.5 },
+  { key: "opacity", label: "Opacity", types: ["text", "rect", "image", "line"], control: "percent", initial: () => 0.5 },
 ];
 
 const newCondition = (field: string): Condition => ({ id: uid(), field, op: "equals", value: "" });

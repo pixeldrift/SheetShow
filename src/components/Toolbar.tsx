@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { SquareDashedMousePointer, ChevronDown, FileSearch, FileText, LayoutGrid, Rows3, Grid2X2, Image as ImageIcon, Magnet, Maximize, PencilLine, Plus, Route, Ruler, Type } from "lucide-react";
+import { SquareDashedMousePointer, ChevronDown, FileSearch, FileText, LayoutGrid, Rows3, Grid2X2, Image as ImageIcon, Magnet, Circle, Maximize, Minus, PencilLine, Plus, Route, Ruler, Type } from "lucide-react";
 import { MAX_ZOOM, MIN_ZOOM } from "./Viewport";
 import { ZoomField } from "./ZoomField";
 import { Spark } from "./Spark";
@@ -21,7 +21,7 @@ type Props = {
   multi: boolean; onMulti: () => void;
   /** Page layout: arrows from card to card in record order, and a quick way to add a card. */
   showOrder?: boolean; onShowOrder?: () => void; onAddCard?: () => void;
-  onAddText: () => void; onAddShape: () => void; onAddImage: () => void; onAddReference: () => void;
+  onAddText: () => void; onAddShape: () => void; onAddCircle: () => void; onAddLine: () => void; onAddImage: () => void; onAddReference: () => void;
   /** Tool palettes docked into this toolbar. */
   docked?: React.ReactNode;
   /** Page layout: show one sheet, every sheet in a scrolling column, or a grid of sheets. */
@@ -55,6 +55,8 @@ export function Toolbar(p: Props) {
           <div className="tool-group add-inline">
             <button className="tool-button labeled" title="Add text" aria-label="Add text" onClick={p.onAddText}><Type size={16} /><span className="tb-label">Text</span></button>
             <button className="tool-button labeled" title="Add a shape (a rectangle for now). Convert it to a text box or photo box in Properties" aria-label="Add rectangle" onClick={p.onAddShape}><ShapesIcon size={19} /><span className="tb-label">Shape</span></button>
+            <button className="tool-button labeled" title="Add a circle: a round shape you can fill and outline" aria-label="Add circle" onClick={p.onAddCircle}><Circle size={16} /><span className="tb-label">Circle</span></button>
+            <button className="tool-button labeled" title="Add a line: drag its two ends anywhere" aria-label="Add line" onClick={p.onAddLine}><Minus size={18} /><span className="tb-label">Line</span></button>
             <button className="tool-button labeled" title="Add image or PDF" aria-label="Add image or PDF" onClick={p.onAddImage}><ImageIcon size={16} /><span className="tb-label">Image</span></button>
             <button className="tool-button labeled" title="Add a reference image: a faded, locked guide at the bottom that never prints" aria-label="Add reference image" onClick={p.onAddReference}><ReferenceImageIcon size={16} /><span className="tb-label">Reference</span></button>
           </div>
@@ -119,6 +121,8 @@ export function Toolbar(p: Props) {
           <div className="menu shapes-menu" role="menu" style={{ position: "fixed", left: Math.min(shapesAt.x, window.innerWidth - 220), top: shapesAt.y }}>
             <button role="menuitem" onClick={choose(p.onAddText)}><Type size={15} /> <span>Text<small>Typed or linked to a field</small></span></button>
             <button role="menuitem" onClick={choose(p.onAddShape)}><ShapesIcon size={15} /> <span>Shape<small>Turn it into a text box or photo placeholder in Properties</small></span></button>
+            <button role="menuitem" onClick={choose(p.onAddCircle)}><Circle size={15} /> <span>Circle<small>A round shape; switch it back to a box in Properties</small></span></button>
+            <button role="menuitem" onClick={choose(p.onAddLine)}><Minus size={15} /> <span>Line<small>Drag its two ends anywhere</small></span></button>
             <button role="menuitem" onClick={choose(p.onAddImage)}><ImageIcon size={15} /> <span>Image or PDF<small>From your library or a file</small></span></button>
             <button role="menuitem" onClick={choose(p.onAddReference)}><ReferenceImageIcon size={15} /> <span>Reference image<small>A faded, locked guide that never prints</small></span></button>
           </div>

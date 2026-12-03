@@ -41,7 +41,7 @@ export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, 
               </div>
             </>
           )}
-          <input ref={openRef} type="file" accept=".json,.zip,application/json,application/zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onOpen(f); e.target.value = ""; }} />
+          <input ref={openRef} type="file" accept=".sheetshow,.json,.zip,application/json,application/zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onOpen(f); e.target.value = ""; }} />
         </div>
         <span className="topbar-divider" aria-hidden="true" />
         <div className="workspace-tabs" role="tablist" aria-label="Views">

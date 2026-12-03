@@ -30,7 +30,8 @@ import { aabb, alignItems, boundsOf, centerOf, distributeItems, rotateAbout, typ
 import { applyMapping, boundFields, suggestMapping } from "./lib/mapping";
 import { MappingDialog } from "./components/MappingDialog";
 import { ImportDialog } from "./components/ImportDialog";
-import { bundleProject, downloadBlob, loadProject, projectFileName, readProjectAny, saveProject } from "./lib/storage";
+import { downloadBlob, embeddedSize, loadProject, projectFile, projectFileName, readProjectAny, saveProject } from "./lib/storage";
+import { SaveDialog } from "./components/SaveDialog";
 import { useImageLibrary } from "./hooks/useImageLibrary";
 import { ImageContext } from "./components/ImageContext";
 import { ImageLibraryDialog } from "./components/ImageLibraryDialog";
@@ -82,6 +83,13 @@ type Doc = {
 /** Applies a column mapping to the linked text and rules of every template. */
 const mapAllTemplates = (map: Record<string, DesignItem[]>, mapping: Record<string, string | null>) =>
   Object.fromEntries(Object.entries(map).map(([id, list]) => [id, applyMapping(list, mapping)]));
+
+/** A value that follows `value` only after it has stopped changing for `ms`. */
+function useSettled<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => { const t = window.setTimeout(() => setSettled(value), ms); return () => window.clearTimeout(t); }, [value, ms]);
+  return settled;
+}
 
 function App() {
   // ── Document (restored from this browser's last session when available) ──
@@ -445,11 +453,13 @@ function App() {
    * it is cut off, runs off the card, or spills out of a visible box. Drives the warning icons on the canvas and the note in Properties.
    */
   const cardSize = { w: template.width, h: template.height };
+  // The text-fit check lays out every record, so it waits until you pause rather than running on every keystroke.
+  const settledItems = useSettled(items, 450);
   const textTrouble = useMemo(() => {
     const byItem = new Map<string, { index: number; kind: TextProblemKind }[]>();
     let total = 0;
     if (workspace !== "template" || preview) return { byItem, total };
-    const texts = items.filter((i) => i.type === "text" && i.visible !== false && !i.reference);
+    const texts = settledItems.filter((i) => i.type === "text" && i.visible !== false && !i.reference);
     for (let i = 0; i < Math.min(activeRecords.length, 600); i++) {
       if (pickVariant(rules, variants, activeRecords[i], i, i % slots, sheet.variantBasis ?? "record") !== variantId) continue;
       total++;
@@ -460,7 +470,7 @@ function App() {
       }
     }
     return { byItem, total };
-  }, [items, activeRecords, rules, variants, variantId, sheet, template, workspace, preview]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [settledItems, activeRecords, rules, variants, variantId, sheet, template, workspace, preview]); // eslint-disable-line react-hooks/exhaustive-deps
   const fitNote = (() => {
     if (!selected || selected.type !== "text" || workspace !== "template" || !textTrouble.total) return null;
     const bad = textTrouble.byItem.get(selected.id)?.length ?? 0;
@@ -581,6 +591,9 @@ function App() {
     addItem({ id: uid(), type: "text", x, y, w: 2.5, h: 0.28, text: field ? fieldDisplayName(field) : "Your text", field, fontSize: 12, color: "#34443d", weight: 500, ...lastTextStyle(), visible: true });
 
   /** Text with a white background, a thin frame and some padding: a ready-made box for notes and labels. */
+  /** A circle is a square box with fully round corners: Circle and Square corners under Appearance switch it back and forth. */
+  const addCircle = () => addItem({ id: uid(), type: "rect", x: 0.5, y: 0.4, w: 1, h: 1, fill: "#e9eee9", stroke: "#cbd5cc", radius: 50, radiusUnit: "pct", visible: true });
+  const addLine = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, visible: true });
   const addShape = () => addItem({ id: uid(), type: "rect", x: 0.35, y: 0.35, w: 1.1, h: 0.65, fill: "#e9eee9", stroke: "#cbd5cc", visible: true });
 
   const deleteSelected = () => {
@@ -951,12 +964,13 @@ function App() {
     try { const { project, images } = await readProjectAny(file); await applyProject(project, images); }
     catch (error) { window.alert(error instanceof Error ? error.message : "That project file could not be opened."); }
   };
-  /** One .zip when the project uses pictures (they travel with it); a plain .json otherwise. */
-  const saveToFile = async () => {
-    const project = snapshot();
-    if (!library.assets.length) { downloadBlob(new Blob([JSON.stringify(project)], { type: "application/json" }), projectFileName(docName, false)); return; }
-    downloadBlob(await bundleProject(project, library.assets, library.blobOf), projectFileName(docName, true));
+  /** One .sheetshow file. When the project uses library pictures you choose whether they travel inside it (a larger file). */
+  const [saveOpen, setSaveOpen] = useState(false);
+  const writeFile = async (options: { pictures: boolean; shrink: boolean }) => {
+    setSaveOpen(false);
+    downloadBlob(await projectFile(snapshot(), library.assets, library.blobOf, options), projectFileName(docName));
   };
+  const saveToFile = () => { if (library.assets.length) setSaveOpen(true); else void writeFile({ pictures: false, shrink: false }); };
 
   // ── Data table edits (all undoable with the Data view's own undo) ──
   const idSet = (ids: string[]) => new Set(ids);
@@ -1238,7 +1252,7 @@ function App() {
           preview={preview} onPreview={() => setPreview((v) => !v)}
           multi={multiMode} onMulti={() => setMultiMode((v) => !v)}
           zoom={view.zoom} minZoom={minZoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset} onFit={fitView}
-          showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
+          showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
         />
 
         <div className={`content-frame${dataOpen ? " data-open" : ""}${inspectorOpen ? " inspector-open" : ""}${drawers.live ? " drawer-live" : ""}`} style={drawers.vars}>
@@ -1399,6 +1413,7 @@ function App() {
         <MatchReviewDialog item={items.find((i) => i.id === reviewItemId)!} records={activeRecords} library={library} onOverrides={(changes) => setOverrides(reviewItemId, changes)} onClose={() => setReviewItemId(null)} />
       )}
 
+      {saveOpen && <SaveDialog pictureCount={library.assets.length} size={embeddedSize(library.assets, library.blobOf)} fileName={projectFileName(docName)} onSave={writeFile} onCancel={() => setSaveOpen(false)} />}
       {welcomeOpen && <WelcomeDialog onClose={() => setWelcomeOpen(false)} onGo={(place) => { if (place === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(place); } }} />}
       {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} onReplayWelcome={() => { setHelpOpen(false); setWelcomeOpen(true); }} onStartTour={(id) => { setHelpOpen(false); if (id === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(id); } window.setTimeout(() => setTour(id), 350); }} />}
       {tour && <TourOverlay key={tour} tour={tour} onClose={() => setTour(null)} />}

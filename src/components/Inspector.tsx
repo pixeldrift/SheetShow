@@ -13,10 +13,11 @@ import { averyPresets, fieldDisplayName, prettyField, specialFields } from "../l
 import type { FontLibrary } from "../hooks/useFontLibrary";
 import { MixedContext, MixedDot, NumberField, Pair, Section } from "./Fields";
 import { FontPicker } from "./FontPicker";
-import { CropSection, EffectsSection, ImageColorSection, PictureSection, ShapeStyleSection, type ImageTools } from "./ItemStyleSections";
+import { CropSection, EffectsSection, ImageColorSection, LineSection, PictureSection, ShapeStyleSection, type ImageTools } from "./ItemStyleSections";
 import { VariantsSection } from "./VariantSections";
 import { ConditionsSection } from "./ConditionsSection";
 import { PrinterCalibrationSection } from "./PrinterCalibrationSection";
+import { linePoints, lineFromPoints } from "../lib/line";
 import { defaultImageSource } from "../lib/images";
 import { mergeIssues } from "../lib/merge";
 import { TokenEditor } from "./TokenEditor";
@@ -93,7 +94,7 @@ export function Inspector(props: Props) {
   const head = selectedItems.length > 1
     ? { icon: props.groups.wholeGroup ? <Group size={16} /> : <Layers size={16} />, title: props.groups.wholeGroup ? `Group · ${selectedItems[0].groupName ?? ""}` : `${selectedItems.length} objects`, sub: props.groups.wholeGroup ? "Moves and resizes as one" : "Selected together" }
     : selected
-      ? { icon: kindIcon(selected, 16), title: selected.name?.trim() || (selected.type === "text" ? "Text" : selected.type === "image" ? "Picture" : "Shape"), sub: selected.field ? `Linked to ${fieldDisplayName(selected.field)}` : selected.type === "image" ? (selected.imageSource ? "Different for each record" : "One picture") : selected.type === "text" ? "Typed text" : "Fill, border and corners" }
+      ? { icon: kindIcon(selected, 16), title: selected.name?.trim() || (selected.type === "text" ? "Text" : selected.type === "image" ? "Picture" : selected.type === "line" ? "Line" : "Shape"), sub: selected.field ? `Linked to ${fieldDisplayName(selected.field)}` : selected.type === "image" ? (selected.imageSource ? "Different for each record" : "One picture") : selected.type === "text" ? "Typed text" : selected.type === "line" ? "Two ends, color and style" : "Fill, border and corners" }
       : workspace === "template"
         ? { icon: <LayoutTemplate size={16} />, title: "Template", sub: "Size and label stock" }
         : { icon: <FileText size={16} />, title: "Page", sub: "Sheet, margins and printing" };
@@ -218,7 +219,7 @@ function ItemProperties({ cropState, multi, item, onUpdate, onDuplicate, onDelet
   return (
     <MixedContext.Provider value={multi?.mixed ?? NO_MIXED}>
     <>
-      {!multi && <div className="convert-row">
+      {!multi && item.type !== "line" && <div className="convert-row">
         <button ref={convertRef} className="button wide with-chevron" aria-haspopup="menu" aria-expanded={!!convertAt} onClick={() => { const r = convertRef.current?.getBoundingClientRect(); setConvertAt(convertAt || !r ? null : { x: r.left, y: r.bottom + 4, w: r.width }); }}>
           <Shapes size={14} /> Convert to… <ChevronDown size={13} className="caret" />
         </button>
@@ -335,10 +336,25 @@ function ItemProperties({ cropState, multi, item, onUpdate, onDuplicate, onDelet
       {isImage && !multi && <PictureSection item={item} patch={patch} tools={imageTools} />}
       {isImage && !multi && cropState && <CropSection item={item} patch={patch} active={cropState.id === item.id} onToggle={() => cropState.onToggle(item.id)} />}
       {isImage && <ImageColorSection item={item} patch={patch} />}
-      <ShapeStyleSection item={item} patch={patch} />
+      {item.type === "line" ? <LineSection item={item} patch={patch} /> : <ShapeStyleSection item={item} patch={patch} />}
       <EffectsSection item={item} patch={patch} />
       {!instanceMode && !multi && <ConditionsSection item={item} patch={patch} fields={imageTools.columns} records={imageTools.records} record={imageTools.record} />}
 
+      {item.type === "line" && !multi ? (() => {
+        const { a, b } = linePoints(item);
+        const move = (which: "a" | "b", axis: "x" | "y", value: number) => patch(lineFromPoints(which === "a" ? { ...a, [axis]: value } : a, which === "b" ? { ...b, [axis]: value } : b));
+        return (
+          <Section title="POSITION">
+            <div className="two-col">
+              <Pair label="Start X (inches)"><NumberField value={Number(a.x.toFixed(3))} onChange={(n) => move("a", "x", n)} /></Pair>
+              <Pair label="Start Y (inches)"><NumberField value={Number(a.y.toFixed(3))} onChange={(n) => move("a", "y", n)} /></Pair>
+              <Pair label="End X (inches)"><NumberField value={Number(b.x.toFixed(3))} onChange={(n) => move("b", "x", n)} /></Pair>
+              <Pair label="End Y (inches)"><NumberField value={Number(b.y.toFixed(3))} onChange={(n) => move("b", "y", n)} /></Pair>
+            </div>
+            <p className="hint">Drag either end on the canvas to move it. Hold Shift to keep the angle to 15° steps.</p>
+          </Section>
+        );
+      })() : (
       <Section title="POSITION & SIZE">
         <div className="two-col">
           {!multi && <Pair label="X"><NumberField value={item.x} onChange={(n) => patch({ x: n })} /></Pair>}
@@ -352,6 +368,7 @@ function ItemProperties({ cropState, multi, item, onUpdate, onDuplicate, onDelet
           <button title="Rotate 90° clockwise" aria-label="Rotate 90° clockwise" onClick={() => patch({ rotation: norm((item.rotation ?? 0) + 90) }, `rot:${item.id}`)}><RotateCw size={16} /></button>
         </div>}
       </Section>
+      )}
 
       {!instanceMode && !multi && <div className="property-actions">
         <button onClick={onDuplicate}><Copy size={14} /> Duplicate</button>
