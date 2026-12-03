@@ -57,6 +57,7 @@ import { adaptSampleDesign, decideIncoming, needsFieldMatching } from "./lib/imp
 import { chosenPicturePatch, checkedMessage, dataDrivenPictureItem, pictureItem, referenceItem, savedMessage, savingMessage, webUrlsFor, withPictureOverrides } from "./lib/pictures";
 import { newPageId, nextPageName, withBackSide, withoutPage, withPage, withPageName, withPaperSize } from "./lib/pages";
 import { moveItems, patchItem, patchItems, removeItems, scaleItems, transformItems } from "./lib/items";
+import { useTextEditing } from "./hooks/useTextEditing";
 import { useStoredState } from "./hooks/useStoredState";
 import { useDialogs } from "./hooks/useDialogs";
 import { useFieldDrag } from "./hooks/useFieldDrag";
@@ -587,55 +588,9 @@ function App() {
   };
 
   // ── Editing a text object in place ──
-  const [inlineEdit, setInlineEdit] = useState<{ id: string; draft: string; runs?: TextRun[] } | null>(null);
-  // The highlighted stretch of a text object (while editing it, or just after), so styling can apply to only that stretch.
-  const [textSel, setTextSel] = useState<TextSel | null>(null);
-  useEffect(() => { if (textSel && !(selectedIds.length === 1 && selectedIds[0] === textSel.id)) setTextSel(null); }, [selectedIds, textSel]);
-  const styleChars = (id: string, change: CharStyle) => {
-    const item = liveItems.find((i) => i.id === id);
-    if (!item) return;
-    const editing = inlineEdit?.id === id ? inlineEdit : null;
-    const text = editing ? editing.draft : item.text ?? "";
-    const current = editing ? editing.runs : item.runs;
-    const sel = textSel?.id === id && textSel.to > textSel.from && !item.field ? textSel : null;
-    let runs: TextRun[] | undefined, boxPatch: Partial<DesignItem> = {};
-    if (sel) {
-      const paraChange: CharStyle = {}, charChange: CharStyle = {};
-      for (const k of Object.keys(change) as (keyof CharStyle)[]) ((PARA_KEYS as readonly string[]).includes(k) ? paraChange : charChange)[k] = change[k] as never;
-      runs = current;
-      if (Object.keys(charChange).length) runs = applyStyle(runs, sel.from, sel.to, charChange, text.length);
-      if (Object.keys(paraChange).length) { const [a, b] = paragraphSpan(text, sel.from, sel.to); runs = applyStyle(runs, a, b, paraChange, text.length); }
-    }
-    else {
-      runs = stripKeys(current, Object.keys(change), text.length);
-      boxPatch = { ...change } as Partial<DesignItem>;
-      if (change.letterSpacing === 0) boxPatch.letterSpacing = undefined;
-    }
-    if (editing) { setInlineEdit({ ...editing, runs }); if (Object.keys(boxPatch).length) updateItem(id, boxPatch, `chars:${id}`); }
-    else updateItem(id, { ...boxPatch, runs }, `chars:${id}:${Object.keys(change).join()}`);
-  };
-  const setTextAndRuns = (id: string, text: string, runs?: TextRun[]) => {
-    if (inlineEdit?.id === id) setInlineEdit({ ...inlineEdit, draft: text, runs });
-    else updateItem(id, { text, runs }, `text:${id}`);
-  };
-  const startInlineEdit = (id: string) => {
-    const item = liveItems.find((i) => i.id === id);
-    if (!item || item.type !== "text") return;
-    // Linked text is edited as its tokens, so the preview pauses and field names can be typed or mixed with other words.
-    setInlineEdit({ id, draft: item.field ? `{{${item.field.startsWith("__") ? fieldDisplayName(item.field) : item.field}}}` : item.text ?? "", runs: item.field ? undefined : item.runs });
-  };
-  const finishInlineEdit = (save: boolean) => {
-    const edit = inlineEdit;
-    setInlineEdit(null);
-    const item = edit && liveItems.find((i) => i.id === edit.id);
-    if (!edit || !item || !save) return;
-    const whole = edit.draft.trim().match(/^\{\{\s*([^{}|#^/]+?)\s*\}\}$/); // exactly one field: keep it a real link
-    const named = whole && [...fields, ...specialFields.map((f) => f.key)].find((f) => f === whole[1] || fieldDisplayName(f).toLowerCase() === whole[1].toLowerCase());
-    const next: Partial<DesignItem> = named ? { field: named, text: fieldDisplayName(named), runs: undefined } : { field: undefined, text: edit.draft, runs: normalizeRuns(edit.runs, edit.draft.length) };
-    if (next.field === item.field && next.text === item.text && JSON.stringify(next.runs) === JSON.stringify(item.runs)) return;
-    updateItem(item.id, next);
-  };
-  useEffect(() => { if (inlineEdit && workspace !== "template") finishInlineEdit(true); }); // leaving the template saves the edit
+  const { inlineEdit, setInlineEdit, textSel, setTextSel, styleChars, setTextAndRuns, startInlineEdit, finishInlineEdit } = useTextEditing({
+    items: liveItems, selectedIds, knownFields: [...fields, ...specialFields.map((f) => f.key)], onTemplate: workspace === "template", updateItem,
+  });
   const arrange = (mode: ArrangeMode) => history.set((list) => reorderSelection(list, selectedIds, mode));
   const reorderLayer = (id: string, targetId: string, above: boolean, asGroup: boolean) => history.set((list) => moveLayerTo(list, id, targetId, above, asGroup));
 
