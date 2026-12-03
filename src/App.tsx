@@ -7,7 +7,7 @@ import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, 
 import { tokenFields, upgradeProject } from "./lib/merge";
 import { DEFAULT_SNAP_OPTIONS, type SnapOptions } from "./lib/smartSnap";
 import { PX_PER_IN, clamp, fieldDisplayName, isPlaceholderData, isPlaceholderDesign, specialFields, starterItems, starterRecords, uid, valueFor } from "./lib/data";
-import { applyOverride, hasEdits, isVariable, pickVariant, toItemPatch } from "./lib/instances";
+import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, pickVariant, toItemPatch, withItemPatch, withOffToggled, withoutItemEdit } from "./lib/instances";
 import { applyConditions } from "./lib/conditions";
 import { cloneItems, expandToGroups, groupItems, moveLayerTo, reorderSelection, type ArrangeMode, nextGroupName, renameGroup as renameGroupIn, ungroupItems, unitsOf } from "./lib/groups";
 import { instanceIssues, itemLabel, recordLabel, textProblem, type Issue, type TextProblemKind } from "./lib/audit";
@@ -328,14 +328,10 @@ function App() {
   const indexOfRecord = (recordId: string) => activeRecords.findIndex((r) => r[ID] === recordId);
 
   const updateInstance = (recordId: string, change: (current: InstanceOverride) => InstanceOverride | null, coalesce?: string) =>
-    overrideDoc.set((map) => {
-      const next = change(map[recordId] ?? { items: {} });
-      if (!next || !Object.keys(next.items).length) { const { [recordId]: _gone, ...rest } = map; return rest; }
-      return { ...map, [recordId]: next };
-    }, { coalesce });
+    overrideDoc.set((map) => changeOverride(map, recordId, change), { coalesce });
   /** Edits one item on one record's copy. Editing while "off" switches the edits back on. */
   const setInstanceItem = (recordId: string, itemId: string, patch: ItemPatch, coalesce?: string) =>
-    updateInstance(recordId, ({ off: _off, items: current }) => ({ items: { ...current, [itemId]: { ...(current[itemId] ?? {}), ...patch } } }), coalesce);
+    updateInstance(recordId, (current) => withItemPatch(current, itemId, patch), coalesce);
   /** The template editor's edits, redirected: work out what changed on each object and keep just that for the current record. */
   function setRecordEdits(update: (list: DesignItem[]) => DesignItem[], options?: { coalesce?: string }) {
     const recordId = currentRecord[ID];
@@ -343,24 +339,12 @@ function App() {
     const base = applyOverride(itemsRef.current, instanceOverrides[recordId]);
     const next = update(base);
     if (next === base) return;
-    const was = new Map(base.map((i) => [i.id, i]));
-    let structural = next.length !== base.length || next.some((n, i) => n.id !== base[i].id);
-    for (const n of next) {
-      const b = was.get(n.id);
-      if (!b || n === b) continue;
-      const patch: ItemPatch = {};
-      for (const k of new Set([...Object.keys(n), ...Object.keys(b)])) {
-        const a = (n as unknown as Record<string, unknown>)[k], o = (b as unknown as Record<string, unknown>)[k];
-        if (JSON.stringify(a) !== JSON.stringify(o)) (patch as Record<string, unknown>)[k] = a === undefined ? null : a;
-      }
-      if ("groupId" in patch || "groupName" in patch) { structural = true; continue; }
-      if (Object.keys(patch).length) setInstanceItem(recordId, n.id, patch, options?.coalesce);
-    }
+    const { patches, structural } = diffToPatches(base, next);
+    for (const { id, patch } of patches) setInstanceItem(recordId, id, patch, options?.coalesce);
     if (structural) setStatus({ text: "Override mode changes one record only. To add, delete, group or reorder objects, turn Override off.", kind: "warn" });
   }
-  const revertInstanceItem = (recordId: string, itemId: string) =>
-    updateInstance(recordId, (o) => { const { [itemId]: _gone, ...rest } = o.items; return { ...o, items: rest }; });
-  const toggleInstanceOff = (recordId: string) => updateInstance(recordId, (o) => (o.off ? { items: o.items } : { ...o, off: true }));
+  const revertInstanceItem = (recordId: string, itemId: string) => updateInstance(recordId, (o) => withoutItemEdit(o, itemId));
+  const toggleInstanceOff = (recordId: string) => updateInstance(recordId, withOffToggled);
   const resetInstance = (recordId: string) => updateInstance(recordId, () => null);
 
   const instRecord = instanceSel ? activeRecords.find((r) => r[ID] === instanceSel.recordId) : undefined;
