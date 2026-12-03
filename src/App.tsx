@@ -55,6 +55,7 @@ import { DataPanel } from "./components/DataPanel";
 import { DEFAULT_NAME, defaultSheet, docFromProject, mapAllTemplates, projectFromDoc, type Doc } from "./lib/document";
 import { adaptSampleDesign, decideIncoming, needsFieldMatching } from "./lib/importFlow";
 import { chosenPicturePatch, checkedMessage, dataDrivenPictureItem, pictureItem, referenceItem, savedMessage, savingMessage, webUrlsFor, withPictureOverrides } from "./lib/pictures";
+import { newPageId, nextPageName, withBackSide, withoutPage, withPage, withPageName, withPaperSize } from "./lib/pages";
 import { useStoredState } from "./hooks/useStoredState";
 import { useDialogs } from "./hooks/useDialogs";
 import { useFieldDrag } from "./hooks/useFieldDrag";
@@ -295,50 +296,21 @@ function App() {
   /** After adding a page, show it as soon as the print run includes it. */
   const [wantPage, setWantPage] = useState<string | null>(null);
   useEffect(() => { if (wantPage && seq.some((r) => r.pageId === wantPage)) { goToPage(wantPage); setWantPage(null); } });
-  /** Every page template shares one paper size: a print job can't mix paper sources. */
-  const setPaperSize = (pageWidth: number, pageHeight: number) =>
-    doc.set((d) => ({ ...d, sheets: Object.fromEntries(Object.entries(d.sheets).map(([id, s]) => [id, { ...s, pageWidth, pageHeight }])) }), { coalesce: "paper-size" });
-  const newPageId = () => `p${uid().slice(0, 6)}`;
-  const nextPageName = (base: string) => { let n = 2; const names = new Set(D.pages.map((p) => p.name)); while (names.has(`${base} ${n}`)) n++; return `${base} ${n}`; };
+  const setPaperSize = (pageWidth: number, pageHeight: number) => doc.set((d) => withPaperSize(d, pageWidth, pageHeight), { coalesce: "paper-size" });
   /** Adds a page design (a copy of this one's settings, with an empty grid when `blank`) and makes it print after the others. */
   const addPage = (options: { name?: string; from?: Sheet; step?: boolean } = {}) => {
     const id = newPageId();
-    const from = options.from ?? { ...sheet, placements: undefined };
-    doc.set((d) => ({
-      ...d, sheets: { ...d.sheets, [id]: { ...from } }, pages: [...d.pages, { id, name: options.name ?? nextPageName("Page") }],
-      plan: options.step === false ? d.plan : { ...d.plan, steps: [...d.plan.steps, { id: uid(), pageId: id }] },
-    }));
+    doc.set((d) => withPage(d, { id, name: options.name ?? nextPageName(d.pages.map((p) => p.name), "Page"), from: options.from ?? { ...sheet, placements: undefined }, step: options.step }));
     setWantPage(id);
     return id;
   };
-  const renamePage = (id: string, name: string) => doc.set((d) => ({ ...d, pages: d.pages.map((p) => (p.id === id ? { ...p, name } : p)) }), { coalesce: `page-name:${id}` });
+  const renamePage = (id: string, name: string) => doc.set((d) => withPageName(d, id, name), { coalesce: `page-name:${id}` });
   const deletePage = (id: string) => {
     if (D.pages.length < 2 || D.pages[0].id === id) return;
-    doc.set((d) => {
-      const { [id]: _gone, ...rest } = d.sheets;
-      const steps = d.plan.steps.filter((s) => s.pageId !== id);
-      return { ...d, sheets: rest, pages: d.pages.filter((p) => p.id !== id), plan: { ...d.plan, steps: steps.length ? steps : [{ id: uid(), pageId: d.pages[0].id }] } };
-    });
+    doc.set((d) => withoutPage(d, id));
     setCardSel(null); setRecordIndex(0); setSheetIndex(0);
   };
-  /** The back of a page for double-sided printing: the same cards mirrored side to side (flip on the long edge), printed right after it, one back for each front. */
-  const addBackSide = (id: string) => {
-    const front = D.sheets[id];
-    if (!front) return;
-    const cards = placementsOf(front, template.width, template.height).map((c) => {
-      const f = footprint(c, template.width, template.height);
-      return { ...c, id: uid(), x: Number(Math.max(0, front.pageWidth - c.x - f.w).toFixed(3)) };
-    });
-    const backId = newPageId();
-    const frontName = D.pages.find((p) => p.id === id)?.name ?? "Page";
-    const perFront = perSheetOf(front, template.width, template.height);
-    doc.set((d) => {
-      const at = d.plan.steps.findIndex((s) => s.pageId === id);
-      const steps = [...d.plan.steps];
-      steps.splice(at < 0 ? steps.length : at + 1, 0, { id: uid(), pageId: backId });
-      return { ...d, sheets: { ...d.sheets, [backId]: { ...front, placements: cards } }, pages: [...d.pages, { id: backId, name: `${frontName} (back)` }], plan: { group: d.plan.group > 0 ? d.plan.group : perFront, steps } };
-    });
-  };
+  const addBackSide = (id: string) => doc.set((d) => withBackSide(d, id, newPageId()));
   // "Repeat same record" prints one full sheet per record; "next record" fills each sheet with the following records.
   const overflow = placements.some((p) => { const f = footprint(p, template.width, template.height); return p.x + f.w > sheet.pageWidth + 0.005 || p.y + f.h > sheet.pageHeight + 0.005 || p.x < -0.005 || p.y < -0.005; });
   const pagedNav = workspace === "layout"; // in page view the arrows turn pages
@@ -1176,7 +1148,7 @@ function App() {
               groups={{ wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
               templateWidth={template.width} templateHeight={template.height} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
                 list: D.pages, activeId, plan: D.plan, summary: describePlan(D.plan, (id) => D.pages.find((x) => x.id === id)?.name ?? "Page", seq.length, activeRecords.length), sheetCount: seq.length, perSheet: Object.fromEntries(Object.keys(D.sheets).map((id) => [id, perSheetFor(id)])),
-                onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,
+                onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.map((p) => p.name), D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,
                 onAdd: () => addPage(), onPlan: setPlan,
               }} shared={mainSheet} onShared={(patch) => setMainSheet((s) => ({ ...s, ...patch }))}
               cards={{
