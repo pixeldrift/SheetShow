@@ -78,7 +78,7 @@ import { PrintSheets } from "./components/PrintSheets";
 import { matchedStock } from "./components/StockPicker";
 import { buildSequence, defaultPlan, describePlan, perSheetOf, sheetIndexOf } from "./lib/packet";
 import { lastTextStyle, rememberTextStyle } from "./lib/textStyle";
-import { footprint, freeSpot, gridPlacements, numbering, numberingMode, placementsOf, renumber } from "./lib/placements";
+import { addCardTo, duplicateCardIn, footprint, gridPlacements, moveCardIn, numberCardIn, numbering, numberingMode, placementsOf, removeCardFrom, renumber, rotateCardIn, templateOfCardIn } from "./lib/placements";
 import { bleedLimits, effectiveBleed, gapsFor, maxBleed } from "./lib/bleed";
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -234,37 +234,23 @@ function App() {
   /** Any change to the cards turns that page into a hand-arranged one (starting from what the grid gave). */
   const editCards = (pageId: string, change: (list: Placement[]) => Placement[], coalesce?: string) =>
     setSheetOf(pageId)((s) => ({ ...s, placements: change(s.placements ?? gridPlacements(s, template.width, template.height)) }), { coalesce: coalesce ? `${pageId}:${coalesce}` : undefined });
-  const moveCard = (pageId: string, id: string, x: number, y: number) => editCards(pageId, (list) => list.map((c) => (c.id === id ? { ...c, x, y } : c)), `card-move:${id}`);
-  const numberCard = (pageId: string, id: string, number: number) => editCards(pageId, (list) => list.map((c) => (c.id === id ? { ...c, number: Math.max(1, Math.round(number)) } : c)), `card-number:${id}`);
-  /** Turn a card by a quarter (or set it), keeping its center where it is. */
-  const rotateCard = (pageId: string, id: string, turn: number | "next") => {
-    const page = D.sheets[pageId] ?? sheet;
-    editCards(pageId, (list) => list.map((c) => {
-      if (c.id !== id) return c;
-      const next = (turn === "next" ? ((c.rotation ?? 0) + 90) % 360 : turn) as 0 | 90 | 180 | 270;
-      const was = footprint(c, template.width, template.height), now = footprint({ ...c, rotation: next }, template.width, template.height);
-      const x = clamp(c.x + (was.w - now.w) / 2, 0, Math.max(0, page.pageWidth - now.w)), y = clamp(c.y + (was.h - now.h) / 2, 0, Math.max(0, page.pageHeight - now.h));
-      return { ...c, rotation: next || undefined, x: Number(x.toFixed(3)), y: Number(y.toFixed(3)) };
-    }));
-  };
-  const cardVariant = (pageId: string, id: string, variantId: string | undefined) => editCards(pageId, (list) => list.map((c) => (c.id === id ? { ...c, variantId } : c)));
+  const card = { w: template.width, h: template.height };
+  const moveCard = (pageId: string, id: string, x: number, y: number) => editCards(pageId, (list) => moveCardIn(list, id, x, y), `card-move:${id}`);
+  const numberCard = (pageId: string, id: string, number: number) => editCards(pageId, (list) => numberCardIn(list, id, number), `card-number:${id}`);
+  const rotateCard = (pageId: string, id: string, turn: number | "next") => editCards(pageId, (list) => rotateCardIn(list, id, turn, card, D.sheets[pageId] ?? sheet));
+  const cardVariant = (pageId: string, id: string, variantId: string | undefined) => editCards(pageId, (list) => templateOfCardIn(list, id, variantId));
   const addCard = (variantId?: string, at?: { x: number; y: number }, pageId = activeId) => {
     const id = uid();
-    const page = D.sheets[pageId] ?? sheet, list = placementsOf(page, template.width, template.height);
-    const spot = at ?? freeSpot(list, template.width, template.height, page.pageWidth, page.pageHeight);
-    const number = numberingMode(list) === "same" ? 1 : Math.max(0, ...list.map((c) => c.number)) + 1;
-    editCards(pageId, (cards) => [...cards, { id, x: spot.x, y: spot.y, number, variantId }]);
+    editCards(pageId, (cards) => addCardTo(cards, card, D.sheets[pageId] ?? sheet, id, variantId, at));
     setCardSel({ page: pageId, id }); setInstanceMode(false); setInstanceSel(null); setInspectorOpen(true);
   };
   const duplicateCard = (pageId: string, id: string) => {
-    const from = placementsOf(D.sheets[pageId] ?? sheet, template.width, template.height).find((c) => c.id === id);
-    if (!from) return;
     const copy = uid();
-    editCards(pageId, (list) => [...list, { ...from, id: copy, x: Number((from.x + 0.2).toFixed(3)), y: Number((from.y + 0.2).toFixed(3)) }]);
+    editCards(pageId, (list) => duplicateCardIn(list, id, copy));
     setCardSel({ page: pageId, id: copy });
   };
   const deleteCard = (pageId: string, id: string) => {
-    if (placementsOf(D.sheets[pageId] ?? sheet, template.width, template.height).length > 1) { editCards(pageId, (list) => list.filter((c) => c.id !== id)); setCardSel(null); }
+    if (placementsOf(D.sheets[pageId] ?? sheet, template.width, template.height).length > 1) { editCards(pageId, (list) => removeCardFrom(list, id)); setCardSel(null); }
   };
   const resetToGrid = (pageId = activeId) => { setSheetOf(pageId)((s) => ({ ...s, placements: undefined })); setCardSel(null); };
   const numberAll = (mode: "same" | "each") => {
