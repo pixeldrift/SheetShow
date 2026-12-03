@@ -26,4 +26,4 @@ Next, each its own commit with build and tests green:
 2. Split `Inspector.tsx`: shell, object properties, template, page, multi-selection, one file per section.
 3. Split `App.tsx` into hooks: persistence, selection and editing, data import, pictures, layout and plan, printing, keyboard, workspace/UI.
 4. Performance: measure first (typing, drag, many records, many images), then fix what the numbers show.
-5. Styles: tokens, base, components, layouts (desktop/phone), print; one breakpoint scale.
+5. Styles: done. `src/styles/` is split into ordered files (see `index.css` for the order and the responsive scale: 620 / 850 / 1000); print rules live last in `99-print.css`. Screenshots at phone, tablet and desktop widths were identical before and after the split. Still to do: group by concern rather than history (needs the cascade untangled rule by rule) and drop rules nothing uses.

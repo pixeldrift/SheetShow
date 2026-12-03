@@ -1,0 +1,120 @@
+/* ── Conditions ────────────────────────────────────────────────────────── */
+.quick-rules{display:flex;flex-direction:column;gap:6px}
+.quick-rules .button{margin-top:0}
+.rule-card{border:1px solid #e5e6df;border-radius:10px;background:#fcfcfa;padding:10px;margin-bottom:10px}
+.rule-card.firing{border-color:#bfd8c4;background:#f7fbf6}
+.rule-card-head{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.rule-card-head strong{font-size:12px;color:#4c5a51;margin-right:auto}
+.rule-count{font-size:10px;color:#8f968d;font-variant-numeric:tabular-nums}
+.cond-group{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.cond-match{display:flex;align-items:center;gap:6px;font-size:11px;color:#778279}
+.cond-match .select{width:auto;min-width:62px}
+.cond-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:6px;background:#fff;border:1px solid #ecece6;border-radius:7px}
+.cond-row .select{flex:1 1 90px;min-width:0;height:30px;font-size:11px}
+.cond-row .property-input{flex:1 1 100%;height:30px;font-size:11px}
+.cond-row .mini-button{margin-left:auto}
+.effects{display:flex;flex-direction:column;gap:7px;border-top:1px dashed #e5e6df;padding-top:9px}
+.effect-row{display:flex;align-items:center;gap:8px;font-size:11px;color:#778279;min-height:28px}
+.effect-row .select{flex:1;height:30px;font-size:11px}
+.effect-row .property-input{flex:1;height:30px;font-size:11px}
+.effect-row input[type=range]{flex:1;accent-color:var(--accent)}
+.effect-row input[type=color]{width:34px;height:26px;border:1px solid #e5e5df;border-radius:5px;padding:2px;background:#fff;margin-left:auto}
+.effect-row .number-input{width:96px;margin-left:auto}
+.check-row.tight{margin-top:0;min-width:104px}
+.rule-actions{display:flex;flex-wrap:wrap;gap:6px}
+.rule-actions .button{height:30px;font-size:11px;padding:0 10px}
+.layer-rules{margin-left:6px;color:#7c5cdb;vertical-align:-1px}
+
+/* ── Groups ────────────────────────────────────────────────────────────── */
+.layer-row.group{background:#f4f6f2;font-weight:600}
+.layer-row.group.selected{background:var(--accent-soft)}
+.layer-row.nested{padding-left:26px}
+.layer-row .chev{width:18px;padding:0}
+.layer-label em{font-style:normal;font-weight:500;font-size:10px;color:#9aa198;margin-left:4px}
+.banner.group-note{background:#f1f6f2;color:#3c6a4c}
+.banner.group-note strong{color:#2f5a3e}
+.banner.group-note .button{border-color:#cfe0d4;color:#2f5a3e}
+
+/* ── Number fields: steppers and scrubbing ─────────────────────────────── */
+.number-input input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.number-input input::-webkit-outer-spin-button,.number-input input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.stepper{display:flex;flex-direction:column;flex:none;margin-right:-3px;height:100%;justify-content:center}
+.stepper button{width:16px;height:13px;padding:0;border:0;background:transparent;color:#9aa198;display:grid;place-items:center;border-radius:3px;touch-action:none}
+@media(hover:hover) and (pointer:fine){.stepper button:hover{background:#f2f2ed;color:#b76f46}}
+.stepper button:active{background:var(--accent-soft);color:#b76f46}
+.scrub-label,.scrub-unit{cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+.scrub-unit{padding:2px 2px}
+body.scrubbing,body.scrubbing *{cursor:ew-resize!important;user-select:none!important}
+
+/* ── Radius, frame row ─────────────────────────────────────────────────── */
+.radius-head{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:11px;color:#778279}
+.seg-mini{display:flex;padding:2px;gap:1px;background:#f1f1ec;border-radius:7px}
+.seg-mini button{height:22px;min-width:30px;padding:0 8px;border:0;border-radius:5px;background:transparent;color:#78847a;font-size:11px;font-weight:700}
+.seg-mini button.active{background:#fff;color:#b86e46;box-shadow:0 1px 2px #28382d1f}
+.radius-row{display:grid;grid-template-columns:1fr 86px;gap:8px;align-items:center;margin-top:7px}
+.radius-row input[type=range]{width:100%;accent-color:var(--accent)}
+.twirl{display:flex;align-items:center;gap:4px;margin:8px 0 2px;padding:3px 2px;border:0;background:transparent;color:#78847a;font-size:11px;font-weight:600}
+.corner-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
+.frame-row{display:grid;grid-template-columns:auto 34px 1fr auto;align-items:center;gap:8px;margin-top:12px;font-size:11px;color:#778279}
+.frame-row input[type=color]{width:34px;height:30px;border:1px solid #e5e5df;border-radius:6px;padding:2px;background:#fff}
+.frame-none{color:#a5aaa1;font-size:11px}
+.panel-body{padding-left:13px;padding-right:13px}
+
+/* ── Align bar (an action, so it lives on the canvas) ──────────────────── */
+.align-bar{position:absolute;z-index:6;left:50%;bottom:64px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:3px 6px;background:rgba(255,255,255,.96);border:1px solid #e5e6df;border-radius:10px;box-shadow:0 3px 14px #27372d20;max-width:calc(100% - 16px)}
+.align-bar .tool-button{width:32px;height:30px}
+.align-to{font-size:10px;font-weight:700;letter-spacing:.4px;color:#9aa198;padding:0 6px 0 4px;white-space:nowrap}
+@media(max-width:620px){.align-to{display:none}.align-bar{bottom:58px}.align-bar .tool-button{width:28px}}
+
+/* ── Toolbar: zoom field, shapes menu, toggle states ───────────────────── */
+.zoom-field{display:flex;align-items:center;gap:0}
+.zoom-field .tool-button{width:26px;height:28px}
+.zoom-percent{min-width:42px;padding:6px 1px;text-align:center;touch-action:none;cursor:ew-resize}
+.zoom-input{width:46px;height:26px;border:1px solid #d69a77;border-radius:5px;padding:0 4px;font-size:11px;font-weight:700;text-align:center;outline:0;background:#fff}
+.zoom-control{gap:6px}
+.tool-button.with-caret{width:38px;gap:1px}
+.tool-button .caret{opacity:.6}
+.shapes-menu{min-width:240px;padding:5px}
+.shapes-menu button{align-items:flex-start;padding:8px 10px}
+.shapes-menu button svg{margin-top:2px;flex:none}
+.shapes-menu span{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.shapes-menu small{font-size:10px;color:#9aa198}
+@media(max-width:620px){.zoom-field .tool-button{width:24px}}
+
+/* ── Hover feedback only where a real pointer exists. On touch screens a tapped button would stay "hovered" and look different from its siblings. ── */
+@media(hover:hover) and (pointer:fine){
+.workspace-tabs button:hover{color:#40534a}
+.button-primary:hover{background:#bb693d}
+.icon-button:hover,.tool-button:hover:not(:disabled),.mini-button:hover{background:#f2f2ed;color:#40534a}
+.zoom-percent:hover{background:#f4eee8;color:var(--accent-ink)}
+.canvas-object:hover .hover-outline{opacity:.55}
+.field-row:hover{background:#f8f3ed;color:#b76f46}
+.field-row:hover .field-add{opacity:1}
+.binding-chip button:hover{background:#f6e7db}
+.layer-row:hover{background:#f7f7f3}
+button.preset-option:hover{background:#f8f5ef}
+.title-input:hover{border-color:#e6e7e0}
+.menu button:hover{background:#f6f3ee}
+.icon-row button:hover{background:#f8f3ed;color:#b76f46}
+.font-row:hover{background:#f8f3ed;color:#b76f46}
+.rotation-row button:hover{background:#f8f3ed;color:#b76f46}
+.dropzone:hover{background:#fbefe4;border-color:#d99a76}
+.thumb:not(:disabled):hover{border-color:#d69a77;box-shadow:0 0 0 2px #f1d3bf}
+.thumb-card:hover .thumb-remove{display:grid}
+.field-chip:hover{border-color:#d69a77;color:#b76f46;background:#fdf8f4}
+.wide-icon:hover{background:#f8f3ed;color:#b76f46}
+.variant-chip:hover:not(.active){background:#f2f2ed}
+.nudge:hover:not(:disabled){background:#f8f3ed;color:#b76f46;border-color:#e4b99e}
+.gallery-card:hover{border-color:#e4b99e;box-shadow:0 6px 22px #28382d1a}
+}
+
+/* Toggles have exactly two persistent looks: on and off. */
+.tool-button[aria-pressed="true"],.tool-button.active{background:var(--accent-soft);color:#bd7147}
+.mode-button[aria-pressed="true"]{background:#f1edfb;border-color:#cfc3f0;color:#5a45a8}
+button{-webkit-tap-highlight-color:transparent}
+
+/* Drawer buttons: icon + label, two clear states */
+.drawer-toggle{display:flex;align-items:center;justify-content:center}
+.drawer-toggle[aria-pressed="true"]{color:#bd7147;background:#fffaf6;border-color:#efd6c5}
+.heading-icon{color:#bd7953;margin-right:4px;vertical-align:-2px}
+@media(max-width:620px){.drawer-toggle{padding:0;width:32px}.drawer-toggle span{display:none}}

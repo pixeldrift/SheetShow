@@ -1,0 +1,23 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+/*
+ * Styles, in cascade order (later files may refine earlier ones):
+ *   tokens → shell → canvas → panels → menus/data → library/pages → controls → dialogs/properties → editing/tokens → welcome/help/tours → print
+ *
+ * Responsive scale (media queries cannot read variables, so these are the only widths used):
+ *   phone   max-width: 620px   one column, drawers float over the canvas, 44px touch targets
+ *   narrow  max-width: 850px   drawers float (matches WIDE_QUERY in App.tsx)
+ *   wide    min-width: 1000px  plus (hover:hover) and (pointer:fine) for desktop-only conveniences
+ * Hover effects live inside @media(hover:hover) so a tapped button never stays "hovered".
+ */
+@import './01-tokens.css';
+@import './02-shell.css';
+@import './03-canvas.css';
+@import './04-panels.css';
+@import './05-menus-data.css';
+@import './06-library-pages.css';
+@import './07-controls.css';
+@import './08-dialogs-properties.css';
+@import './09-editing-tokens.css';
+@import './10-welcome-help-tours.css';
+@import './99-print.css';

@@ -1,0 +1,13 @@
+/* Print: only the sheets. Kept last so nothing above can undo it. */
+/* ── Print: only the sheets ─────────────────────────────────────────────── */
+.print-root{display:none}
+.print-page{position:relative;overflow:hidden;break-after:page;background:#fff}
+.print-page:last-child{break-after:auto}
+@media print{
+  html,body{height:auto;background:#fff}
+  .app-shell{display:block;height:auto;overflow:visible;padding:0;background:#fff}
+  .app-shell>:not(.print-root){display:none!important}
+  .print-root{display:block}
+}
+
+@media print{.crop-marks line{stroke:#000}}
