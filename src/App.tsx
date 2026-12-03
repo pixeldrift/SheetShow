@@ -53,6 +53,7 @@ import type { SortState } from "./components/columnDrag";
 import type { PaletteState } from "./components/Palette";
 import { DataPanel } from "./components/DataPanel";
 import { DEFAULT_NAME, defaultSheet, docFromProject, mapAllTemplates, projectFromDoc, type Doc } from "./lib/document";
+import { adaptSampleDesign, decideIncoming, needsFieldMatching } from "./lib/importFlow";
 import { useFieldDrag } from "./hooks/useFieldDrag";
 import { useAutosave } from "./hooks/useAutosave";
 import { useSettled } from "./hooks/useSettled";
@@ -732,9 +733,7 @@ function App() {
 
   /** Use the new records in place of the current ones, matching the template's links first if it needs columns they lack. */
   const replaceWith = (incoming: { records: RecordRow[]; fileName: string }) => {
-    const norm = (k: string) => k.toLowerCase().replace(/[\s_]+/g, "_");
-    const columns = new Set(Object.keys(incoming.records[0] ?? {}).map(norm));
-    if (boundFields(items).some((field) => !columns.has(norm(field)))) setPendingImport({ ...incoming, stage: "map" });
+    if (needsFieldMatching(items, incoming.records)) setPendingImport({ ...incoming, stage: "map" });
     else adoptData(incoming.records, incoming.fileName);
   };
   const replaceWithImport = () => { if (pendingImport) replaceWith(pendingImport); };
@@ -743,19 +742,10 @@ function App() {
    * replace or merge with, so they simply arrive; the untouched sample card adapts to the new columns, or gives way to a blank design.
    */
   const beginImport = (incoming: RecordRow[], name: string) => {
-    if (!isPlaceholderData(records)) { setPendingImport({ records: incoming, fileName: name, stage: "choose" }); return; }
-    if (!isPlaceholderDesign(items)) { replaceWith({ records: incoming, fileName: name }); return; }
-    const bound = boundFields(items);
-    const suggestions = suggestMapping(bound, Object.keys(incoming[0] ?? {}));
-    const mapping: Record<string, string | null> = Object.fromEntries(bound.map((f) => [f, suggestions[f].column]));
-    const unmatched = new Set(bound.filter((f) => !mapping[f]));
-    const adapt = bound.length - unmatched.size >= 2;
-    doc.set((d) => ({
-      ...d, records: withIds(incoming), fileName: name,
-      items: adapt
-        ? Object.fromEntries(Object.entries(mapAllTemplates(d.items, mapping)).map(([id, list]) => [id, list.filter((i) => !(i.field && unmatched.has(i.field)) && !(!i.field && tokenFields(i.text ?? "").some((f) => unmatched.has(f))))]))
-        : Object.fromEntries(Object.keys(d.items).map((id) => [id, [] as DesignItem[]])),
-    }));
+    const decision = decideIncoming({ records, items });
+    if (decision === "choose") { setPendingImport({ records: incoming, fileName: name, stage: "choose" }); return; }
+    if (decision === "replace") { replaceWith({ records: incoming, fileName: name }); return; }
+    doc.set((d) => ({ ...d, records: withIds(incoming), fileName: name, items: adaptSampleDesign(d.items, incoming) }));
     setRecordIndex(0);
   };
   /** "Add" or "Merge": the finished list, as one undo step. */
