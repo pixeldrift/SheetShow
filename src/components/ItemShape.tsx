@@ -203,7 +203,8 @@ export function ItemShape({ item: source, record, meta, outline, zoom = 1, inter
                 <g clipPath={item.overflow === "clip" ? `url(#${uid}t)` : undefined}>
                   {rich.map((line, i) => {
                     const y = top + line.fontPx * 1.15; top += line.height;
-                    const x0 = item.align === "center" ? textX - line.width / 2 : item.align === "right" ? textX - line.width : textX;
+                    const [, , , lp] = paddingsOf(item).map((v) => v * PX_PER_IN), inner = w - lp - padR;
+                    const x0 = line.align === "center" ? lp + (inner - line.width) / 2 : line.align === "right" ? w - padR - line.width : lp;
                     return (
                       <text key={i} x={x0} y={y} style={item.kerning === false ? { fontKerning: "none" } : undefined} {...stroke}>
                         {line.pieces.map((p, k) => (

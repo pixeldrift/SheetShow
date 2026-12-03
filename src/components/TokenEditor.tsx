@@ -36,7 +36,7 @@ function serialize(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return (node as Text).data;
   if (node instanceof HTMLElement) {
     if (node.classList.contains("te-chip")) return node.dataset.raw ?? "";
-    if (node.classList.contains("te-pad")) return "";
+    if (node.classList.contains("te-pad")) return (node.textContent ?? "").replace(/\u200b/g, ""); // text typed after a final line break lands here
     if (node.tagName === "BR") return "\n";
   }
   let out = "";

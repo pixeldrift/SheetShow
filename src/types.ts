@@ -4,6 +4,9 @@ export type Workspace = "template" | "layout";
 /** The character-level settings a stretch of text can override. Anything not set comes from the text object itself. */
 export type CharStyle = {
   fontFamily?: string; fontSize?: number; color?: string; weight?: number; italic?: boolean; underline?: boolean; letterSpacing?: number;
+  caps?: boolean;
+  /** Paragraph settings (a paragraph is the text between line breaks): the style at its first character rules it. */
+  align?: "left" | "center" | "right"; lineHeight?: number;
 };
 /** A stretch of the template text (character positions in the text as typed, field tags counted as their raw {{…}} text) with its own style. */
 export type TextRun = { from: number; to: number; style: CharStyle };

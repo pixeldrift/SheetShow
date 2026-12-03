@@ -106,11 +106,7 @@ function rawValueFor(item: DesignItem, record: RecordRow, meta: RecordMeta): str
 export function valueWithMap(item: DesignItem, record: RecordRow, meta: RecordMeta): { text: string; src: number[] | null } {
   if (item.field || !item.runs?.length) return { text: valueFor(item, record, meta), src: null };
   const merged = mergeMapped(item.text ?? "", record, specialValues(meta));
-  if (!item.caps) return { text: merged.text, src: merged.src };
-  let text = "";
-  const src: number[] = [];
-  for (let i = 0; i < merged.text.length; i++) { const up = merged.text[i].toUpperCase(); text += up; for (let k = 0; k < up.length; k++) src.push(merged.src[i]); }
-  return { text, src };
+  return { text: merged.text, src: merged.src }; // capitals are applied while laying out, because a stretch can have its own setting
 }
 
 /** What a text object shows for a record: its field or merge text, in capitals when All caps is on. */

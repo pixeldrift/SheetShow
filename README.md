@@ -31,7 +31,7 @@ SheetShow is a browser-based variable-data design and print tool. Create an indi
 - Sortable, movable data columns (click a heading to sort, click again to reverse, drag to reorder); tracking and pair-kerning controls for text
 - A token-aware text editor: `{{tokens}}` show as chips (the one under the caret turns into editable text) or as color-coded plain text, switchable from a corner icon
 - Double-tap a text object to edit it right on the canvas (linked text switches to its `{{field}}` tokens while you edit)
-- Styling inside a text box: select some words (in the Content box or on the canvas) and Properties › Typography restyles just that selection (font, size, color, weight, italic, underline, tracking); with nothing selected a change applies to the whole text. Styling a `{{field}}` styles whatever it expands to. Mixed values show the usual dot
+- Styling inside a text box: select some words (in the Content box or on the canvas) and Properties › Typography restyles just that selection (font, size, color, weight, italic, underline, all caps, tracking; alignment and line height apply to the selection’s whole paragraphs); with nothing selected a change applies to the whole text. Styling a `{{field}}` styles whatever it expands to. Mixed values show the usual dot
 - Movable, dockable tool palettes (edit, align, arrange) and stacking-order shortcuts (Ctrl/⌘+[ and ])
 - One full sheet per record ("return address page for everyone in the class")
 - Scrubbable number fields (drag a label), stepper arrows, corner radius by % or px with per-corner values, text boxes and photo placeholders

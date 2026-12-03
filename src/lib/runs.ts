@@ -1,6 +1,14 @@
 import type { CharStyle, DesignItem, TextRun } from "../types";
 
-export const CHAR_KEYS = ["fontFamily", "fontSize", "color", "weight", "italic", "underline", "letterSpacing"] as const;
+export const CHAR_KEYS = ["fontFamily", "fontSize", "color", "weight", "italic", "underline", "letterSpacing", "caps", "align", "lineHeight"] as const;
+/** Settings that belong to a whole paragraph rather than to single characters. */
+export const PARA_KEYS = ["align", "lineHeight"] as const;
+/** The paragraph(s) around a stretch of `text`, as a range that includes each closing line break. */
+export const paragraphSpan = (text: string, from: number, to: number): [number, number] => {
+  const start = text.lastIndexOf("\n", Math.max(0, from) - 1) + 1;
+  const nl = text.indexOf("\n", Math.max(from, to - 1));
+  return [start, nl < 0 ? text.length : nl + 1];
+};
 export type CharKey = (typeof CHAR_KEYS)[number];
 
 const same = (a: CharStyle, b: CharStyle) => CHAR_KEYS.every((k) => a[k] === b[k]);
@@ -68,7 +76,7 @@ export function remapRuns(before: string, after: string, runs: TextRun[] | undef
 
 /** What the selected characters look like: values shared by all of them, and the settings that differ ("mixed"). Unstyled stretches use the text object's own values. */
 export function selectionStyle(item: DesignItem, from: number, to: number): { style: CharStyle; mixed: Set<string> } {
-  const base: CharStyle = { fontFamily: item.fontFamily, fontSize: item.fontSize ?? 12, color: item.color ?? "#34443d", weight: item.weight ?? 500, italic: !!item.italic, underline: !!item.underline, letterSpacing: item.letterSpacing ?? 0 };
+  const base: CharStyle = { fontFamily: item.fontFamily, fontSize: item.fontSize ?? 12, color: item.color ?? "#34443d", weight: item.weight ?? 500, italic: !!item.italic, underline: !!item.underline, letterSpacing: item.letterSpacing ?? 0, caps: !!item.caps, align: item.align ?? "left", lineHeight: item.lineHeight ?? 1.2 };
   const cuts = new Set<number>([from, to]);
   for (const r of item.runs ?? []) { if (r.from > from && r.from < to) cuts.add(r.from); if (r.to > from && r.to < to) cuts.add(r.to); }
   const points = [...cuts].sort((a, b) => a - b);

@@ -53,7 +53,7 @@ import type { SortState } from "./components/columnDrag";
 import type { PaletteState } from "./components/Palette";
 import { DataPanel } from "./components/DataPanel";
 import { Inspector, type TextSel } from "./components/Inspector";
-import { applyStyle, normalizeRuns, stripKeys } from "./lib/runs";
+import { applyStyle, normalizeRuns, PARA_KEYS, paragraphSpan, stripKeys } from "./lib/runs";
 import { RecordBar } from "./components/RecordBar";
 import { RecordsDrawer } from "./components/RecordsDrawer";
 import { MAX_ZOOM, MIN_ZOOM, Viewport } from "./components/Viewport";
@@ -701,7 +701,13 @@ function App() {
     const current = editing ? editing.runs : item.runs;
     const sel = textSel?.id === id && textSel.to > textSel.from && !item.field ? textSel : null;
     let runs: TextRun[] | undefined, boxPatch: Partial<DesignItem> = {};
-    if (sel) runs = applyStyle(current, sel.from, sel.to, change, text.length);
+    if (sel) {
+      const paraChange: CharStyle = {}, charChange: CharStyle = {};
+      for (const k of Object.keys(change) as (keyof CharStyle)[]) ((PARA_KEYS as readonly string[]).includes(k) ? paraChange : charChange)[k] = change[k] as never;
+      runs = current;
+      if (Object.keys(charChange).length) runs = applyStyle(runs, sel.from, sel.to, charChange, text.length);
+      if (Object.keys(paraChange).length) { const [a, b] = paragraphSpan(text, sel.from, sel.to); runs = applyStyle(runs, a, b, paraChange, text.length); }
+    }
     else {
       runs = stripKeys(current, Object.keys(change), text.length);
       boxPatch = { ...change } as Partial<DesignItem>;

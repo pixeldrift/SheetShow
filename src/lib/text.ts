@@ -90,8 +90,8 @@ export type TextLayout = {
 
 /** A stretch of one line drawn in one style. */
 export type RichPiece = { text: string; style: ResolvedStyle; width: number };
-export type ResolvedStyle = { fontFamily?: string; fontPx: number; weight: number; italic: boolean; underline: boolean; color: string; spacing: number };
-export type RichLine = { pieces: RichPiece[]; width: number; /** The largest type on the line, px. */ fontPx: number; /** Room the line takes, px. */ height: number };
+export type ResolvedStyle = { fontFamily?: string; fontPx: number; weight: number; italic: boolean; underline: boolean; caps: boolean; color: string; spacing: number };
+export type RichLine = { pieces: RichPiece[]; width: number; align: "left" | "center" | "right"; /** The largest type on the line, px. */ fontPx: number; /** Room the line takes, px. */ height: number };
 
 const TOL = 0.5;
 const sizeCache = new Map<string, { size: number; atMin: boolean }>();
@@ -185,7 +185,7 @@ const resolveStyle = (item: DesignItem, run: CharStyle | undefined, scale: numbe
   fontPx: ((run?.fontSize ?? item.fontSize ?? 12) * scale * PX_PER_IN) / 72,
   weight: run?.weight ?? item.weight ?? 500,
   italic: run?.italic ?? !!item.italic,
-  underline: run?.underline ?? !!item.underline,
+  underline: run?.underline ?? !!item.underline, caps: run?.caps ?? !!item.caps,
   color: run?.color ?? item.color ?? "#34443d",
   spacing: (((run?.letterSpacing ?? item.letterSpacing ?? 0) / 1000) * ((run?.fontSize ?? item.fontSize ?? 12) * scale * PX_PER_IN)) / 72,
 });
@@ -205,7 +205,7 @@ const pieceWidth = (text: string, s: ResolvedStyle, kerning: boolean) => {
   return w;
 };
 
-type Token = { kind: "space" | "word" | "nl"; text: string; style: ResolvedStyle };
+type Token = { kind: "space" | "word" | "nl"; text: string; style: ResolvedStyle; para: CharStyle | undefined };
 
 /** Wraps styled text into lines. Breaks happen only at spaces; a word whose letters are styled differently stays in one piece. */
 function richLines(item: DesignItem, text: string, srcOf: number[], w: number, scale: number, wrap: boolean): RichLine[] {
@@ -215,31 +215,36 @@ function richLines(item: DesignItem, text: string, srcOf: number[], w: number, s
   const styleOf = (run: CharStyle | undefined) => { let r = styles.get(run); if (!r) { r = resolveStyle(item, run, scale); styles.set(run, r); } return r; };
   // 1. Tokens: words, spaces and line breaks, each in one style.
   const tokens: Token[] = [];
-  let i = 0;
+  let i = 0, atStart = true;
   while (i < text.length) {
     const ch = text[i];
-    if (ch === "\n") { tokens.push({ kind: "nl", text: "\n", style: base }); i++; continue; }
+    if (ch === "\n") { tokens.push({ kind: "nl", text: "\n", style: base, para: runAt(item.runs, srcOf[i]) }); i++; atStart = true; continue; }
     const run = runAt(item.runs, srcOf[i]);
+    const para = atStart ? run : undefined;
+    atStart = false;
     const kind: Token["kind"] = /\s/.test(ch) ? "space" : "word";
     let j = i + 1;
     while (j < text.length && text[j] !== "\n" && (/\s/.test(text[j]) ? "space" : "word") === kind && runAt(item.runs, srcOf[j]) === run) j++;
-    tokens.push({ kind, text: text.slice(i, j), style: styleOf(run) });
+    const style = styleOf(run);
+    tokens.push({ kind, text: style.caps ? text.slice(i, j).toUpperCase() : text.slice(i, j), style, para });
     i = j;
   }
   // 2. Lines: words that touch (no space between, even across a style change) move together.
   const lines: RichLine[] = [];
   let pieces: RichPiece[] = [], width = 0, hasWord = false;
+  let paraStyle: CharStyle | undefined, newPara = true;
   const finish = () => {
     while (pieces.length && !pieces[pieces.length - 1].text.trim()) { width -= pieces[pieces.length - 1].width; pieces.pop(); }
     const merged: RichPiece[] = [];
     for (const p of pieces) { const last = merged[merged.length - 1]; if (last && last.style === p.style) { last.text += p.text; last.width += p.width; } else merged.push({ ...p }); }
     const fontPx = merged.length ? Math.max(...merged.map((p) => p.style.fontPx)) : base.fontPx;
-    lines.push({ pieces: merged, width: Math.max(0, width), fontPx, height: fontPx * (item.lineHeight ?? 1.2) });
+    lines.push({ pieces: merged, width: Math.max(0, width), align: paraStyle?.align ?? item.align ?? "left", fontPx, height: fontPx * (paraStyle?.lineHeight ?? item.lineHeight ?? 1.2) });
     pieces = []; width = 0; hasWord = false;
   };
   for (let t = 0; t < tokens.length; t++) {
     const tok = tokens[t];
-    if (tok.kind === "nl") { finish(); continue; }
+    if (newPara) { paraStyle = tok.para; newPara = false; }
+    if (tok.kind === "nl") { finish(); newPara = true; continue; }
     if (tok.kind === "space") { if (hasWord || !lines.length || pieces.length === 0 && !wrap) { const pw = pieceWidth(tok.text, tok.style, kerning); pieces.push({ text: tok.text, style: tok.style, width: pw }); width += pw; } continue; }
     const group: Token[] = [tok];
     while (t + 1 < tokens.length && tokens[t + 1].kind === "word") group.push(tokens[++t]);

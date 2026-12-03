@@ -279,7 +279,7 @@ function ItemProperties({ text: tx, cropState, multi, item, onUpdate, onDuplicat
             <label className="check-row"><input type="checkbox" checked={item.wrap !== false} onChange={(e) => patch({ wrap: e.target.checked })} /> Wrap text to the box width</label>
           </Section>}
           <Section title="TYPOGRAPHY">
-            {ranged && <div className="range-banner" role="status"><span>Styling the <strong>{ranged.to - ranged.from} selected character{ranged.to - ranged.from === 1 ? "" : "s"}</strong></span><button type="button" className="link-button" onClick={() => tx!.onSelect(null)}>Whole text</button></div>}
+            {ranged && <div className="range-banner" role="status"><span>Styling the <strong>{ranged.to - ranged.from} selected character{ranged.to - ranged.from === 1 ? "" : "s"}</strong><small> Alignment and line height apply to their whole paragraphs.</small></span><button type="button" className="link-button" onClick={() => tx!.onSelect(null)}>Whole text</button></div>}
             {!ranged && styled && styled.mixed.size > 0 && <p className="hint">This text has different styles in places. A change here applies to all of it.</p>}
             <Pair label="Font" prop="fontFamily"><FontPicker value={view.fontFamily} library={fontLibrary} onPick={(family) => setChar({ fontFamily: family })} /></Pair>
             <div className="two-col spaced">
@@ -296,18 +296,18 @@ function ItemProperties({ text: tx, cropState, multi, item, onUpdate, onDuplicat
               <div className="style-buttons" role="group" aria-label="Text style">
                 <button aria-label="Italic" title="Italic" aria-pressed={!!view.italic} onClick={() => setChar({ italic: !view.italic })}><Italic size={15} /><MixedDot prop="italic" /></button>
                 <button aria-label="Underline" title="Underline" aria-pressed={!!view.underline} onClick={() => setChar({ underline: !view.underline })}><Underline size={15} /><MixedDot prop="underline" /></button>
-                <button aria-label="All caps" title="All caps" aria-pressed={!!item.caps} onClick={() => patch({ caps: !item.caps })}><CaseUpper size={15} /><MixedDot prop="caps" /></button>
+                <button aria-label="All caps" title="All caps" aria-pressed={!!view.caps} onClick={() => setChar({ caps: !view.caps })}><CaseUpper size={15} /><MixedDot prop="caps" /></button>
               </div>
             </div>
             <div className="format-row">
               <Pair label="Alignment" prop="align">
                 <div className="align-buttons" role="group" aria-label="Text alignment">
                   {([["left", AlignLeft], ["center", AlignCenter], ["right", AlignRight]] as const).map(([value, Icon]) => (
-                    <button key={value} aria-label={`Align ${value}`} aria-pressed={!mixed("align") && (item.align ?? "left") === value} className={!mixed("align") && (item.align ?? "left") === value ? "active" : ""} onClick={() => patch({ align: value })}><Icon size={15} /></button>
+                    <button key={value} aria-label={`Align ${value}`} aria-pressed={!mixed("align") && (view.align ?? "left") === value} className={!mixed("align") && (view.align ?? "left") === value ? "active" : ""} onClick={() => setChar({ align: value })}><Icon size={15} /></button>
                   ))}
                 </div>
               </Pair>
-              <Pair label="Line height" prop="lineHeight"><NumberField value={item.lineHeight ?? 1.2} min={0.6} max={4} step={0.05} places={2} onChange={(n) => patch({ lineHeight: n })} /></Pair>
+              <Pair label="Line height" prop="lineHeight"><NumberField value={view.lineHeight ?? 1.2} min={0.6} max={4} step={0.05} places={2} onChange={(n) => setChar({ lineHeight: n })} /></Pair>
             </div>
             <div className="two-col spaced">
               <Pair label="Tracking" prop="letterSpacing"><NumberField value={view.letterSpacing ?? 0} min={-200} max={1000} step={5} places={0} unit="‰" onChange={(v) => setChar({ letterSpacing: v })} /></Pair>

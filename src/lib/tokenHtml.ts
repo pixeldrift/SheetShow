@@ -59,6 +59,7 @@ export function buildEditorHtml(text: string, mode: "chips" | "text", caret: num
   const css = (st: CharStyle) => [
     st.fontFamily && `font-family:${fontStack(st.fontFamily).replace(/"/g, "'")}`, st.fontSize && fontScale > 0 && `font-size:${(st.fontSize * 96 / 72 * fontScale).toFixed(2)}px`, st.color && `color:${st.color}`,
     st.weight && `font-weight:${st.weight}`, st.italic !== undefined && `font-style:${st.italic ? "italic" : "normal"}`, st.underline !== undefined && `text-decoration:${st.underline ? "underline" : "none"}`,
+    st.caps !== undefined && `text-transform:${st.caps ? "uppercase" : "none"}`,
     st.letterSpacing !== undefined && `letter-spacing:${(st.letterSpacing / 1000).toFixed(3)}em`,
   ].filter(Boolean).join(";");
   // Plain text between tags, cut at run edges (and the held selection's edges) so each stretch can carry its own style.
