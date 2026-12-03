@@ -6,6 +6,7 @@ import {
   AlignCenter, AlignLeft, AlignRight, AlertTriangle, BadgeCheck, ChevronRight, Copy, Eye, EyeOff, FileImage,
   CaseUpper, Hash, Image as ImageIcon, Italic, Underline, Layers, TextCursorInput, Link2Off, ListFilter, Lock, RotateCcw, RotateCw, Search, SlidersHorizontal, Square, Trash2, Type, Unlock,
   X, Filter,
+  PencilLine,
 } from "lucide-react";
 import type { Bleed, CharStyle, DesignItem, LabelPreset, PageMeta, Placement, Plan, Sheet, TextRun } from "../types";
 import { selectionStyle } from "../lib/runs";
@@ -44,6 +45,10 @@ type Props = {
   variants: React.ComponentProps<typeof VariantsSection>;
   fields: string[];
   /** Set while editing one record's copy of the template in page layout. */
+  /** Edit just the previewed record's copy of the selected object (or stop doing so). Null when it does not apply to the selection. */
+  override?: { active: boolean; onToggle: () => void; recordLabel: string } | null;
+  /** Page layout: start editing a record's copy by clicking on a sheet. */
+  onEditCopies?: () => void;
   instance?: { recordLabel: string; itemEdited: boolean; off: boolean; onRevertItem: () => void; onToggleOff: () => void; onResetInstance: () => void } | null;
   editedList: { recordId: string; label: string; off: boolean }[];
   onJumpInstance: (recordId: string) => void;
@@ -124,6 +129,12 @@ export function Inspector(props: Props) {
                   <button className="button" onClick={() => props.groups.onSelectGroupOf(selected.id)}>Select the whole group</button>
                   <button className="button" onClick={props.groups.onUngroup}>Ungroup</button>
                 </div>
+              </div>
+            )}
+            {props.override && (
+              <div className="override-row">
+                <button type="button" className={`button wide${props.override.active ? " primary" : ""}`} onClick={props.override.onToggle}><PencilLine size={14} /> {props.override.active ? "Back to the template" : "Edit this record only"}</button>
+                {!props.override.active && <p className="hint">Changes made after this are kept for <strong>{props.override.recordLabel}</strong> only.</p>}
               </div>
             )}
             {props.instance && (
@@ -514,13 +525,14 @@ function PagesSection({ pages }: { pages: Props["pages"] }) {
   );
 }
 
-function PageSetup({ pages, shared, onShared, cards, templateWidth, templateHeight, onPreset, sheet, onSheet, pageCount, overflow, fields, onAudit, auditCount, editedList, onJumpInstance, onResetInstanceById, printer, onCalibrationSheet }: Props) {
+function PageSetup({ onEditCopies, pages, shared, onShared, cards, templateWidth, templateHeight, onPreset, sheet, onSheet, pageCount, overflow, fields, onAudit, auditCount, editedList, onJumpInstance, onResetInstanceById, printer, onCalibrationSheet }: Props) {
   const size = sheet.pageWidth === 8.5 && sheet.pageHeight === 11 ? "letter" : sheet.pageWidth === 8.27 && sheet.pageHeight === 11.69 ? "a4" : "custom";
   const card = cards.selected;
   return (
     <>
       {card && (
         <Section title="SELECTED CARD">
+          {onEditCopies && <button type="button" className="button wide" onClick={onEditCopies}><PencilLine size={14} /> Edit this record’s copy</button>}
           <Pair label="Record on this sheet">
             <NumberField value={card.number} min={1} max={99} step={1} places={0} onChange={(n) => cards.onNumber(n)} />
           </Pair>

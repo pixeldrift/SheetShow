@@ -7,7 +7,7 @@ import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, 
 import { tokenFields, upgradeProject } from "./lib/merge";
 import { DEFAULT_SNAP_OPTIONS, type SnapOptions } from "./lib/smartSnap";
 import { PX_PER_IN, clamp, fieldDisplayName, isPlaceholderData, isPlaceholderDesign, specialFields, starterItems, starterRecords, uid, valueFor } from "./lib/data";
-import { applyOverride, hasEdits, pickVariant, toItemPatch } from "./lib/instances";
+import { applyOverride, hasEdits, isVariable, pickVariant, toItemPatch } from "./lib/instances";
 import { applyConditions } from "./lib/conditions";
 import { cloneItems, expandToGroups, groupItems, moveLayerTo, reorderSelection, type ArrangeMode, nextGroupName, renameGroup as renameGroupIn, ungroupItems, unitsOf } from "./lib/groups";
 import { instanceIssues, itemLabel, recordLabel, textProblem, type Issue, type TextProblemKind } from "./lib/audit";
@@ -1059,6 +1059,10 @@ function App() {
     onResetInstance: () => { resetInstance(instRecord[ID]); setInstanceSel(null); },
   } : null;
 
+  /** Starts or ends editing a single record's copy. Shown only where it applies: beside a selected variable object, in Properties, and while active. */
+  function toggleOverride() { setInstanceMode((v) => !v); setInstanceSel(null); setEditingText(null); }
+  const overrideAction = workspace === "template" && selected && selectedItems.length === 1 && currentRecord[ID] && (recMode || isVariable(selected)) ? { active: recMode, onToggle: toggleOverride, recordLabel: recordLabel(currentRecord) } : null;
+
   const recBanner = recMode && selected && currentRecord[ID] ? {
     recordLabel: recordLabel(currentRecord),
     itemEdited: !!recOverride?.items[selected.id],
@@ -1250,7 +1254,7 @@ function App() {
       )}
       <main className="workspace" hidden={away}>
         <Toolbar
-          workspace={workspace} instanceMode={instanceMode} onInstanceMode={() => { setInstanceMode((v) => !v); setInstanceSel(null); setEditingText(null); }}
+          workspace={workspace}
           showGrid={showGrid} onGrid={() => setShowGrid((v) => !v)}
           showRulers={showRulers} onRulers={() => setShowRulers((v) => !v)}
           snap={snap} onSnap={() => setSnap((v) => !v)} snapOptions={snapOptions} onSnapOptions={changeSnapOptions}
@@ -1273,7 +1277,8 @@ function App() {
           <div className="editor-content">
             <div className="canvas-frame">
               {cropId && workspace === "template" && <div className="override-chip crop-chip" role="status">Cropping · drag an edge to trim, drag the picture to slide it <button type="button" onClick={() => setCropId(null)}>Done</button></div>}
-              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> Editing only <strong>{recordLabel(currentRecord)}</strong></div>}
+              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> Editing only <strong>{recordLabel(currentRecord)}</strong> <button type="button" onClick={toggleOverride}>Done</button></div>}
+              {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><PencilLine size={13} /> Editing a record’s copy · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
               <Viewport
                 containerRef={viewportRef}
                 minZoom={minZoom}
@@ -1294,7 +1299,7 @@ function App() {
                 {workspace === "template" ? (
                   <TemplateStage
                     items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={template.width} height={template.height} zoom={view.zoom}
-                    selectedIds={selectedIds} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
+                    selectedIds={selectedIds} override={{ active: recMode, onToggle: toggleOverride }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
                     cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit}
                   />
                 ) : (
@@ -1355,7 +1360,7 @@ function App() {
               onSelect={(ids) => (inLayoutEdit && instanceSel ? setInstanceSel({ recordId: instanceSel.recordId, itemId: ids[0] }) : setSelectedIds(ids))}
               onUpdate={inLayoutEdit && instRecord ? (id, patch, coalesce) => setInstanceItem(instRecord[ID], id, toItemPatch(patch), coalesce) : updateItem}
               text={{ sel: textSel, onSelect: setTextSel, onChar: styleChars, onText: setTextAndRuns }}
-              instance={instanceBanner ?? recBanner}
+              instance={instanceBanner ?? recBanner} override={overrideAction} onEditCopies={workspace === "layout" && !instanceMode ? toggleOverride : undefined}
               fitNote={inLayoutEdit && instItem?.type === "text" && instRecord ? (() => { const p = textProblem(instItem, instRecord, metaFor(instIndex), cardSize); return p ? { bad: true, text: p.kind === "truncated" ? "This text is being cut off." : p.kind === "outside" ? "This text runs off the card." : "This text spills out of its box." } : { bad: false, text: "This text fits." }; })() : fitNote}
               fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={imageTools}
               onDuplicate={duplicateSelected} onDelete={deleteSelected} onReorder={reorderLayer}

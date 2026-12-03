@@ -37,3 +37,7 @@ export function applyPatch(item: DesignItem, patch: ItemPatch): DesignItem {
 /** Turns an inspector patch (where `undefined` clears a property) into one that survives JSON. */
 export const toItemPatch = (patch: Partial<DesignItem>): ItemPatch =>
   Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v === undefined ? null : v])) as ItemPatch;
+
+/** Whether an object's content comes from the data, so a single record can carry its own version of it: linked or merge text, and data-driven pictures. */
+export const isVariable = (item: DesignItem): boolean =>
+  (item.type === "text" && (!!item.field || /\{\{/.test(item.text ?? ""))) || (item.type === "image" && !!item.imageSource);

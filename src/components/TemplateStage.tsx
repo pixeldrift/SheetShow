@@ -1,4 +1,5 @@
 import { PointerEvent, RefObject, useEffect, useRef, useState } from "react";
+import { isVariable } from "../lib/instances";
 import type { DesignItem, Guide, RecordMeta, RecordRow } from "../types";
 import { PX_PER_IN, round } from "../lib/data";
 import { aabb, boundsOf, centerOf, rotateAbout, type Box, type Transform } from "../lib/align";
@@ -22,6 +23,8 @@ type Props = {
   height: number;
   zoom: number;
   selectedIds: string[];
+  /** Override editing: a small control beside the selected object (only for objects fed by the data), or the way out while editing. */
+  override?: { active: boolean; onToggle: () => void } | null;
   showGrid: boolean;
   /** Inner safe area in inches: drawn as a dashed guide, never printed. */
   margins?: { top: number; right: number; bottom: number; left: number };
@@ -80,7 +83,7 @@ const GUIDE_REACH = 0.08;
 const MIN_SIZE = 0.05;
 
 /** Editable template canvas. Items may be dragged anywhere, including past the template edge and over the rulers. */
-export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, showGrid, margins, bleed = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
+export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
   const drag = useRef<Drag | null>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   /** A double-click on a grouped object picks just that object, but only once the pointer is released without having moved (otherwise it was a quick click-and-drag of the group). */
@@ -390,6 +393,25 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
           <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} stroke="#f08a1c" strokeWidth={2 / zoom} strokeDasharray={`${12 / zoom} ${5 / zoom} ${2 / zoom} ${5 / zoom}`} />
         </g>
       )}
+      {override && !preview && selectedIds.length === 1 && (() => {
+        const target = items.find((i) => i.id === selectedIds[0]);
+        if (!target || target.visible === false || (!override.active && !isVariable(target))) return null;
+        const { w, h } = itemFrame(target, record, meta, rawFields);
+        // Anchored just under the object's bottom-left corner, following its rotation, at a constant on-screen size.
+        const rad = ((target.rotation ?? 0) * Math.PI) / 180, cx = w / 2, cy = h / 2, ax = 0 - cx, ay = h + 10 / zoom - cy;
+        const px = target.x * PX_PER_IN + cx + ax * Math.cos(rad) - ay * Math.sin(rad), py = target.y * PX_PER_IN + cy + ax * Math.sin(rad) + ay * Math.cos(rad);
+        const label = override.active ? "Back to template" : "This record only";
+        const bw = (override.active ? 128 : 116) / zoom, bh = 28 / zoom;
+        return (
+          <g className="override-handle" data-no-pan transform={`translate(${px} ${py})`} role="button" aria-label={override.active ? "Stop editing this record only" : "Edit this record only"}
+            onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); override.onToggle(); }} style={{ cursor: "pointer" }}>
+            <rect x={-4 / zoom} y={-8 / zoom} width={bw + 8 / zoom} height={44 / zoom} fill="transparent" />
+            <rect width={bw} height={bh} rx={bh / 2} fill={override.active ? "#7c5cdb" : "#fff"} stroke="#7c5cdb" strokeWidth={1.5 / zoom} />
+            <g transform={`translate(${8 / zoom} ${6 / zoom}) scale(${16 / zoom / 24})`} fill="none" stroke={override.active ? "#fff" : "#7c5cdb"} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></g>
+            <text x={30 / zoom} y={bh / 2} dominantBaseline="central" fontSize={12 / zoom} fontFamily="DM Sans, sans-serif" fontWeight="600" fill={override.active ? "#fff" : "#7c5cdb"}>{label}</text>
+          </g>
+        );
+      })()}
       {dropTargetId && (() => {
         const target = items.find((i) => i.id === dropTargetId);
         if (!target) return null;
