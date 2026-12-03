@@ -1,0 +1,158 @@
+/* ── Welcome guide ── */
+.welcome-scrim{background:#2a1d1488}
+.welcome-dialog{width:min(520px,100%);max-height:min(640px,calc(100dvh - 32px));position:relative;overflow:hidden}
+.welcome-skip{position:absolute;top:10px;right:10px;z-index:2}
+.welcome-body{padding:34px 30px 8px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;flex:1;min-height:0;overflow-y:auto;animation:welcome-in .22s ease}
+@keyframes welcome-in{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.welcome-art{width:76px;height:76px;border-radius:20px;background:#fceee3;color:#d17c4b;display:grid;place-items:center;margin-bottom:10px}
+.welcome-kicker{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#d17c4b}
+.welcome-body h2{font:700 22px Manrope,sans-serif;color:#3f2f26;margin:0 0 4px}
+.welcome-text{font-size:14px;line-height:1.55;color:#5d5149;display:flex;flex-direction:column;gap:9px}
+.welcome-text p{margin:0}
+.welcome-go{margin-top:12px;display:inline-flex;align-items:center;gap:6px;border:1px solid #efd6c5;background:#fffaf6;color:#b86e46;border-radius:999px;padding:7px 14px;font-weight:700;font-size:12px}
+.welcome-dots{display:flex;justify-content:center;gap:7px;padding:10px 0 4px}
+.welcome-dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:#e5d8cd}
+.welcome-dots button.active{background:#d17c4b;width:20px;border-radius:4px}
+.welcome-foot{flex-wrap:wrap}
+.welcome-foot .check-row{font-size:12px}
+@media(max-width:620px){.welcome-body{padding:30px 20px 6px}}
+/* ── Tap tips: a label that floats up when a button is tapped on a touch screen ── */
+.tap-tip{position:fixed;z-index:500;transform:translate(-50%,-100%);max-width:250px;padding:7px 12px;border-radius:12px;background:#3f2f26;color:#fff7ef;font-size:12px;line-height:1.35;box-shadow:0 6px 20px #2a1d1455;animation:tip-pop .16s ease-out}
+.tap-tip span{color:#f2a45f;margin-right:3px}
+.tap-tip.below{transform:translate(-50%,0)}
+@keyframes tip-pop{from{opacity:0;transform:translate(-50%,-90%) scale(.94)}to{opacity:1}}
+.tap-tip.below{animation-name:tip-pop-below}
+@keyframes tip-pop-below{from{opacity:0;transform:translate(-50%,-10%) scale(.94)}to{opacity:1}}
+/* ── Help: guides and tips settings ── */
+.guide-settings{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid #efd6c5;background:#fffaf6;border-radius:10px;margin-bottom:16px}
+.guide-settings h3{font-size:13px;margin:0 0 2px;color:#8a4a26}
+.guide-settings .button{align-self:flex-start}
+.welcome-foot .check-row{flex-basis:100%;margin-bottom:2px}
+
+/* ── Tours: a spotlight and a small card ── */
+.tour-layer{position:fixed;inset:0;z-index:450}
+.tour-block{position:absolute;inset:0}
+.tour-spot{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px #2a1d1470;outline:2px solid #f2a45f;outline-offset:0;pointer-events:none;transition:top .22s ease,left .22s ease,width .22s ease,height .22s ease}
+.tour-pop{position:fixed;background:#fff;border-radius:14px;padding:14px 16px 12px;box-shadow:0 12px 36px #2a1d1466;display:flex;flex-direction:column;gap:6px;transition:top .22s ease,left .22s ease}
+.tour-count{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#d17c4b}
+.tour-pop h3{font:700 16px Manrope,sans-serif;color:#3f2f26;margin:0}
+.tour-pop p{margin:0;font-size:13px;line-height:1.5;color:#5d5149}
+.tour-stop{font-size:11px;color:#8f968d;margin-top:2px}
+.tour-actions{display:flex;align-items:center;gap:6px;margin-top:6px}
+.tour-actions .spacer{flex:1}
+/* ── Sparks: a pulsing ✦ on features you haven't tried ── */
+.has-spark{position:relative}
+.spark{position:absolute;top:-6px;right:-6px;z-index:6;width:16px;height:16px;border-radius:50%;background:#fff;color:#d17c4b;font-size:11px;line-height:16px;text-align:center;box-shadow:0 0 0 2px #f2a45f66;cursor:pointer;animation:spark-pulse 1.8s ease-in-out infinite;user-select:none}
+@keyframes spark-pulse{0%,100%{box-shadow:0 0 0 0 #f2a45f99}60%{box-shadow:0 0 0 7px #f2a45f00}}
+.section-toggle .spark{top:50%;right:auto;left:auto;margin-left:6px;position:relative;display:inline-block;transform:none;top:0}
+.spark-tip{position:fixed;z-index:520;transform:translateX(-50%);width:250px;display:flex;flex-direction:column;gap:5px;padding:11px 13px;border-radius:12px;background:#3f2f26;color:#fff7ef;font-size:12px;line-height:1.45;box-shadow:0 8px 26px #2a1d1466;text-align:left;font-weight:400;text-transform:none;letter-spacing:0}
+.spark-tip strong{color:#f2a45f;font-size:13px}
+.spark-actions{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.spark-actions button{border:0;background:transparent;color:#d9c7b8;font-size:11px;padding:4px 0}
+.spark-actions .spark-ok{background:#d17c4b;color:#fff;border-radius:8px;padding:5px 12px;font-weight:700}
+.guide-tours{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:#78847a}
+.data-view{padding-bottom:var(--bottom-pad)}
+
+/* Sparks: a soft shadow and a faint outline so they stay visible over anything, with the pulse drawn as a ring behind */
+.spark{box-shadow:0 1px 3px #2a1d1459,0 0 0 1px #d17c4b73!important;animation:none!important;overflow:visible}
+.spark::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid #f2a45f;opacity:0;animation:spark-ring 1.8s ease-out infinite;pointer-events:none}
+@keyframes spark-ring{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(1.9);opacity:0}}
+.spark-tip.above{transform:translate(-50%,-100%)}
+
+/* Data table: columns are as wide as their contents, with a handle on each header's right edge to change that */
+.data-table{table-layout:fixed;min-width:0}
+.data-table th{min-width:0;overflow:visible;position:sticky}
+.data-table td{overflow:hidden}
+.cell{min-width:0;text-overflow:ellipsis}
+.col-resize{position:absolute;top:0;right:-7px;bottom:0;width:16px;cursor:col-resize;touch-action:none;z-index:5}
+.col-resize::after{content:"";position:absolute;top:8px;bottom:8px;left:7px;width:2px;border-radius:1px;background:#d9dcd3;opacity:.7}
+.col-resize:hover::after,body.scrubbing .col-resize::after{background:var(--accent);opacity:1}
+
+/* Button labels (touch): a small brown caption with just the button's name, which fades by itself */
+.tap-tip{max-width:none!important;white-space:nowrap;padding:5px 11px!important;border-radius:999px!important;font-size:12px!important;font-weight:600;pointer-events:none;transition:opacity .3s ease}
+.tap-tip.fading{opacity:0}
+.tap-tip span{display:none}
+/* Feature tips (the ✦ sparks): a light callout that matches the badge and stays until you dismiss it */
+.spark-tip{background:#fffaf6!important;color:#5d4a3e!important;border:1px solid #f2a45f;box-shadow:0 8px 24px #2a1d1433,0 0 0 3px #f2a45f26!important}
+.spark-tip strong{color:#b86e46!important}
+.spark-actions button{color:#9a8b80!important}
+.spark-actions .spark-ok{background:#d17c4b!important;color:#fff!important}
+.spark-tip strong .spark-glyph{display:inline;color:#d17c4b;margin-right:2px}
+
+/* ── Output tab: everything that will print ── */
+.out-view{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--canvas)}
+.out-head{padding:12px 16px 8px;display:flex;flex-direction:column;gap:8px;background:#fff;border-bottom:1px solid var(--line)}
+.out-summary{font-size:14px;color:#3f4e45;line-height:1.4}
+.out-warn{align-self:flex-start;display:flex;align-items:center;gap:6px;border:1px solid #f1c9a3;background:#fff6ea;color:#a8601f;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700}
+.out-filters{display:flex;gap:8px;flex-wrap:wrap}
+.out-filters .field-search{flex:1 1 180px;min-width:0}
+.out-filters .select{flex:0 1 200px}
+.out-scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 20px;overscroll-behavior:contain}
+.out-group{margin-bottom:18px}
+.out-group h3{font:700 14px Manrope,sans-serif;color:#3f4e45;margin:0 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.out-group h3 small{font:400 12px 'DM Sans',sans-serif;color:#8f968d}
+.out-grid{display:flex;flex-wrap:wrap;gap:12px}
+.out-sheet{border:0;background:transparent;padding:0;display:flex;flex-direction:column;gap:6px;text-align:left;-webkit-tap-highlight-color:transparent}
+.out-thumb{display:block;position:relative;overflow:hidden;background:#fff;border-radius:4px;box-shadow:0 2px 8px #28382d24,0 0 0 1px #e3e5de}
+.out-thumb .layout-page{box-shadow:none}
+.out-sheet:active .out-thumb{box-shadow:0 2px 8px #28382d24,0 0 0 2px var(--accent)}
+.out-cap{display:flex;flex-direction:column;font-size:12px;color:#4c5a51;min-width:0}
+.out-cap small{font-size:11px;color:#8f968d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.out-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px calc(10px + var(--bottom-pad));background:#fff;border-top:1px solid var(--line);font-size:13px;color:#59685e}
+.plan-summary{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:#fffaf6;border:1px solid #efd6c5;font-size:13px;line-height:1.4;color:#5d4a3e}
+@media(max-width:620px){.topbar .help-btn,.topbar-divider{display:none}}
+
+/* Several objects selected: a small amber dot where their values differ */
+.mixed-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e8891f;margin-left:5px;vertical-align:middle;box-shadow:0 0 0 2px #fff,0 0 0 3px #e8891f55}
+.number-input input::placeholder{color:#b8a89a;font-style:italic}
+.style-buttons button{position:relative}
+.style-buttons .mixed-dot{position:absolute;top:3px;right:3px;margin:0;width:6px;height:6px}
+
+.line-style{display:flex;width:100%}
+.line-style button{flex:1;display:grid;place-items:center;height:30px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.crop-chip{pointer-events:auto!important;background:#fff6ea;border-color:#f1c9a3;color:#a8601f;max-width:calc(100% - 24px);white-space:normal;text-align:center}
+.crop-chip button{margin-left:8px;border:0;background:#d17c4b;color:#fff;border-radius:999px;padding:3px 12px;font-weight:700}
+.viewport.space-pan,.viewport.space-pan *{cursor:grab!important}.viewport.space-pan:active,.viewport.space-pan:active *{cursor:grabbing!important}
+
+/* Writing tips: a roll-up behind a small help button */
+.help-toggle{display:flex;align-items:center;gap:5px;margin:6px 0 2px;padding:3px 0;border:0;background:transparent;color:#8a7a6f;font-size:11px;font-weight:700}
+.help-toggle[aria-expanded="true"]{color:#b86e46}
+.help-toggle[aria-expanded="true"] .help-chevron{transform:rotate(180deg)}
+.help-fold{border-left:2px solid #efd6c5;padding-left:10px;margin:2px 0 6px}
+
+/* Top toolbar: on a desktop, each button gets its one-word name underneath, in small type */
+.tb-label{display:none}
+.fit-btn{display:none}
+@media (min-width:1000px) and (hover:hover) and (pointer:fine){
+  .canvas-toolbar{height:60px;gap:6px}
+  .canvas-toolbar .labeled{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:auto;min-width:46px;height:48px;padding:0 6px;border-radius:8px}
+  .canvas-toolbar .labeled .tb-label{display:block;font-size:10px;line-height:1;font-weight:600;color:#78847a;letter-spacing:.1px;white-space:nowrap}
+  .canvas-toolbar .labeled[aria-pressed="true"] .tb-label{color:#bd7147}
+  .canvas-toolbar .labeled .spark{top:2px;right:6px}
+  .canvas-toolbar .split-tool{display:flex;align-items:center}
+  .canvas-toolbar .split-caret{height:48px}
+  .canvas-toolbar .seg-mini{padding:2px}
+  .canvas-toolbar .seg-mini button.labeled,.canvas-toolbar .seg-mini button:has(.tb-label){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:44px;min-width:44px}
+  .canvas-toolbar .seg-mini .tb-label{display:block;font-size:10px;line-height:1;font-weight:600}
+  .fit-btn{display:flex}
+}
+
+.save-dialog{width:min(460px,100%)}
+.save-option{align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.save-option:last-child{border-bottom:0}
+.save-option input{margin-top:3px}
+.save-option span{display:flex;flex-direction:column;gap:2px}
+.save-option small{font-size:11px;color:#8f968d;line-height:1.4}
+.save-option.disabled{opacity:.5}
+.te-hold{background:#cfe1d6;border-radius:2px}
+.range-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:7px 10px;border-radius:8px;background:#e4f0e7;border:1px solid #a9cdb6;font-size:12px;color:#2f4a3a}
+.range-banner .link-button{min-height:32px;padding:0 6px}
+/* The override note can end override editing, so it takes clicks; its button meets the 44px touch target. */
+.override-chip:has(button){pointer-events:auto}
+.override-chip button{margin-left:6px;min-height:44px;margin-block:-14px;padding:0 14px;border:0;border-radius:999px;background:#7c5cdb;color:#fff;font-weight:700;font-size:12px}
+.crop-chip button{min-height:44px;margin-block:-14px}
+.override-row{display:grid;gap:6px;margin:0 0 10px}
+.override-row .hint{margin:0}
+.override-row .button.primary{background:#7c5cdb;border-color:#7c5cdb;color:#fff}

@@ -37,3 +37,54 @@ export function applyPatch(item: DesignItem, patch: ItemPatch): DesignItem {
 /** Turns an inspector patch (where `undefined` clears a property) into one that survives JSON. */
 export const toItemPatch = (patch: Partial<DesignItem>): ItemPatch =>
   Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v === undefined ? null : v])) as ItemPatch;
+
+/** Whether an object's content comes from the data, so a single record can carry its own version of it: linked or merge text, and data-driven pictures. */
+export const isVariable = (item: DesignItem): boolean =>
+  (item.type === "text" && (!!item.field || /\{\{/.test(item.text ?? ""))) || (item.type === "image" && !!item.imageSource);
+
+// ── Per-record edits as changes to the overrides map (record id → that record's edits) ──
+
+type Overrides = Record<string, InstanceOverride>;
+
+/** Applies `change` to one record's edits. A result with no edited objects removes the record from the map. */
+export function changeOverride(map: Overrides, recordId: string, change: (current: InstanceOverride) => InstanceOverride | null): Overrides {
+  const next = change(map[recordId] ?? { items: {} });
+  if (!next || !Object.keys(next.items).length) { const { [recordId]: _gone, ...rest } = map; return rest; }
+  return { ...map, [recordId]: next };
+}
+
+/** One object's edit on one record's copy. Editing while "off" switches the edits back on. */
+export const withItemPatch = (current: InstanceOverride, itemId: string, patch: ItemPatch): InstanceOverride =>
+  ({ items: { ...current.items, [itemId]: { ...(current.items[itemId] ?? {}), ...patch } } });
+
+/** Drops one object's edit, so that object follows the template again. */
+export const withoutItemEdit = (current: InstanceOverride, itemId: string): InstanceOverride => {
+  const { [itemId]: _gone, ...rest } = current.items;
+  return { ...current, items: rest };
+};
+
+/** Shows the template version instead of the hand edits, or turns the edits back on. */
+export const withOffToggled = (current: InstanceOverride): InstanceOverride => (current.off ? { items: current.items } : { ...current, off: true });
+
+/**
+ * What a template-editor change means for one record: the template editor works on a list of objects, and in override mode the
+ * difference between before and after becomes per-object patches. Adding, deleting, grouping or reordering cannot be kept for a
+ * single record, so they are reported as `structural` and not applied.
+ */
+export function diffToPatches(base: DesignItem[], next: DesignItem[]): { patches: { id: string; patch: ItemPatch }[]; structural: boolean } {
+  const was = new Map(base.map((i) => [i.id, i]));
+  let structural = next.length !== base.length || next.some((n, i) => n.id !== base[i].id);
+  const patches: { id: string; patch: ItemPatch }[] = [];
+  for (const n of next) {
+    const b = was.get(n.id);
+    if (!b || n === b) continue;
+    const patch: ItemPatch = {};
+    for (const k of new Set([...Object.keys(n), ...Object.keys(b)])) {
+      const a = (n as unknown as Record<string, unknown>)[k], o = (b as unknown as Record<string, unknown>)[k];
+      if (JSON.stringify(a) !== JSON.stringify(o)) (patch as Record<string, unknown>)[k] = a === undefined ? null : a;
+    }
+    if ("groupId" in patch || "groupName" in patch) { structural = true; continue; }
+    if (Object.keys(patch).length) patches.push({ id: n.id, patch });
+  }
+  return { patches, structural };
+}

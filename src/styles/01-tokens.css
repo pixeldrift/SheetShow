@@ -1,0 +1,20 @@
+/* ── Tokens ─────────────────────────────────────────────────────────────── */
+:root{
+  /* On a phone the status bar is translucent glass over the page: leave its height plus a little more clear. */
+  --top-pad:calc(env(safe-area-inset-top) + min(env(safe-area-inset-top), 1px) * 10);
+  --bottom-pad:env(safe-area-inset-bottom);
+  --ink:#27352f; --ink-2:#536157; --ink-3:#78847a; --ink-4:#9aa198;
+  --line:#e7e7e0; --line-2:#efeee9; --surface:#fff; --canvas:#f3f2ee;
+  --accent:#cf7949; --accent-ink:#b96d42; --accent-soft:#f8eee7; --accent-line:#e8c3aa;
+  --danger:#b86e5c; --radius:7px;
+  --left-w:188px; --right-w:252px;
+  font-family:'DM Sans',system-ui,sans-serif; color:var(--ink); background:#f4f3ef;
+  font-synthesis:none; text-rendering:optimizeLegibility;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;min-width:320px;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.35;cursor:not-allowed}
+h2,h3,p{margin:0}

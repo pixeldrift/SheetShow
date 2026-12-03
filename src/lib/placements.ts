@@ -82,3 +82,42 @@ export function cropMarkLines(list: Placement[], w: number, h: number, pageW: nu
   }
   return out;
 }
+
+// ── Changes to the cards on a page design, as pure functions of the card list ──
+
+const round3 = (n: number) => Number(n.toFixed(3));
+const clampTo = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+
+export const moveCardIn = (list: Placement[], id: string, x: number, y: number): Placement[] => list.map((c) => (c.id === id ? { ...c, x, y } : c));
+
+export const numberCardIn = (list: Placement[], id: string, number: number): Placement[] =>
+  list.map((c) => (c.id === id ? { ...c, number: Math.max(1, Math.round(number)) } : c));
+
+export const templateOfCardIn = (list: Placement[], id: string, variantId: string | undefined): Placement[] => list.map((c) => (c.id === id ? { ...c, variantId } : c));
+
+/** Turns a card by a quarter (or sets its rotation), keeping its center where it is and the card on the page. */
+export function rotateCardIn(list: Placement[], id: string, turn: number | "next", card: { w: number; h: number }, page: { pageWidth: number; pageHeight: number }): Placement[] {
+  return list.map((c) => {
+    if (c.id !== id) return c;
+    const next = (turn === "next" ? ((c.rotation ?? 0) + 90) % 360 : turn) as 0 | 90 | 180 | 270;
+    const was = footprint(c, card.w, card.h), now = footprint({ ...c, rotation: next }, card.w, card.h);
+    const x = clampTo(c.x + (was.w - now.w) / 2, 0, Math.max(0, page.pageWidth - now.w)), y = clampTo(c.y + (was.h - now.h) / 2, 0, Math.max(0, page.pageHeight - now.h));
+    return { ...c, rotation: next || undefined, x: round3(x), y: round3(y) };
+  });
+}
+
+/** A new card, at `at` or the first free spot. Its record number is 1 when every card shows the same record, otherwise the next unused number. */
+export function addCardTo(list: Placement[], card: { w: number; h: number }, page: { pageWidth: number; pageHeight: number }, id: string, variantId?: string, at?: { x: number; y: number }): Placement[] {
+  const spot = at ?? freeSpot(list, card.w, card.h, page.pageWidth, page.pageHeight);
+  const number = numberingMode(list) === "same" ? 1 : Math.max(0, ...list.map((c) => c.number)) + 1;
+  return [...list, { id, x: spot.x, y: spot.y, number, variantId }];
+}
+
+/** A copy of a card, nudged down and right, with a new id. */
+export function duplicateCardIn(list: Placement[], id: string, copyId: string): Placement[] {
+  const from = list.find((c) => c.id === id);
+  return from ? [...list, { ...from, id: copyId, x: round3(from.x + 0.2), y: round3(from.y + 0.2) }] : list;
+}
+
+/** Removes a card; a page always keeps at least one. */
+export const removeCardFrom = (list: Placement[], id: string): Placement[] => (list.length > 1 ? list.filter((c) => c.id !== id) : list);

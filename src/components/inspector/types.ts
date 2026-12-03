@@ -1,0 +1,77 @@
+import type { DrawerChrome } from "../DrawerChrome";
+import type { Bleed, CharStyle, DesignItem, LabelPreset, PageMeta, Placement, Plan, Sheet, TextRun } from "../../types";
+import type { FontLibrary } from "../../hooks/useFontLibrary";
+import { type ImageTools } from "../ItemStyleSections";
+import { VariantsSection } from "../VariantSections";
+import type { PrinterCalibration } from "../../hooks/usePrinterCalibration";
+
+export type Props = {
+  workspace: "template" | "layout";
+  items: DesignItem[];
+  selectedItems: DesignItem[];
+  onSelect: (ids: string[], additive?: boolean) => void;
+  fontLibrary: FontLibrary;
+  onRotateBy: (degrees: number) => void;
+  imageTools: ImageTools;
+  /** Grouping: the selection is exactly one group / could be grouped, plus the actions. */
+  groups: {
+    wholeGroup: boolean; canGroup: boolean; onGroup: () => void; onUngroup: () => void;
+    onRename: (groupId: string, name: string) => void; onUpdateMany: (ids: string[], patch: Partial<DesignItem>, coalesce?: string) => void; onSelectGroupOf: (id: string) => void;
+  };
+  /** Alternating templates editor. */
+  variants: React.ComponentProps<typeof VariantsSection>;
+  fields: string[];
+  /** Set while editing one record's copy of the template in page layout. */
+  /** Edit just the previewed record's copy of the selected object (or stop doing so). Null when it does not apply to the selection. */
+  override?: { active: boolean; onToggle: () => void; recordLabel: string } | null;
+  /** Page layout: start editing a record's copy by clicking on a sheet. */
+  onEditCopies?: () => void;
+  instance?: { recordLabel: string; itemEdited: boolean; off: boolean; onRevertItem: () => void; onToggleOff: () => void; onResetInstance: () => void } | null;
+  editedList: { recordId: string; label: string; off: boolean }[];
+  onJumpInstance: (recordId: string) => void;
+  onResetInstanceById: (recordId: string) => void;
+  onAudit: (itemId?: string | null) => void;
+  printer: PrinterCalibration;
+  onCalibrationSheet: () => void;
+  /** Text-fit problems on the sheet being shown. */
+  auditCount: number;
+  /** For the selected text: whether it fits, across the records being printed. */
+  fitNote?: { text: string; bad: boolean } | null;
+  onUpdate: (id: string, patch: Partial<DesignItem>, coalesce?: string) => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+  /** Drag-and-drop in the layer list: put `id` above/below `targetId`. */
+  onReorder: (id: string, targetId: string, above: boolean, asGroup: boolean) => void;
+  templateWidth: number;
+  /** Styling part of a text: the highlighted range, and how to restyle just that range (or the whole text when none). */
+  text: { sel: TextSel | null; onSelect: (sel: TextSel | null) => void; onChar: (id: string, change: CharStyle) => void; onText: (id: string, text: string, runs?: TextRun[]) => void };
+  /** Page layout: the page designs and the print plan, and the settings every page shares (record order). */
+  pages: {
+    list: PageMeta[]; activeId: string; plan: Plan; summary: string; sheetCount: number; perSheet: Record<string, number>;
+    onActivate: (id: string) => void; onRename: (id: string, name: string) => void; onDuplicate: (id: string) => void; onBack: (id: string) => void; onDelete: (id: string) => void; onAdd: () => void; onPlan: (plan: Plan) => void;
+  };
+  shared: Sheet; onShared: (patch: Partial<Sheet>) => void;
+  /** Page layout: the cards on the sheet and the record numbering. */
+  cards: {
+    custom: boolean; mode: "same" | "each" | "custom"; count: number; perSheet: number; selected: Placement | null; templates: { id: string; name: string }[];
+    onNumberAll: (mode: "same" | "each") => void; onReset: () => void; onNumber: (n: number) => void; onTemplate: (id: string | undefined) => void;
+    onPosition: (x: number, y: number) => void; onRotate: (turn: 0 | 90 | 180 | 270) => void; onDuplicate: () => void; onDelete: () => void; onAdd: () => void;
+  };
+  /** The picture being cropped on the canvas, and the switch for it. */
+  crop?: { id: string | null; onToggle: (id: string) => void };
+  bleed?: Bleed; bleedInfo: { max: number; effective: number; standard: boolean; custom: boolean; edgeLimited: boolean }; onBleed: (bleed: Bleed | undefined) => void;
+  templateMargins?: { top: number; right: number; bottom: number; left: number }; onTemplateMargins: (margins: { top: number; right: number; bottom: number; left: number }) => void;
+  templateHeight: number;
+  onTemplateSize: (width: number, height: number) => void;
+  onPreset: (preset: LabelPreset) => void;
+  sheet: Sheet;
+  onSheet: (patch: Partial<Sheet>) => void;
+  pageCount: number;
+  overflow: boolean;
+  onClose: () => void;
+  chrome: DrawerChrome;
+};
+
+export const NO_MIXED: ReadonlySet<string> = new Set();
+export type TextSel = { id: string; from: number; to: number };
+export type MultiInfo = { ids: string[]; allText: boolean; allImage: boolean; mixed: ReadonlySet<string> };

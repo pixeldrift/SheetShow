@@ -7,7 +7,7 @@ import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, 
 import { tokenFields, upgradeProject } from "./lib/merge";
 import { DEFAULT_SNAP_OPTIONS, type SnapOptions } from "./lib/smartSnap";
 import { PX_PER_IN, clamp, fieldDisplayName, isPlaceholderData, isPlaceholderDesign, specialFields, starterItems, starterRecords, uid, valueFor } from "./lib/data";
-import { applyOverride, hasEdits, pickVariant, toItemPatch } from "./lib/instances";
+import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, pickVariant, toItemPatch, withItemPatch, withOffToggled, withoutItemEdit } from "./lib/instances";
 import { applyConditions } from "./lib/conditions";
 import { cloneItems, expandToGroups, groupItems, moveLayerTo, reorderSelection, type ArrangeMode, nextGroupName, renameGroup as renameGroupIn, ungroupItems, unitsOf } from "./lib/groups";
 import { instanceIssues, itemLabel, recordLabel, textProblem, type Issue, type TextProblemKind } from "./lib/audit";
@@ -52,7 +52,22 @@ import { SheetsDialog } from "./components/SheetsDialog";
 import type { SortState } from "./components/columnDrag";
 import type { PaletteState } from "./components/Palette";
 import { DataPanel } from "./components/DataPanel";
-import { Inspector, type TextSel } from "./components/Inspector";
+import { DEFAULT_NAME, defaultSheet, docFromProject, mapAllTemplates, projectFromDoc, type Doc } from "./lib/document";
+import { adaptSampleDesign, decideIncoming, needsFieldMatching } from "./lib/importFlow";
+import { chosenPicturePatch, checkedMessage, dataDrivenPictureItem, pictureItem, referenceItem, savedMessage, savingMessage, webUrlsFor, withPictureOverrides } from "./lib/pictures";
+import { newPageId, nextPageName, withBackSide, withoutPage, withPage, withPageName, withPaperSize } from "./lib/pages";
+import { moveItems, patchItem, patchItems, removeItems, scaleItems, transformItems } from "./lib/items";
+import { useTextEditing } from "./hooks/useTextEditing";
+import { fitZoomFor, minZoomFor as libMinZoomFor, pageAtCenter, pagePosition, panForPage, stackGeometry } from "./lib/stack";
+import { useStoredState } from "./hooks/useStoredState";
+import { useDialogs } from "./hooks/useDialogs";
+import { useFieldDrag } from "./hooks/useFieldDrag";
+import { useAutosave } from "./hooks/useAutosave";
+import { useSettled } from "./hooks/useSettled";
+import { useShortcuts } from "./hooks/useShortcuts";
+import { usePrint } from "./hooks/usePrint";
+import { Inspector } from "./components/inspector/Inspector";
+import type { TextSel } from "./components/inspector/types";
 import { applyStyle, normalizeRuns, PARA_KEYS, paragraphSpan, stripKeys } from "./lib/runs";
 import { RecordBar } from "./components/RecordBar";
 import { RecordsDrawer } from "./components/RecordsDrawer";
@@ -66,47 +81,20 @@ import { PrintSheets } from "./components/PrintSheets";
 import { matchedStock } from "./components/StockPicker";
 import { buildSequence, defaultPlan, describePlan, perSheetOf, sheetIndexOf } from "./lib/packet";
 import { lastTextStyle, rememberTextStyle } from "./lib/textStyle";
-import { footprint, freeSpot, gridPlacements, numbering, numberingMode, placementsOf, renumber } from "./lib/placements";
+import { addCardTo, duplicateCardIn, footprint, gridPlacements, moveCardIn, numberCardIn, numbering, numberingMode, placementsOf, removeCardFrom, renumber, rotateCardIn, templateOfCardIn } from "./lib/placements";
 import { bleedLimits, effectiveBleed, gapsFor, maxBleed } from "./lib/bleed";
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const WIDE_QUERY = "(min-width: 851px)";
 const freshView = (): View => ({ zoom: 1, pan: { x: 0, y: 0 }, fitted: false });
-const defaultSheet: Sheet = { pageWidth: 8.5, pageHeight: 11, columns: 2, rows: 4, gapX: 0.18, gapY: 0.18, marginX: 0.25, marginY: 0.25, repeatMode: "next", cropMarks: false };
-const DEFAULT_NAME = "Untitled project";
-
-/** Everything the undo history covers. */
-type Doc = {
-  items: Record<string, DesignItem[]>; variants: Variant[]; rules: VariantRule[]; template: Project["template"]; sheets: Record<string, Sheet>; pages: PageMeta[]; plan: Plan;
-  records: RecordRow[]; fileName: string; overrides: Record<string, InstanceOverride>;
-};
-/** Applies a column mapping to the linked text and rules of every template. */
-const mapAllTemplates = (map: Record<string, DesignItem[]>, mapping: Record<string, string | null>) =>
-  Object.fromEntries(Object.entries(map).map(([id, list]) => [id, applyMapping(list, mapping)]));
-
-/** A value that follows `value` only after it has stopped changing for `ms`. */
-function useSettled<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => { const t = window.setTimeout(() => setSettled(value), ms); return () => window.clearTimeout(t); }, [value, ms]);
-  return settled;
-}
 
 function App() {
   // ── Document (restored from this browser's last session when available) ──
   const [initial] = useState(() => loadProject());
   // ONE undo history covers every document change: templates, alternate templates, rules, template size, page setup,
   // data, and per-record edits. The pieces below are thin views onto it, so the rest of the editor reads as before.
-  const [startDoc] = useState<Doc>(() => {
-    const vs = initial?.variants?.length ? initial.variants : [{ id: "a", name: "Template A", items: initial?.items ?? starterItems }];
-    const pgs = initial?.pages?.length ? initial.pages : [{ id: "p1", name: "Page 1", sheet: initial?.sheet ?? defaultSheet }];
-    return {
-      items: Object.fromEntries(vs.map((v) => [v.id, v.items])), variants: vs.map(({ id, name }) => ({ id, name })), rules: initial?.rules ?? [],
-      template: initial?.template ?? { width: 3.5, height: 2 },
-      sheets: Object.fromEntries(pgs.map((p) => [p.id, p.sheet])), pages: pgs.map(({ id, name }) => ({ id, name })), plan: initial?.plan ?? defaultPlan(pgs[0].id),
-      records: withIds(initial?.records ?? starterRecords), fileName: initial?.fileName ?? "people.csv", overrides: initial?.overrides ?? {},
-    };
-  });
+  const [startDoc] = useState<Doc>(() => docFromProject(initial));
   const doc = useHistory<Doc>(startDoc);
   const D = doc.value;
   /** A setter for one part of the document (accepts a value or an updater), recorded as an undo step. */
@@ -143,6 +131,7 @@ function App() {
   const fontLibrary = useFontLibrary(initial?.fonts ?? []);
 
   // ── UI state ────────────────────────────────────────────────────────────
+  const dialogs = useDialogs(shouldWelcome(!!initial));
   const [workspace, setWorkspace] = useState<Workspace>("template");
   const [showData, setShowData] = useState(false);
   /** The Output tab: every sheet that will print, together. */
@@ -153,47 +142,26 @@ function App() {
   /** The picture being cropped on the canvas (its edges move while the picture stays put). */
   const [cropId, setCropId] = useState<string | null>(null);
   const [clipboard, setClipboard] = useState<DesignItem[]>([]);
-  const [saveState, setSaveState] = useState<"saved" | "error">("saved");
   /** `grab` is where on the chip it was picked up, so it keeps that exact place under the finger as it travels (null for a table cell, which is shown as a small chip at the pointer). */
-  const [fieldDrag, setFieldDrag] = useState<{ field: string; x: number; y: number; grab: { dx: number; dy: number; w: number } | null } | null>(null);
   /** The existing text object a dragged field would link to if dropped now. */
-  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
-  const justDragged = useRef(false);
   // A freshly imported file waiting for the person to confirm how its columns map onto the template.
   const drawers = useDrawerGestures((side, open) => (side === "left" ? setDataOpen(open) : setInspectorOpen(open)));
-  const [newProjectOpen, setNewProjectOpen] = useState(false);
-  const [pasteOpen, setPasteOpen] = useState(false);
-  const [sheetsOpen, setSheetsOpen] = useState(false);
   const [pendingImport, setPendingImport] = useState<{ records: RecordRow[]; fileName: string; stage: "choose" | "map" } | null>(null);
   const [dataOpen, setDataOpen] = useState(() => window.matchMedia(WIDE_QUERY).matches);
   const [inspectorOpen, setInspectorOpen] = useState(() => window.matchMedia(WIDE_QUERY).matches);
   const [showGrid, setShowGrid] = useState(false);
   const [showRulers, setShowRulers] = useState(true);
   // Tool palettes (edit, align, arrange): floating on the canvas or docked in the toolbar, remembered in this browser.
-  const [palettes, setPalettes] = useState<Record<string, PaletteState>>(() => {
-    try { return JSON.parse(localStorage.getItem("sheetshow.palettes") ?? "{}"); } catch { return {}; }
-  });
+  const [palettes, storePalettes] = useStoredState<Record<string, PaletteState>>("sheetshow.palettes", {});
   const palette = (id: string): PaletteState => palettes[id] ?? { docked: false };
-  const setPalette = (id: string) => (state: PaletteState) => setPalettes((all) => {
-    const next = { ...all, [id]: state };
-    try { localStorage.setItem("sheetshow.palettes", JSON.stringify(next)); } catch { /* storage unavailable */ }
-    return next;
-  });
+  const setPalette = (id: string) => (state: PaletteState) => storePalettes({ ...palettes, [id]: state });
   const canDock = window.matchMedia(WIDE_QUERY).matches;
   const [snap, setSnap] = useState(true);
-  const [snapOptions, setSnapOptions] = useState<SnapOptions>(() => {
-    try { return { ...DEFAULT_SNAP_OPTIONS, ...JSON.parse(localStorage.getItem("sheetshow.snapOptions") ?? "{}") }; } catch { return DEFAULT_SNAP_OPTIONS; }
-  });
-  const changeSnapOptions = (next: SnapOptions) => { setSnapOptions(next); try { localStorage.setItem("sheetshow.snapOptions", JSON.stringify(next)); } catch { /* storage unavailable */ } };
+  const [snapOptions, changeSnapOptions] = useStoredState<SnapOptions>("sheetshow.snapOptions", DEFAULT_SNAP_OPTIONS, (stored) => ({ ...DEFAULT_SNAP_OPTIONS, ...(stored as Partial<SnapOptions>) }));
   const [preview, setPreview] = useState(false);
-  const [printing, setPrinting] = useState<null | "sheets" | "calibration">(null);
   const printer = usePrinterCalibration();
-  const [galleryOpen, setGalleryOpen] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [welcomeOpen, setWelcomeOpen] = useState(() => shouldWelcome(!!initial));
   const guide = useGuide();
   const [tour, setTour] = useState<TourId | null>(null);
-  const [recordsOpen, setRecordsOpen] = useState(false);
   const [showFieldNames, setShowFieldNames] = useState(false);
   const [instanceMode, setInstanceMode] = useState(false);
   const [instanceSel, setInstanceSel] = useState<InstanceSelection | null>(null);
@@ -269,37 +237,23 @@ function App() {
   /** Any change to the cards turns that page into a hand-arranged one (starting from what the grid gave). */
   const editCards = (pageId: string, change: (list: Placement[]) => Placement[], coalesce?: string) =>
     setSheetOf(pageId)((s) => ({ ...s, placements: change(s.placements ?? gridPlacements(s, template.width, template.height)) }), { coalesce: coalesce ? `${pageId}:${coalesce}` : undefined });
-  const moveCard = (pageId: string, id: string, x: number, y: number) => editCards(pageId, (list) => list.map((c) => (c.id === id ? { ...c, x, y } : c)), `card-move:${id}`);
-  const numberCard = (pageId: string, id: string, number: number) => editCards(pageId, (list) => list.map((c) => (c.id === id ? { ...c, number: Math.max(1, Math.round(number)) } : c)), `card-number:${id}`);
-  /** Turn a card by a quarter (or set it), keeping its center where it is. */
-  const rotateCard = (pageId: string, id: string, turn: number | "next") => {
-    const page = D.sheets[pageId] ?? sheet;
-    editCards(pageId, (list) => list.map((c) => {
-      if (c.id !== id) return c;
-      const next = (turn === "next" ? ((c.rotation ?? 0) + 90) % 360 : turn) as 0 | 90 | 180 | 270;
-      const was = footprint(c, template.width, template.height), now = footprint({ ...c, rotation: next }, template.width, template.height);
-      const x = clamp(c.x + (was.w - now.w) / 2, 0, Math.max(0, page.pageWidth - now.w)), y = clamp(c.y + (was.h - now.h) / 2, 0, Math.max(0, page.pageHeight - now.h));
-      return { ...c, rotation: next || undefined, x: Number(x.toFixed(3)), y: Number(y.toFixed(3)) };
-    }));
-  };
-  const cardVariant = (pageId: string, id: string, variantId: string | undefined) => editCards(pageId, (list) => list.map((c) => (c.id === id ? { ...c, variantId } : c)));
+  const card = { w: template.width, h: template.height };
+  const moveCard = (pageId: string, id: string, x: number, y: number) => editCards(pageId, (list) => moveCardIn(list, id, x, y), `card-move:${id}`);
+  const numberCard = (pageId: string, id: string, number: number) => editCards(pageId, (list) => numberCardIn(list, id, number), `card-number:${id}`);
+  const rotateCard = (pageId: string, id: string, turn: number | "next") => editCards(pageId, (list) => rotateCardIn(list, id, turn, card, D.sheets[pageId] ?? sheet));
+  const cardVariant = (pageId: string, id: string, variantId: string | undefined) => editCards(pageId, (list) => templateOfCardIn(list, id, variantId));
   const addCard = (variantId?: string, at?: { x: number; y: number }, pageId = activeId) => {
     const id = uid();
-    const page = D.sheets[pageId] ?? sheet, list = placementsOf(page, template.width, template.height);
-    const spot = at ?? freeSpot(list, template.width, template.height, page.pageWidth, page.pageHeight);
-    const number = numberingMode(list) === "same" ? 1 : Math.max(0, ...list.map((c) => c.number)) + 1;
-    editCards(pageId, (cards) => [...cards, { id, x: spot.x, y: spot.y, number, variantId }]);
+    editCards(pageId, (cards) => addCardTo(cards, card, D.sheets[pageId] ?? sheet, id, variantId, at));
     setCardSel({ page: pageId, id }); setInstanceMode(false); setInstanceSel(null); setInspectorOpen(true);
   };
   const duplicateCard = (pageId: string, id: string) => {
-    const from = placementsOf(D.sheets[pageId] ?? sheet, template.width, template.height).find((c) => c.id === id);
-    if (!from) return;
     const copy = uid();
-    editCards(pageId, (list) => [...list, { ...from, id: copy, x: Number((from.x + 0.2).toFixed(3)), y: Number((from.y + 0.2).toFixed(3)) }]);
+    editCards(pageId, (list) => duplicateCardIn(list, id, copy));
     setCardSel({ page: pageId, id: copy });
   };
   const deleteCard = (pageId: string, id: string) => {
-    if (placementsOf(D.sheets[pageId] ?? sheet, template.width, template.height).length > 1) { editCards(pageId, (list) => list.filter((c) => c.id !== id)); setCardSel(null); }
+    if (placementsOf(D.sheets[pageId] ?? sheet, template.width, template.height).length > 1) { editCards(pageId, (list) => removeCardFrom(list, id)); setCardSel(null); }
   };
   const resetToGrid = (pageId = activeId) => { setSheetOf(pageId)((s) => ({ ...s, placements: undefined })); setCardSel(null); };
   const numberAll = (mode: "same" | "each") => {
@@ -331,50 +285,21 @@ function App() {
   /** After adding a page, show it as soon as the print run includes it. */
   const [wantPage, setWantPage] = useState<string | null>(null);
   useEffect(() => { if (wantPage && seq.some((r) => r.pageId === wantPage)) { goToPage(wantPage); setWantPage(null); } });
-  /** Every page template shares one paper size: a print job can't mix paper sources. */
-  const setPaperSize = (pageWidth: number, pageHeight: number) =>
-    doc.set((d) => ({ ...d, sheets: Object.fromEntries(Object.entries(d.sheets).map(([id, s]) => [id, { ...s, pageWidth, pageHeight }])) }), { coalesce: "paper-size" });
-  const newPageId = () => `p${uid().slice(0, 6)}`;
-  const nextPageName = (base: string) => { let n = 2; const names = new Set(D.pages.map((p) => p.name)); while (names.has(`${base} ${n}`)) n++; return `${base} ${n}`; };
+  const setPaperSize = (pageWidth: number, pageHeight: number) => doc.set((d) => withPaperSize(d, pageWidth, pageHeight), { coalesce: "paper-size" });
   /** Adds a page design (a copy of this one's settings, with an empty grid when `blank`) and makes it print after the others. */
   const addPage = (options: { name?: string; from?: Sheet; step?: boolean } = {}) => {
     const id = newPageId();
-    const from = options.from ?? { ...sheet, placements: undefined };
-    doc.set((d) => ({
-      ...d, sheets: { ...d.sheets, [id]: { ...from } }, pages: [...d.pages, { id, name: options.name ?? nextPageName("Page") }],
-      plan: options.step === false ? d.plan : { ...d.plan, steps: [...d.plan.steps, { id: uid(), pageId: id }] },
-    }));
+    doc.set((d) => withPage(d, { id, name: options.name ?? nextPageName(d.pages.map((p) => p.name), "Page"), from: options.from ?? { ...sheet, placements: undefined }, step: options.step }));
     setWantPage(id);
     return id;
   };
-  const renamePage = (id: string, name: string) => doc.set((d) => ({ ...d, pages: d.pages.map((p) => (p.id === id ? { ...p, name } : p)) }), { coalesce: `page-name:${id}` });
+  const renamePage = (id: string, name: string) => doc.set((d) => withPageName(d, id, name), { coalesce: `page-name:${id}` });
   const deletePage = (id: string) => {
     if (D.pages.length < 2 || D.pages[0].id === id) return;
-    doc.set((d) => {
-      const { [id]: _gone, ...rest } = d.sheets;
-      const steps = d.plan.steps.filter((s) => s.pageId !== id);
-      return { ...d, sheets: rest, pages: d.pages.filter((p) => p.id !== id), plan: { ...d.plan, steps: steps.length ? steps : [{ id: uid(), pageId: d.pages[0].id }] } };
-    });
+    doc.set((d) => withoutPage(d, id));
     setCardSel(null); setRecordIndex(0); setSheetIndex(0);
   };
-  /** The back of a page for double-sided printing: the same cards mirrored side to side (flip on the long edge), printed right after it, one back for each front. */
-  const addBackSide = (id: string) => {
-    const front = D.sheets[id];
-    if (!front) return;
-    const cards = placementsOf(front, template.width, template.height).map((c) => {
-      const f = footprint(c, template.width, template.height);
-      return { ...c, id: uid(), x: Number(Math.max(0, front.pageWidth - c.x - f.w).toFixed(3)) };
-    });
-    const backId = newPageId();
-    const frontName = D.pages.find((p) => p.id === id)?.name ?? "Page";
-    const perFront = perSheetOf(front, template.width, template.height);
-    doc.set((d) => {
-      const at = d.plan.steps.findIndex((s) => s.pageId === id);
-      const steps = [...d.plan.steps];
-      steps.splice(at < 0 ? steps.length : at + 1, 0, { id: uid(), pageId: backId });
-      return { ...d, sheets: { ...d.sheets, [backId]: { ...front, placements: cards } }, pages: [...d.pages, { id: backId, name: `${frontName} (back)` }], plan: { group: d.plan.group > 0 ? d.plan.group : perFront, steps } };
-    });
-  };
+  const addBackSide = (id: string) => doc.set((d) => withBackSide(d, id, newPageId()));
   // "Repeat same record" prints one full sheet per record; "next record" fills each sheet with the following records.
   const overflow = placements.some((p) => { const f = footprint(p, template.width, template.height); return p.x + f.w > sheet.pageWidth + 0.005 || p.y + f.h > sheet.pageHeight + 0.005 || p.x < -0.005 || p.y < -0.005; });
   const pagedNav = workspace === "layout"; // in page view the arrows turn pages
@@ -392,14 +317,10 @@ function App() {
   const indexOfRecord = (recordId: string) => activeRecords.findIndex((r) => r[ID] === recordId);
 
   const updateInstance = (recordId: string, change: (current: InstanceOverride) => InstanceOverride | null, coalesce?: string) =>
-    overrideDoc.set((map) => {
-      const next = change(map[recordId] ?? { items: {} });
-      if (!next || !Object.keys(next.items).length) { const { [recordId]: _gone, ...rest } = map; return rest; }
-      return { ...map, [recordId]: next };
-    }, { coalesce });
+    overrideDoc.set((map) => changeOverride(map, recordId, change), { coalesce });
   /** Edits one item on one record's copy. Editing while "off" switches the edits back on. */
   const setInstanceItem = (recordId: string, itemId: string, patch: ItemPatch, coalesce?: string) =>
-    updateInstance(recordId, ({ off: _off, items: current }) => ({ items: { ...current, [itemId]: { ...(current[itemId] ?? {}), ...patch } } }), coalesce);
+    updateInstance(recordId, (current) => withItemPatch(current, itemId, patch), coalesce);
   /** The template editor's edits, redirected: work out what changed on each object and keep just that for the current record. */
   function setRecordEdits(update: (list: DesignItem[]) => DesignItem[], options?: { coalesce?: string }) {
     const recordId = currentRecord[ID];
@@ -407,24 +328,12 @@ function App() {
     const base = applyOverride(itemsRef.current, instanceOverrides[recordId]);
     const next = update(base);
     if (next === base) return;
-    const was = new Map(base.map((i) => [i.id, i]));
-    let structural = next.length !== base.length || next.some((n, i) => n.id !== base[i].id);
-    for (const n of next) {
-      const b = was.get(n.id);
-      if (!b || n === b) continue;
-      const patch: ItemPatch = {};
-      for (const k of new Set([...Object.keys(n), ...Object.keys(b)])) {
-        const a = (n as unknown as Record<string, unknown>)[k], o = (b as unknown as Record<string, unknown>)[k];
-        if (JSON.stringify(a) !== JSON.stringify(o)) (patch as Record<string, unknown>)[k] = a === undefined ? null : a;
-      }
-      if ("groupId" in patch || "groupName" in patch) { structural = true; continue; }
-      if (Object.keys(patch).length) setInstanceItem(recordId, n.id, patch, options?.coalesce);
-    }
+    const { patches, structural } = diffToPatches(base, next);
+    for (const { id, patch } of patches) setInstanceItem(recordId, id, patch, options?.coalesce);
     if (structural) setStatus({ text: "Override mode changes one record only. To add, delete, group or reorder objects, turn Override off.", kind: "warn" });
   }
-  const revertInstanceItem = (recordId: string, itemId: string) =>
-    updateInstance(recordId, (o) => { const { [itemId]: _gone, ...rest } = o.items; return { ...o, items: rest }; });
-  const toggleInstanceOff = (recordId: string) => updateInstance(recordId, (o) => (o.off ? { items: o.items } : { ...o, off: true }));
+  const revertInstanceItem = (recordId: string, itemId: string) => updateInstance(recordId, (o) => withoutItemEdit(o, itemId));
+  const toggleInstanceOff = (recordId: string) => updateInstance(recordId, withOffToggled);
   const resetInstance = (recordId: string) => updateInstance(recordId, () => null);
 
   const instRecord = instanceSel ? activeRecords.find((r) => r[ID] === instanceSel.recordId) : undefined;
@@ -484,32 +393,11 @@ function App() {
   // ── Page view: one sheet, or every sheet in a scrolling column or a grid ──
   const [pageView, setPageView] = useState<"single" | "scroll" | "grid">("single");
   const stack = workspace === "layout" && pageView !== "single";
-  const GAP = 0.35; // inches between sheets
-  const stackCols = pageView === "grid" ? (pageCount <= 1 ? 1 : pageCount <= 4 ? 2 : pageCount <= 9 ? 3 : 4) : 1;
-  const stackRows = Math.ceil(pageCount / stackCols);
-  /** Sheets may be different paper sizes; each sits in a cell big enough for the largest. */
-  const cellW = Math.max(...Object.values(D.sheets).map((x) => x.pageWidth)), cellH = Math.max(...Object.values(D.sheets).map((x) => x.pageHeight));
-  const stackW = stackCols * cellW + (stackCols - 1) * GAP;
-  const stackH = stackRows * cellH + (stackRows - 1) * GAP;
-  const pagePos = (k: number) => ({ x: (k % stackCols) * (cellW + GAP), y: Math.floor(k / stackCols) * (cellH + GAP) });
-  /** The pan that brings sheet k into view: its top near the top of the window when it is taller than the window, else its middle. */
-  const panForPage = (k: number, zoom: number) => {
-    const scale = PX_PER_IN * zoom, pos = pagePos(Math.max(0, Math.min(pageCount - 1, k)));
-    const vh = viewportRef.current?.clientHeight ?? 600;
-    const x = -(pos.x + cellW / 2 - stackW / 2) * scale;
-    const tall = cellH * scale > vh - 70;
-    const y = tall ? 40 - vh / 2 - (pos.y - stackH / 2) * scale : -(pos.y + cellH / 2 - stackH / 2) * scale;
-    return { x, y };
-  };
+  const geo = stackGeometry(pageView, pageCount, Object.values(D.sheets));
+  const stackW = geo.width, stackH = geo.height;
+  const panFor = (k: number, zoom: number) => panForPage(geo, k, zoom, pageCount, viewportRef.current?.clientHeight ?? 600);
   /** In a scrolling column or grid: the sheet nearest the middle of the window. */
-  const visiblePage = (() => {
-    if (!stack) return currentPage;
-    const scale = PX_PER_IN * view.zoom;
-    const cx = stackW / 2 - view.pan.x / scale, cy = stackH / 2 - view.pan.y / scale;
-    const col = Math.max(0, Math.min(stackCols - 1, Math.floor(cx / (cellW + GAP))));
-    const row = Math.max(0, Math.min(stackRows - 1, Math.floor(cy / (cellH + GAP))));
-    return Math.min(pageCount - 1, row * stackCols + col);
-  })();
+  const visiblePage = stack ? pageAtCenter(geo, view.pan, view.zoom, pageCount) : currentPage;
   const patchView = useCallback((patch: Partial<View>) => setViews((v) => ({ ...v, [workspace]: { ...v[workspace], ...patch } })), [workspace]);
   const widthOf = (w: Workspace) => (w === "template" ? template.width : stack ? stackW : sheet.pageWidth);
   const heightOf = (w: Workspace) => (w === "template" ? template.height : stack ? stackH : sheet.pageHeight);
@@ -517,20 +405,15 @@ function App() {
   /** The zoom that shows the whole thing in the window, however big it is. */
   const rawFit = (w: Workspace) => {
     const el = viewportRef.current;
-    const availW = Math.max(120, (el?.clientWidth ?? 800) - 110);
-    const availH = Math.max(120, (el?.clientHeight ?? 600) - 150);
-    // A scrolling column fits the sheet's width (you scroll for the rest); everything else fits whole.
-    const fitH = w === "layout" && pageView === "scroll" ? Infinity : availH / (heightOf(w) * PX_PER_IN);
-    return Math.min(availW / (widthOf(w) * PX_PER_IN), fitH);
+    return fitZoomFor({ w: el?.clientWidth ?? 800, h: el?.clientHeight ?? 600 }, { w: widthOf(w), h: heightOf(w) }, w === "layout" && pageView === "scroll");
   };
-  /** The smallest zoom depends on how big the thing is: a business card stops at 10%, but a 4 by 3 foot banner can go as small as it takes to see all of it (and then half as small again). */
-  const minZoomFor = (w: Workspace) => Math.max(0.005, Math.min(MIN_ZOOM, rawFit(w) * 0.5));
+  const minZoomFor = (w: Workspace) => libMinZoomFor(rawFit(w), MIN_ZOOM);
   const minZoom = minZoomFor(workspace);
   const fitZoom = (w: Workspace) => Number(clamp(rawFit(w), minZoomFor(w), MAX_ZOOM).toFixed(3));
 
   // First visit to a workspace (or after its size changed from a preset): fit and center it.
   useLayoutEffect(() => {
-    if (!view.fitted && viewportRef.current) { const zoom = fitZoom(workspace); patchView({ zoom, pan: pageView === "scroll" && stack ? panForPage(currentPage, zoom) : { x: 0, y: 0 }, fitted: true }); }
+    if (!view.fitted && viewportRef.current) { const zoom = fitZoom(workspace); patchView({ zoom, pan: pageView === "scroll" && stack ? panFor(currentPage, zoom) : { x: 0, y: 0 }, fitted: true }); }
   }, [workspace, view.fitted]);
   // Changing how sheets are shown (or how many there are) refits.
   useEffect(() => { setViews((v) => ({ ...v, layout: { ...v.layout, fitted: false } })); }, [pageView, pageCount, sheet.pageWidth, sheet.pageHeight]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -539,12 +422,12 @@ function App() {
   /** Zoom to fit and center, always (the percentage's own tap flips between fit and 100%). */
   const fitView = () => {
     const zoom = fitZoom(workspace);
-    patchView({ zoom, pan: pageView === "scroll" && stack ? panForPage(visiblePage, zoom) : { x: 0, y: 0 }, fitted: true });
+    patchView({ zoom, pan: pageView === "scroll" && stack ? panFor(visiblePage, zoom) : { x: 0, y: 0 }, fitted: true });
   };
   const toggleZoomPreset = () => {
     const fit = fitZoom(workspace);
     const zoom = Math.abs(view.zoom - fit) < 0.02 ? 1 : fit;
-    patchView({ zoom, pan: pageView === "scroll" && stack ? panForPage(visiblePage, zoom) : { x: 0, y: 0 } });
+    patchView({ zoom, pan: pageView === "scroll" && stack ? panFor(visiblePage, zoom) : { x: 0, y: 0 } });
   };
 
   const switchWorkspace = (next: Workspace) => {
@@ -574,7 +457,7 @@ function App() {
   // ── Items ───────────────────────────────────────────────────────────────
   const updateItem = useCallback((id: string, patch: Partial<DesignItem>, coalesce?: string) => {
     if (!recMode && itemsRef.current.find((i) => i.id === id)?.type === "text") rememberTextStyle(patch); // the next text object starts like this one
-    return history.set((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)), { coalesce });
+    return history.set((list) => patchItem(list, id, patch), { coalesce });
   }, [history.set]);
 
   const addItem = (item: DesignItem) => {
@@ -599,7 +482,7 @@ function App() {
 
   const deleteSelected = () => {
     if (!selectedIds.length) return;
-    history.set((list) => list.filter((item) => !selectedIds.includes(item.id)));
+    history.set((list) => removeItems(list, selectedIds));
     setSelectedIds([]);
   };
   const copySelected = () => { if (selectedItems.length) setClipboard(selectedItems.map((item) => ({ ...item }))); };
@@ -614,10 +497,7 @@ function App() {
   };
   const duplicateSelected = () => { if (selectedItems.length) addItems(cloneOffset(selectedItems)); };
 
-  const moveMany = (updates: { id: string; x: number; y: number }[]) => history.set((list) => {
-    const byId = new Map(updates.map((u) => [u.id, u]));
-    return list.map((item) => (byId.has(item.id) ? { ...item, x: byId.get(item.id)!.x, y: byId.get(item.id)!.y } : item));
-  }, { coalesce: "drag" });
+  const moveMany = (updates: { id: string; x: number; y: number }[]) => history.set((list) => moveItems(list, updates), { coalesce: "drag" });
   // ── Groups ──────────────────────────────────────────────────────────────
   const selectedGroupIds = [...new Set(selectedItems.flatMap((i) => (i.groupId ? [i.groupId] : [])))];
   /** The selection is exactly one whole group. */
@@ -629,19 +509,13 @@ function App() {
   const renameGroup = (groupId: string, name: string) => history.set((list) => renameGroupIn(list, groupId, name), { coalesce: `rename-group:${groupId}` });
   const updateMany = (ids: string[], patch: Partial<DesignItem>, coalesce?: string) => {
     if (!recMode && items.some((i) => ids.includes(i.id) && i.type === "text")) rememberTextStyle(patch);
-    return history.set((list) => list.map((item) => (ids.includes(item.id) ? { ...item, ...patch } : item)), coalesce ? { coalesce } : undefined);
+    return history.set((list) => patchItems(list, ids, patch), coalesce ? { coalesce } : undefined);
   };
   const selectGroupOf = (id: string) => { const item = items.find((i) => i.id === id); if (item) setSelectedIds(item.groupId ? items.filter((i) => i.groupId === item.groupId).map((i) => i.id) : [id]); };
-  const scaleGroup = (updates: { id: string; x: number; y: number; w: number; h: number; fontSize?: number }[]) => history.set((list) => {
-    const byId = new Map(updates.map((u) => [u.id, u]));
-    return list.map((item) => { const u = byId.get(item.id); return u ? { ...item, x: u.x, y: u.y, w: u.w, h: u.h, ...(u.fontSize !== undefined ? { fontSize: u.fontSize } : {}) } : item; });
-  }, { coalesce: "scale-group" });
+  const scaleGroup = (updates: { id: string; x: number; y: number; w: number; h: number; fontSize?: number }[]) => history.set((list) => scaleItems(list, updates), { coalesce: "scale-group" });
 
   const resizeItem = (id: string, box: { x: number; y: number; w: number; h: number }) => updateItem(id, box, `resize:${id}`);
-  const applyTransforms = (updates: Transform[], coalesce: string) => history.set((list) => {
-    const byId = new Map(updates.map((u) => [u.id, u]));
-    return list.map((item) => (byId.has(item.id) ? { ...item, ...byId.get(item.id)! } : item));
-  }, { coalesce });
+  const applyTransforms = (updates: Transform[], coalesce: string) => history.set((list) => transformItems(list, updates), { coalesce });
   const rotateGroup = (updates: Transform[]) => applyTransforms(updates, "rotate-group");
   const rotateSelectionBy = (delta: number) => {
     const members = framed(selectedItems);
@@ -689,55 +563,9 @@ function App() {
   };
 
   // ── Editing a text object in place ──
-  const [inlineEdit, setInlineEdit] = useState<{ id: string; draft: string; runs?: TextRun[] } | null>(null);
-  // The highlighted stretch of a text object (while editing it, or just after), so styling can apply to only that stretch.
-  const [textSel, setTextSel] = useState<TextSel | null>(null);
-  useEffect(() => { if (textSel && !(selectedIds.length === 1 && selectedIds[0] === textSel.id)) setTextSel(null); }, [selectedIds, textSel]);
-  const styleChars = (id: string, change: CharStyle) => {
-    const item = liveItems.find((i) => i.id === id);
-    if (!item) return;
-    const editing = inlineEdit?.id === id ? inlineEdit : null;
-    const text = editing ? editing.draft : item.text ?? "";
-    const current = editing ? editing.runs : item.runs;
-    const sel = textSel?.id === id && textSel.to > textSel.from && !item.field ? textSel : null;
-    let runs: TextRun[] | undefined, boxPatch: Partial<DesignItem> = {};
-    if (sel) {
-      const paraChange: CharStyle = {}, charChange: CharStyle = {};
-      for (const k of Object.keys(change) as (keyof CharStyle)[]) ((PARA_KEYS as readonly string[]).includes(k) ? paraChange : charChange)[k] = change[k] as never;
-      runs = current;
-      if (Object.keys(charChange).length) runs = applyStyle(runs, sel.from, sel.to, charChange, text.length);
-      if (Object.keys(paraChange).length) { const [a, b] = paragraphSpan(text, sel.from, sel.to); runs = applyStyle(runs, a, b, paraChange, text.length); }
-    }
-    else {
-      runs = stripKeys(current, Object.keys(change), text.length);
-      boxPatch = { ...change } as Partial<DesignItem>;
-      if (change.letterSpacing === 0) boxPatch.letterSpacing = undefined;
-    }
-    if (editing) { setInlineEdit({ ...editing, runs }); if (Object.keys(boxPatch).length) updateItem(id, boxPatch, `chars:${id}`); }
-    else updateItem(id, { ...boxPatch, runs }, `chars:${id}:${Object.keys(change).join()}`);
-  };
-  const setTextAndRuns = (id: string, text: string, runs?: TextRun[]) => {
-    if (inlineEdit?.id === id) setInlineEdit({ ...inlineEdit, draft: text, runs });
-    else updateItem(id, { text, runs }, `text:${id}`);
-  };
-  const startInlineEdit = (id: string) => {
-    const item = liveItems.find((i) => i.id === id);
-    if (!item || item.type !== "text") return;
-    // Linked text is edited as its tokens, so the preview pauses and field names can be typed or mixed with other words.
-    setInlineEdit({ id, draft: item.field ? `{{${item.field.startsWith("__") ? fieldDisplayName(item.field) : item.field}}}` : item.text ?? "", runs: item.field ? undefined : item.runs });
-  };
-  const finishInlineEdit = (save: boolean) => {
-    const edit = inlineEdit;
-    setInlineEdit(null);
-    const item = edit && liveItems.find((i) => i.id === edit.id);
-    if (!edit || !item || !save) return;
-    const whole = edit.draft.trim().match(/^\{\{\s*([^{}|#^/]+?)\s*\}\}$/); // exactly one field: keep it a real link
-    const named = whole && [...fields, ...specialFields.map((f) => f.key)].find((f) => f === whole[1] || fieldDisplayName(f).toLowerCase() === whole[1].toLowerCase());
-    const next: Partial<DesignItem> = named ? { field: named, text: fieldDisplayName(named), runs: undefined } : { field: undefined, text: edit.draft, runs: normalizeRuns(edit.runs, edit.draft.length) };
-    if (next.field === item.field && next.text === item.text && JSON.stringify(next.runs) === JSON.stringify(item.runs)) return;
-    updateItem(item.id, next);
-  };
-  useEffect(() => { if (inlineEdit && workspace !== "template") finishInlineEdit(true); }); // leaving the template saves the edit
+  const { inlineEdit, setInlineEdit, textSel, setTextSel, styleChars, setTextAndRuns, startInlineEdit, finishInlineEdit } = useTextEditing({
+    items: liveItems, selectedIds, knownFields: [...fields, ...specialFields.map((f) => f.key)], onTemplate: workspace === "template", updateItem,
+  });
   const arrange = (mode: ArrangeMode) => history.set((list) => reorderSelection(list, selectedIds, mode));
   const reorderLayer = (id: string, targetId: string, above: boolean, asGroup: boolean) => history.set((list) => moveLayerTo(list, id, targetId, above, asGroup));
 
@@ -757,9 +585,7 @@ function App() {
 
   /** Use the new records in place of the current ones, matching the template's links first if it needs columns they lack. */
   const replaceWith = (incoming: { records: RecordRow[]; fileName: string }) => {
-    const norm = (k: string) => k.toLowerCase().replace(/[\s_]+/g, "_");
-    const columns = new Set(Object.keys(incoming.records[0] ?? {}).map(norm));
-    if (boundFields(items).some((field) => !columns.has(norm(field)))) setPendingImport({ ...incoming, stage: "map" });
+    if (needsFieldMatching(items, incoming.records)) setPendingImport({ ...incoming, stage: "map" });
     else adoptData(incoming.records, incoming.fileName);
   };
   const replaceWithImport = () => { if (pendingImport) replaceWith(pendingImport); };
@@ -768,26 +594,17 @@ function App() {
    * replace or merge with, so they simply arrive; the untouched sample card adapts to the new columns, or gives way to a blank design.
    */
   const beginImport = (incoming: RecordRow[], name: string) => {
-    if (!isPlaceholderData(records)) { setPendingImport({ records: incoming, fileName: name, stage: "choose" }); return; }
-    if (!isPlaceholderDesign(items)) { replaceWith({ records: incoming, fileName: name }); return; }
-    const bound = boundFields(items);
-    const suggestions = suggestMapping(bound, Object.keys(incoming[0] ?? {}));
-    const mapping: Record<string, string | null> = Object.fromEntries(bound.map((f) => [f, suggestions[f].column]));
-    const unmatched = new Set(bound.filter((f) => !mapping[f]));
-    const adapt = bound.length - unmatched.size >= 2;
-    doc.set((d) => ({
-      ...d, records: withIds(incoming), fileName: name,
-      items: adapt
-        ? Object.fromEntries(Object.entries(mapAllTemplates(d.items, mapping)).map(([id, list]) => [id, list.filter((i) => !(i.field && unmatched.has(i.field)) && !(!i.field && tokenFields(i.text ?? "").some((f) => unmatched.has(f))))]))
-        : Object.fromEntries(Object.keys(d.items).map((id) => [id, [] as DesignItem[]])),
-    }));
+    const decision = decideIncoming({ records, items });
+    if (decision === "choose") { setPendingImport({ records: incoming, fileName: name, stage: "choose" }); return; }
+    if (decision === "replace") { replaceWith({ records: incoming, fileName: name }); return; }
+    doc.set((d) => ({ ...d, records: withIds(incoming), fileName: name, items: adaptSampleDesign(d.items, incoming) }));
     setRecordIndex(0);
   };
   /** "Add" or "Merge": the finished list, as one undo step. */
   const combineImport = (rows: RecordRow[]) => { recordHistory.set(() => rows); setPendingImport(null); };
   /** Records that came from somewhere other than a file (pasted cells, a Google Sheet): ask replace, add or merge. */
   const importRecords = (records: RecordRow[], name: string) => {
-    setPasteOpen(false); setSheetsOpen(false);
+    dialogs.set("paste", false); dialogs.set("sheets", false);
     if (!records.length) { window.alert("No records were found."); return; }
     beginImport(records, name);
   };
@@ -804,26 +621,17 @@ function App() {
   };
 
   // ── Pictures ────────────────────────────────────────────────────────────
-  const pictureBox = (asset?: Asset) => {
-    const w = 1.2;
-    return { w, h: asset ? clamp(w / (asset.width / asset.height || 1), 0.25, 2.5) : w };
-  };
   const insertPicture = (asset: Asset) => {
     if (libraryDialog?.kind === "insert" && libraryDialog.reference) {
-      // A reference image: sized to the template, faded, locked and at the very bottom, and never printed.
-      const aspect = (asset.width / asset.height) || 1; const w = Math.min(template.width, template.height * aspect), h = w / aspect;
-      const item: DesignItem = { id: uid(), type: "image", x: (template.width - w) / 2, y: (template.height - h) / 2, w, h, assetId: asset.id, assetName: asset.name, visible: true, reference: true, locked: true, opacity: 0.5 };
+      const item = referenceItem(asset, template);
       history.set((list) => [item, ...list]);
       setSelectedIds([item.id]); setWorkspace("template"); setPreview(false); setLibraryDialog(null);
       return;
     }
-    addItem({ id: uid(), type: "image", x: 0.35, y: 0.35, ...pictureBox(asset), assetId: asset.id, assetName: asset.name, visible: true });
+    addItem(pictureItem(asset));
     setLibraryDialog(null);
   };
-  const insertDataDriven = () => {
-    addItem({ id: uid(), type: "image", x: 0.35, y: 0.35, ...pictureBox(), imageSource: defaultImageSource(fields), visible: true });
-    setLibraryDialog(null);
-  };
+  const insertDataDriven = () => { addItem(dataDrivenPictureItem(fields)); setLibraryDialog(null); };
   const choosePicture = (itemId: string, target: "asset" | "fallback", asset: Asset) => {
     if (inLayoutEdit && instRecord) {
       setInstanceItem(instRecord[ID], itemId, target === "fallback" ? { fallbackAssetId: asset.id } : { assetId: asset.id, assetName: asset.name, imageSource: null, src: null });
@@ -832,50 +640,31 @@ function App() {
     }
     const item = items.find((i) => i.id === itemId);
     if (!item) return;
-    if (target === "fallback") updateItem(itemId, { fallbackAssetId: asset.id });
-    else {
-      // Keep the box's width and follow the new picture's proportions (static pictures only).
-      const box = item.imageSource ? {} : { h: Number(clamp(item.w / (asset.width / asset.height || 1), 0.1, 6).toFixed(3)) };
-      updateItem(itemId, { assetId: asset.id, assetName: asset.name, src: undefined, ...box });
-    }
+    updateItem(itemId, chosenPicturePatch(item, target, asset));
     setLibraryDialog(null);
   };
   const setOverrides = (itemId: string, changes: Record<string, string | null>) =>
-    history.set((list) => list.map((item) => {
-      if (item.id !== itemId) return item;
-      const next = { ...(item.overrides ?? {}) };
-      for (const [recordId, assetId] of Object.entries(changes)) { if (assetId) next[recordId] = assetId; else delete next[recordId]; }
-      return { ...item, overrides: next };
-    }));
-  /** Distinct web addresses a data-driven picture would fetch, not yet saved in the library. */
-  const webUrlsFor = (item: DesignItem) => {
-    const urls = new Set<string>();
-    for (const record of activeRecords) { const m = library.resolver.resolve(item, record); for (const x of [m, ...m.alternates]) if (x.url && isWebUrl(x.url)) urls.add(x.url); }
-    return [...urls];
-  };
+    history.set((list) => list.map((item) => (item.id === itemId ? withPictureOverrides(item, changes) : item)));
+  const webUrls = (item: DesignItem) => webUrlsFor(item, activeRecords, library.resolver);
   const cacheWebPictures = async (itemId: string) => {
     const item = items.find((i) => i.id === itemId);
     if (!item) return;
-    const urls = webUrlsFor(item);
+    const urls = webUrls(item);
     if (!urls.length) { setStatus({ text: "Everything from the web is already saved in the library.", kind: "ok" }); return; }
-    setStatus({ text: `Saving ${urls.length} web picture${urls.length === 1 ? "" : "s"} to the library…`, kind: "info", busy: true });
+    setStatus(savingMessage(urls.length));
     const result = await library.addRemote(urls, (done, total) => setStatus({ text: `Saving web pictures… ${done} of ${total}`, kind: "info", busy: true }));
-    setStatus(result.failed.length
-      ? { text: `Saved ${result.added} of ${urls.length}. ${result.failed.length} couldn’t be downloaded; they’ll still load from the web when printing.`, kind: "warn", detail: [...new Set(result.failed.map((f) => f.reason))] }
-      : { text: `Saved ${result.added} picture${result.added === 1 ? "" : "s"} to the library. They now work offline and travel with the project.`, kind: "ok" });
+    setStatus(savedMessage(result.added, urls.length, result.failed));
   };
   const checkWebPictures = async (itemId: string) => {
     const item = items.find((i) => i.id === itemId);
     if (!item) return;
-    const urls = webUrlsFor(item);
+    const urls = webUrls(item);
     if (!urls.length) { setStatus({ text: "No web pictures to check (they’re all saved in the library or the rule has none).", kind: "ok" }); return; }
     setStatus({ text: `Checking ${urls.length} web address${urls.length === 1 ? "" : "es"}…`, kind: "info", busy: true });
     const result = await checkImageUrls(urls, (done, total) => setStatus({ text: `Checking web pictures… ${done} of ${total}`, kind: "info", busy: true }));
-    setStatus(result.failed.size
-      ? { text: `${result.loaded.size} loaded, ${result.failed.size} didn’t.`, kind: "warn", detail: [...result.failed].slice(0, 5) }
-      : { text: `All ${result.loaded.size} web pictures loaded.`, kind: "ok" });
+    setStatus(checkedMessage(result.loaded.size, [...result.failed]));
   };
-  const imageTools = { webCount: (item: DesignItem) => webUrlsFor(item).length, onCacheWeb: cacheWebPictures, onCheckWeb: checkWebPictures, library, columns: fields, record: currentRecord, records: activeRecords, onChoose: (itemId: string, target: "asset" | "fallback") => setLibraryDialog({ kind: "pick", itemId, target }), onReview: (itemId: string) => setReviewItemId(itemId) };
+  const imageTools = { webCount: (item: DesignItem) => webUrls(item).length, onCacheWeb: cacheWebPictures, onCheckWeb: checkWebPictures, library, columns: fields, record: currentRecord, records: activeRecords, onChoose: (itemId: string, target: "asset" | "fallback") => setLibraryDialog({ kind: "pick", itemId, target }), onReview: (itemId: string) => setReviewItemId(itemId) };
 
   // ── Template / page setup ───────────────────────────────────────────────
   const applyPreset = (preset: LabelPreset) => {
@@ -897,82 +686,22 @@ function App() {
     addText(field, Number(((clientX - rect.left) / scale).toFixed(2)), Number(((clientY - rect.top) / scale).toFixed(2)));
   };
 
-  const startFieldDrag = (field: string, event: React.PointerEvent) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    const { pointerId, clientX: startX, clientY: startY } = event;
-    const touch = event.pointerType !== "mouse";
-    // A chip from the Fields drawer travels as itself, held at the same spot you grabbed it.
-    const source = event.currentTarget as HTMLElement;
-    const chip = source.classList.contains("field-row") ? source.getBoundingClientRect() : null;
-    const grab = chip ? { dx: startX - chip.left, dy: startY - chip.top, w: chip.width } : null;
-    let active = false;
-    const begin = () => { active = true; setFieldDrag({ field, x: startX, y: startY, grab }); navigator.vibrate?.(8); };
-    const timer = touch ? window.setTimeout(begin, 260) : undefined;
-    const blockScroll = (e: TouchEvent) => { if (active) e.preventDefault(); };
-    const cleanup = () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      window.removeEventListener("touchmove", blockScroll);
-      setFieldDrag(null);
-      setDropTargetId(null);
-    };
-    function move(e: PointerEvent) {
-      if (e.pointerId !== pointerId) return;
-      const dx = e.clientX - startX, dy = e.clientY - startY;
-      if (!active && Math.hypot(dx, dy) > (touch ? 8 : 5)) {
-        // On a touch screen a mostly sideways swipe picks the chip up straight away (the list only scrolls up and down, so the browser
-        // leaves a sideways gesture alone); moving up or down first means the person is scrolling the list.
-        if (touch && !(Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5)) { cleanup(); return; }
-        begin();
-      }
-      if (active) {
-        setFieldDrag({ field, x: e.clientX, y: e.clientY, grab });
-        const over = document.elementFromPoint(e.clientX, e.clientY);
-        const id = over?.closest(".viewport") ? over.closest("[data-item-id]")?.getAttribute("data-item-id") : null;
-        setDropTargetId(!field.startsWith("@tpl:") && id && itemsRef.current.find((i) => i.id === id)?.type === "text" ? id : null);
-      }
-    }
-    function end(e: PointerEvent) {
-      if (e.pointerId !== pointerId) return;
-      const wasActive = active;
-      cleanup();
-      if (!wasActive) return;
-      if (e.type === "pointerup") {
-        if (field.startsWith("@tpl:")) dropTemplate(field.slice(5), e.clientX, e.clientY);
-        else dropField(field, e.clientX, e.clientY);
-        if (!window.matchMedia(WIDE_QUERY).matches) { setDataOpen(false); setRecordsOpen(false); } // overlay drawers: reveal the result
-      }
-      justDragged.current = true; // swallow the click that follows a drag
-      window.setTimeout(() => { justDragged.current = false; }, 60);
-    }
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
-    window.addEventListener("touchmove", blockScroll, { passive: false });
-  };
+  const { fieldDrag, dropTargetId, justDragged, startFieldDrag } = useFieldDrag({
+    canTarget: (id) => itemsRef.current.find((i) => i.id === id)?.type === "text",
+    onDrop: (field, x, y) => { if (field.startsWith("@tpl:")) dropTemplate(field.slice(5), x, y); else dropField(field, x, y); },
+    onDropped: () => { if (!window.matchMedia(WIDE_QUERY).matches) { setDataOpen(false); dialogs.set("records", false); } },
+  });
 
   // ── Projects: autosave to this browser, plus save / open as a file ──
-  const snapshot = (): Project => ({
-    version: 1, name: docName, fileName, records, items: itemsDoc.value[variants[0].id] ?? [], template, sheet: mainSheet, pages: D.pages.map((p) => ({ ...p, sheet: D.sheets[p.id] })), plan: D.plan, fonts: fontLibrary.fonts,
-    variants: variants.map((v) => ({ ...v, items: itemsDoc.value[v.id] ?? [] })), rules, overrides: instanceOverrides,
-  });
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSaveState(saveProject(snapshot()) ? "saved" : "error"), 600);
-    return () => window.clearTimeout(timer);
-  }); // eslint-disable-line react-hooks/exhaustive-deps
+  const snapshot = (): Project => projectFromDoc(D, { name: docName, fonts: fontLibrary.fonts });
+  const saveState = useAutosave(snapshot);
 
   const applyProject = async (raw: Project, images?: { asset: Asset; blob: Blob }[]) => {
     const project = upgradeProject(raw);
     if (images) await library.replaceAll(images);
-    const vs = project.variants?.length ? project.variants : [{ id: "a", name: "Template A", items: project.items }];
-    const pgs = project.pages?.length ? project.pages : [{ id: "p1", name: "Page 1", sheet: project.sheet }];
-    doc.reset({
-      items: Object.fromEntries(vs.map((v) => [v.id, v.items])), variants: vs.map(({ id, name }) => ({ id, name })), rules: project.rules ?? [],
-      template: project.template, sheets: Object.fromEntries(pgs.map((p) => [p.id, p.sheet])), pages: pgs.map(({ id, name }) => ({ id, name })), plan: project.plan ?? defaultPlan(pgs[0].id), records: withIds(project.records), fileName: project.fileName, overrides: project.overrides ?? {},
-    });
-    setActiveVariant(vs[0].id); setInstanceSel(null); setEditingText(null); setDocName(project.name);
+    const next = docFromProject(project);
+    doc.reset(next);
+    setActiveVariant(next.variants[0].id); setInstanceSel(null); setEditingText(null); setDocName(project.name);
     fontLibrary.restore(project.fonts);
     setSelectedIds([]); setRecordIndex(0); setSheetIndex(0);
     setGuides({ template: [], layout: [] });
@@ -980,7 +709,7 @@ function App() {
   };
   /** A blank project: an empty design at the chosen size, and a data table with one empty column to start filling in. */
   const createBlankProject = async (size: { width: number; height: number }, sheet: Sheet) => {
-    setNewProjectOpen(false);
+    dialogs.set("newProject", false);
     await library.clear();
     setShowData(false); setWorkspace("template"); setPreview(false);
     await applyProject({ version: 1, name: "Untitled project", fileName: "data.csv", records: [{ Name: "" }], items: [], template: size, sheet, fonts: [] });
@@ -988,7 +717,7 @@ function App() {
   /** Starts a new project from a gallery template. The image library is kept. */
   const useTemplate = async (project: Project) => {
     if (!window.confirm(`Start from “${project.name}”? This replaces your current project (its design, data and page layout).`)) return;
-    setGalleryOpen(false); setShowData(false); setWorkspace("template"); setPreview(false);
+    dialogs.set("gallery", false); setShowData(false); setWorkspace("template"); setPreview(false);
     await applyProject(project);
   };
   const openProject = async (file: File) => {
@@ -996,12 +725,11 @@ function App() {
     catch (error) { window.alert(error instanceof Error ? error.message : "That project file could not be opened."); }
   };
   /** One .sheetshow file. When the project uses library pictures you choose whether they travel inside it (a larger file). */
-  const [saveOpen, setSaveOpen] = useState(false);
   const writeFile = async (options: { pictures: boolean; shrink: boolean }) => {
-    setSaveOpen(false);
+    dialogs.set("save", false);
     downloadBlob(await projectFile(snapshot(), library.assets, library.blobOf, options), projectFileName(docName));
   };
-  const saveToFile = () => { if (library.assets.length) setSaveOpen(true); else void writeFile({ pictures: false, shrink: false }); };
+  const saveToFile = () => { if (library.assets.length) dialogs.set("save", true); else void writeFile({ pictures: false, shrink: false }); };
 
   // ── Data table edits (all undoable with the Data view's own undo) ──
   const idSet = (ids: string[]) => new Set(ids);
@@ -1085,6 +813,10 @@ function App() {
     onResetInstance: () => { resetInstance(instRecord[ID]); setInstanceSel(null); },
   } : null;
 
+  /** Starts or ends editing a single record's copy. Shown only where it applies: beside a selected variable object, in Properties, and while active. */
+  function toggleOverride() { setInstanceMode((v) => !v); setInstanceSel(null); setEditingText(null); }
+  const overrideAction = workspace === "template" && selected && selectedItems.length === 1 && currentRecord[ID] && (recMode || isVariable(selected)) ? { active: recMode, onToggle: toggleOverride, recordLabel: recordLabel(currentRecord) } : null;
+
   const recBanner = recMode && selected && currentRecord[ID] ? {
     recordLabel: recordLabel(currentRecord),
     itemEdited: !!recOverride?.items[selected.id],
@@ -1100,102 +832,21 @@ function App() {
       const page = clamp((stack ? visiblePage : currentPage) + delta, 0, pageCount - 1);
       setSheetIndex(page);
       setRecordIndex(Math.min(Math.max(0, activeRecords.length - 1), seq[page]?.base ?? 0));
-      if (stack) patchView({ pan: panForPage(page, view.zoom) });
+      if (stack) patchView({ pan: panFor(page, view.zoom) });
     }
     else setRecordIndex((index) => clamp(index + delta, 0, Math.max(0, activeRecords.length - 1)));
   };
 
   // ── Print: mount every sheet, print, then unmount ───────────────────────
-  /**
-   * Nothing prints until pictures and text have been checked: web pictures are actually loaded, picture rules that
-   * match nothing are counted, and text that doesn't fit is counted. Problems need a confirmation.
-   */
-  const printNow = async () => {
-    if (printing) { window.print(); return; }
-    setStatus({ text: "Checking pictures and text before printing…", kind: "info", busy: true });
-    const indices = allIndices();
-    const urls = new Set<string>();
-    const chains: { web: string[]; local: boolean; empty: boolean }[] = [];
-    let textProblems = 0;
-    for (const index of indices) {
-      const record = activeRecords[index];
-      const inst = instanceFor(record, index, index % slots);
-      textProblems += instanceIssues(inst.items, record, metaFor(index), { w: template.width, h: template.height }).length;
-      for (const item of inst.items) {
-        if (item.type !== "image" || item.visible === false || !item.imageSource) continue;
-        const match = library.resolver.resolve(item, record);
-        const chain = [match, ...match.alternates].filter((m) => m.kind !== "none");
-        const web = chain.filter((m) => m.url && isWebUrl(m.url)).map((m) => m.url!);
-        web.forEach((u) => urls.add(u));
-        chains.push({ web, local: chain.some((m) => m.asset) || !!item.fallbackAssetId, empty: chain.length === 0 });
-      }
-    }
-    const check = await checkImageUrls([...urls], (done, total) => setStatus({ text: `Checking web pictures… ${done} of ${total}`, kind: "info", busy: true }));
-    const noMatch = chains.filter((c) => c.empty && !c.local).length;
-    const brokenWeb = chains.filter((c) => !c.local && c.web.length > 0 && c.web.every((u) => check.failed.has(u))).length;
-    const problems = [
-      brokenWeb && `${brokenWeb} web picture${brokenWeb === 1 ? "" : "s"} couldn’t be loaded`,
-      noMatch && `${noMatch} picture${noMatch === 1 ? "" : "s"} ${noMatch === 1 ? "has" : "have"} no match`,
-      textProblems && `${textProblems} text${textProblems === 1 ? "" : "s"} ${textProblems === 1 ? "doesn’t" : "don’t"} fit ${textProblems === 1 ? "its" : "their"} box`,
-    ].filter(Boolean) as string[];
-    setStatus(null);
-    if (problems.length && !window.confirm(`Before printing:\n\n• ${problems.join("\n• ")}\n\nAffected pictures will print blank (or show the placeholder) and long text will spill or be cut off.\n\nPrint anyway?\n(Cancel, then use “Review matches”, “Check text fit” or “Save web pictures to the library”.)`)) return;
-    setPrinting("sheets");
-  };
-  /** Test page for printer calibration (crosshairs 1" from each edge, outlines of every label). */
-  const printCalibration = () => { if (printing) return; setPrinting("calibration"); };
-  useEffect(() => {
-    if (!printing) return;
-    const done = () => setPrinting(null);
-    window.addEventListener("afterprint", done);
-    const timer = window.setTimeout(() => window.print(), 150);
-    return () => { window.removeEventListener("afterprint", done); window.clearTimeout(timer); };
-  }, [printing]);
+  const printJob = usePrint(setStatus);
+  const printing = printJob.printing, printCalibration = printJob.printCalibration;
+  const printNow = () => printJob.printNow({
+    indices: allIndices(), records: activeRecords, itemsFor: (record, index) => instanceFor(record, index, index % slots).items, metaFor,
+    card: { w: template.width, h: template.height }, resolver: library.resolver,
+  });
 
   // ── Keyboard shortcuts ──────────────────────────────────────────────────
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const tag = (event.target as HTMLElement).tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (event.target as HTMLElement).isContentEditable) return;
-      const mod = event.metaKey || event.ctrlKey;
-      const key = event.key.toLowerCase();
-      const has = selectedItems.length > 0;
-      const target = doc; // one history for the whole document
-      if (mod && key === "z") { event.preventDefault(); event.shiftKey ? target.redo() : target.undo(); }
-      else if (mod && key === "y") { event.preventDefault(); target.redo(); }
-      else if (workspace === "layout" && !away) {
-        if (key === "escape") { setInstanceSel(null); setEditingText(null); setCardSel(null); }
-        else if (arranging && selectedCard) {
-          if (key === "delete" || key === "backspace") { event.preventDefault(); deleteCard(cardPage, selectedCard.id); }
-          else if (key === "r" && !mod) { event.preventDefault(); rotateCard(cardPage, selectedCard.id, "next"); }
-          else if (key.startsWith("arrow")) {
-            event.preventDefault();
-            const step = event.shiftKey ? 0.1 : 0.01;
-            moveCard(cardPage, selectedCard.id, Number((selectedCard.x + (key === "arrowleft" ? -step : key === "arrowright" ? step : 0)).toFixed(3)), Number((selectedCard.y + (key === "arrowup" ? -step : key === "arrowdown" ? step : 0)).toFixed(3)));
-          }
-        }
-      }
-      else if (workspace !== "template" || away) return;
-      else if (mod && key === "a") { event.preventDefault(); setSelectedIds(items.filter((i) => i.visible !== false).map((i) => i.id)); }
-      else if (mod && key === "c") { if (has) { event.preventDefault(); copySelected(); } }
-      else if (mod && key === "x") { if (has) { event.preventDefault(); cutSelected(); } }
-      else if (mod && key === "v") { if (clipboard.length) { event.preventDefault(); pasteItems(); } }
-      else if (mod && key === "d") { if (has) { event.preventDefault(); duplicateSelected(); } }
-      else if (mod && (event.code === "BracketRight" || event.code === "BracketLeft")) { if (has) { event.preventDefault(); arrange(event.code === "BracketRight" ? (event.shiftKey ? "front" : "up") : (event.shiftKey ? "back" : "down")); } }
-      else if (mod && key === "g") { event.preventDefault(); if (event.shiftKey) ungroupSelected(); else groupSelected(); }
-      else if (key === "delete" || key === "backspace") { if (has) { event.preventDefault(); deleteSelected(); } }
-      else if (key === "escape") { if (cropId) setCropId(null); else setSelectedIds([]); }
-      else if (has && key.startsWith("arrow")) {
-        event.preventDefault();
-        const step = event.shiftKey ? 0.1 : snap ? 0.05 : 0.01;
-        const dx = key === "arrowleft" ? -step : key === "arrowright" ? step : 0;
-        const dy = key === "arrowup" ? -step : key === "arrowdown" ? step : 0;
-        moveMany(selectedItems.filter((i) => !i.locked).map((i) => ({ id: i.id, x: Number((i.x + dx).toFixed(3)), y: Number((i.y + dy).toFixed(3)) })));
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
+  useShortcuts({ selectedItems, doc, workspace, away, setInstanceSel, setEditingText, setCardSel, arranging, selectedCard, deleteCard, cardPage, rotateCard, moveCard, items, setSelectedIds, copySelected, cutSelected, clipboard, pasteItems, duplicateSelected, arrange, ungroupSelected, groupSelected, deleteSelected, cropId, setCropId, snap, moveMany });
 
   // ── Render ──────────────────────────────────────────────────────────────
   const meta = { recordNumber: recordIndex + 1, pageNumber: currentPage + 1, recordCount: activeRecords.length, pageCount };
@@ -1223,7 +874,7 @@ function App() {
   // The first time a tab opens, offer its tour (once; switch tours off, or replay them, in Help).
   const tourPlace: TourId = showData ? "data" : workspace;
   const tourOk = !showOutput;
-  const quiet = !welcomeOpen && !helpOpen && !tour && !newProjectOpen && !pasteOpen && !sheetsOpen && !galleryOpen && !libraryDialog && !auditDialog;
+  const quiet = !dialogs.welcome && !dialogs.help && !tour && !dialogs.newProject && !dialogs.paste && !dialogs.sheets && !dialogs.gallery && !libraryDialog && !auditDialog;
   useEffect(() => {
     if (!guide.tours || guide.tourSeen[tourPlace] || !quiet || !tourOk) return;
     const timer = window.setTimeout(() => setTour(tourPlace), 900);
@@ -1256,14 +907,14 @@ function App() {
   return (
     <ImageContext.Provider value={{ resolver: library.resolver, urlFor: library.urlFor }}>
     <div className="app-shell">
-      <Topbar workspace={showOutput ? "output" : showData ? "data" : workspace} onWorkspace={(tab) => { if (tab === "data") { setShowData(true); setShowOutput(false); setSelectedIds([]); } else if (tab === "output") { setShowOutput(true); setShowData(false); setSelectedIds([]); } else { setShowData(false); setShowOutput(false); switchWorkspace(tab); } }} onPrint={printNow} onHelp={() => setHelpOpen(true)} name={docName} onName={setDocName} saveState={saveState} onNew={() => setNewProjectOpen(true)} onGallery={() => setGalleryOpen(true)} onOpen={openProject} onSave={saveToFile} />
+      <Topbar workspace={showOutput ? "output" : showData ? "data" : workspace} onWorkspace={(tab) => { if (tab === "data") { setShowData(true); setShowOutput(false); setSelectedIds([]); } else if (tab === "output") { setShowOutput(true); setShowData(false); setSelectedIds([]); } else { setShowData(false); setShowOutput(false); switchWorkspace(tab); } }} onPrint={printNow} onHelp={() => dialogs.set("help", true)} name={docName} onName={setDocName} saveState={saveState} onNew={() => dialogs.set("newProject", true)} onGallery={() => dialogs.set("gallery", true)} onOpen={openProject} onSave={saveToFile} />
 
       {showData && (
         <main className="workspace">
           <DataTable
             rows={records} columns={fields} fileName={fileName}
             canUndo={recordHistory.canUndo} canRedo={recordHistory.canRedo} onUndo={recordHistory.undo} onRedo={recordHistory.redo}
-            onImport={importData} onPasteData={() => setPasteOpen(true)} onGoogleSheet={() => setSheetsOpen(true)} sort={dataSort} {...dataActions}
+            onImport={importData} onPasteData={() => dialogs.set("paste", true)} onGoogleSheet={() => dialogs.set("sheets", true)} sort={dataSort} {...dataActions}
           />
         </main>
       )}
@@ -1276,7 +927,7 @@ function App() {
       )}
       <main className="workspace" hidden={away}>
         <Toolbar
-          workspace={workspace} instanceMode={instanceMode} onInstanceMode={() => { setInstanceMode((v) => !v); setInstanceSel(null); setEditingText(null); }}
+          workspace={workspace}
           showGrid={showGrid} onGrid={() => setShowGrid((v) => !v)}
           showRulers={showRulers} onRulers={() => setShowRulers((v) => !v)}
           snap={snap} onSnap={() => setSnap((v) => !v)} snapOptions={snapOptions} onSnapOptions={changeSnapOptions}
@@ -1288,7 +939,7 @@ function App() {
 
         <div className={`content-frame${dataOpen ? " data-open" : ""}${inspectorOpen ? " inspector-open" : ""}${drawers.live ? " drawer-live" : ""}`} style={drawers.vars}>
           <div className={`drawer-slot left${dataOpen ? " open" : ""}`} {...({ inert: dataOpen ? undefined : "" } as Record<string, unknown>)}>
-            <DataPanel chrome={{ header: (e) => drawers.start("left", e, "swipe", 10), consumeSwipe: drawers.consumeSwipe }} onPasteData={() => setPasteOpen(true)} onGoogleSheet={() => setSheetsOpen(true)} fileName={fileName} fields={fields} recordCount={activeRecords.length} totalRecords={records.length} hasTextSelected={selected?.type === "text"} onImport={importData} onField={bindField} onFieldPointerDown={startFieldDrag} workspace={workspace} templates={variants.map((v, i) => ({ id: v.id, name: v.name, letter: String.fromCharCode(65 + i), count: placements.filter((c) => (c.variantId ?? "") === v.id).length }))} onAddTemplate={(id) => addCard(id)} cardCount={slots} perSheet={perSheet} dragging={!!fieldDrag} onClose={() => setDataOpen(false)}
+            <DataPanel chrome={{ header: (e) => drawers.start("left", e, "swipe", 10), consumeSwipe: drawers.consumeSwipe }} onPasteData={() => dialogs.set("paste", true)} onGoogleSheet={() => dialogs.set("sheets", true)} fileName={fileName} fields={fields} recordCount={activeRecords.length} totalRecords={records.length} hasTextSelected={selected?.type === "text"} onImport={importData} onField={bindField} onFieldPointerDown={startFieldDrag} workspace={workspace} templates={variants.map((v, i) => ({ id: v.id, name: v.name, letter: String.fromCharCode(65 + i), count: placements.filter((c) => (c.variantId ?? "") === v.id).length }))} onAddTemplate={(id) => addCard(id)} cardCount={slots} perSheet={perSheet} dragging={!!fieldDrag} onClose={() => setDataOpen(false)}
               layerCount={(inLayoutEdit ? instItems : liveItems).length}
               layers={<LayersPanel items={inLayoutEdit ? instItems : liveItems} selectedItems={inLayoutEdit && instItem ? [instItem] : workspace === "layout" ? [] : selectedItems} flat={!!instanceBanner}
                 onSelect={(ids) => (inLayoutEdit && instanceSel ? setInstanceSel({ recordId: instanceSel.recordId, itemId: ids[0] }) : setSelectedIds(ids))}
@@ -1299,7 +950,8 @@ function App() {
           <div className="editor-content">
             <div className="canvas-frame">
               {cropId && workspace === "template" && <div className="override-chip crop-chip" role="status">Cropping · drag an edge to trim, drag the picture to slide it <button type="button" onClick={() => setCropId(null)}>Done</button></div>}
-              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> Editing only <strong>{recordLabel(currentRecord)}</strong></div>}
+              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> Editing only <strong>{recordLabel(currentRecord)}</strong> <button type="button" onClick={toggleOverride}>Done</button></div>}
+              {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><PencilLine size={13} /> Editing a record’s copy · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
               <Viewport
                 containerRef={viewportRef}
                 minZoom={minZoom}
@@ -1320,15 +972,15 @@ function App() {
                 {workspace === "template" ? (
                   <TemplateStage
                     items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={template.width} height={template.height} zoom={view.zoom}
-                    selectedIds={selectedIds} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
+                    selectedIds={selectedIds} override={{ active: recMode, onToggle: toggleOverride }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
                     cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit}
                   />
                 ) : (
                   stack ? (
                     <div className="page-stack" style={{ width: stackW * PX_PER_IN, height: stackH * PX_PER_IN }}>
                       {Array.from({ length: pageCount }, (_, K) => {
-                        const pos = pagePos(K);
-                        const near = pageCount <= 10 || Math.abs(K - visiblePage) <= (pageView === "grid" ? stackCols * 2 : 2);
+                        const pos = pagePosition(geo, K);
+                        const near = pageCount <= 10 || Math.abs(K - visiblePage) <= (pageView === "grid" ? geo.cols * 2 : 2);
                         return (
                           <div key={K} className="stack-sheet" style={{ left: pos.x * PX_PER_IN, top: pos.y * PX_PER_IN }}>
                             {near ? (
@@ -1364,8 +1016,8 @@ function App() {
             </div>
 
             <RecordsDrawer
-              open={recordsOpen} records={activeRecords} fields={fields} current={recordIndex} excluded={records.length - activeRecords.length}
-              onPick={(index) => { setRecordIndex(index); if (stack) patchView({ pan: panForPage(sheetOf(index), view.zoom) }); if (!window.matchMedia(WIDE_QUERY).matches) setRecordsOpen(false); }} onClose={() => setRecordsOpen(false)}
+              open={dialogs.records} records={activeRecords} fields={fields} current={recordIndex} excluded={records.length - activeRecords.length}
+              onPick={(index) => { setRecordIndex(index); if (stack) patchView({ pan: panFor(sheetOf(index), view.zoom) }); if (!window.matchMedia(WIDE_QUERY).matches) dialogs.set("records", false); }} onClose={() => dialogs.set("records", false)}
               onCellPointerDown={startFieldDrag} justDragged={() => justDragged.current} dragging={!!fieldDrag}
               pageOf={workspace === "layout" ? (index) => sheetOf(index) : undefined} currentPage={currentPage}
               sort={dataSort} onSort={dataActions.onSort} onReorderColumn={dataActions.onReorderColumn}
@@ -1381,14 +1033,14 @@ function App() {
               onSelect={(ids) => (inLayoutEdit && instanceSel ? setInstanceSel({ recordId: instanceSel.recordId, itemId: ids[0] }) : setSelectedIds(ids))}
               onUpdate={inLayoutEdit && instRecord ? (id, patch, coalesce) => setInstanceItem(instRecord[ID], id, toItemPatch(patch), coalesce) : updateItem}
               text={{ sel: textSel, onSelect: setTextSel, onChar: styleChars, onText: setTextAndRuns }}
-              instance={instanceBanner ?? recBanner}
+              instance={instanceBanner ?? recBanner} override={overrideAction} onEditCopies={workspace === "layout" && !instanceMode ? toggleOverride : undefined}
               fitNote={inLayoutEdit && instItem?.type === "text" && instRecord ? (() => { const p = textProblem(instItem, instRecord, metaFor(instIndex), cardSize); return p ? { bad: true, text: p.kind === "truncated" ? "This text is being cut off." : p.kind === "outside" ? "This text runs off the card." : "This text spills out of its box." } : { bad: false, text: "This text fits." }; })() : fitNote}
               fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={imageTools}
               onDuplicate={duplicateSelected} onDelete={deleteSelected} onReorder={reorderLayer}
               groups={{ wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
               templateWidth={template.width} templateHeight={template.height} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
                 list: D.pages, activeId, plan: D.plan, summary: describePlan(D.plan, (id) => D.pages.find((x) => x.id === id)?.name ?? "Page", seq.length, activeRecords.length), sheetCount: seq.length, perSheet: Object.fromEntries(Object.keys(D.sheets).map((id) => [id, perSheetFor(id)])),
-                onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,
+                onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.map((p) => p.name), D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,
                 onAdd: () => addPage(), onPlan: setPlan,
               }} shared={mainSheet} onShared={(patch) => setMainSheet((s) => ({ ...s, ...patch }))}
               cards={{
@@ -1427,7 +1079,7 @@ function App() {
           total={pagedNav ? pageCount : activeRecords.length}
           preview={fields.map((f) => (currentRecord[f] ?? "").trim()).filter(Boolean).join(" · ")}
           onStep={stepRecord}
-          drawerOpen={recordsOpen} onToggleDrawer={() => setRecordsOpen((o) => !o)}
+          drawerOpen={dialogs.records} onToggleDrawer={() => dialogs.set("records", !dialogs.records)}
           showNames={showFieldNames} onToggleNames={workspace === "template" ? () => setShowFieldNames((v) => !v) : undefined}
         />
       </main>
@@ -1445,12 +1097,12 @@ function App() {
         <MatchReviewDialog item={items.find((i) => i.id === reviewItemId)!} records={activeRecords} library={library} onOverrides={(changes) => setOverrides(reviewItemId, changes)} onClose={() => setReviewItemId(null)} />
       )}
 
-      {saveOpen && <SaveDialog pictureCount={library.assets.length} size={embeddedSize(library.assets, library.blobOf)} fileName={projectFileName(docName)} onSave={writeFile} onCancel={() => setSaveOpen(false)} />}
-      {welcomeOpen && <WelcomeDialog onClose={() => setWelcomeOpen(false)} onGo={(place) => { if (place === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(place); } }} />}
-      {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} onReplayWelcome={() => { setHelpOpen(false); setWelcomeOpen(true); }} onStartTour={(id) => { setHelpOpen(false); if (id === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(id); } window.setTimeout(() => setTour(id), 350); }} />}
+      {dialogs.save && <SaveDialog pictureCount={library.assets.length} size={embeddedSize(library.assets, library.blobOf)} fileName={projectFileName(docName)} onSave={writeFile} onCancel={() => dialogs.set("save", false)} />}
+      {dialogs.welcome && <WelcomeDialog onClose={() => dialogs.set("welcome", false)} onGo={(place) => { if (place === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(place); } }} />}
+      {dialogs.help && <HelpDialog onClose={() => dialogs.set("help", false)} onReplayWelcome={() => { dialogs.set("help", false); dialogs.set("welcome", true); }} onStartTour={(id) => { dialogs.set("help", false); if (id === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(id); } window.setTimeout(() => setTour(id), 350); }} />}
       {tour && <TourOverlay key={tour} tour={tour} onClose={() => setTour(null)} />}
       <TapTips />
-      {galleryOpen && <TemplateGalleryDialog onUse={useTemplate} onClose={() => setGalleryOpen(false)} />}
+      {dialogs.gallery && <TemplateGalleryDialog onUse={useTemplate} onClose={() => dialogs.set("gallery", false)} />}
       {auditDialog && <TextAuditDialog issues={issues} itemId={auditDialog.itemId} onFix={(issue) => fixOnPage(issue.recordId, issue.itemId)} onClose={() => setAuditDialog(null)} />}
 
       {status && (
@@ -1460,7 +1112,7 @@ function App() {
         </div>
       )}
 
-      {newProjectOpen && <NewProjectDialog baseSheet={sheet} onCreate={createBlankProject} onCancel={() => setNewProjectOpen(false)} />}
+      {dialogs.newProject && <NewProjectDialog baseSheet={sheet} onCreate={createBlankProject} onCancel={() => dialogs.set("newProject", false)} />}
       {warnPopup && (() => {
         const list = textTrouble.byItem.get(warnPopup.itemId) ?? [];
         const item = items.find((i) => i.id === warnPopup.itemId);
@@ -1480,8 +1132,8 @@ function App() {
           </>
         );
       })()}
-      {pasteOpen && <PasteDialog onUse={importRecords} onCancel={() => setPasteOpen(false)} />}
-      {sheetsOpen && <SheetsDialog onUse={importRecords} onPasteInstead={() => { setSheetsOpen(false); setPasteOpen(true); }} onCancel={() => setSheetsOpen(false)} />}
+      {dialogs.paste && <PasteDialog onUse={importRecords} onCancel={() => dialogs.set("paste", false)} />}
+      {dialogs.sheets && <SheetsDialog onUse={importRecords} onPasteInstead={() => { dialogs.set("sheets", false); dialogs.set("paste", true); }} onCancel={() => dialogs.set("sheets", false)} />}
       {pendingImport?.stage === "choose" && (
         <ImportDialog
           fileName={pendingImport.fileName} incoming={pendingImport.records} existing={records} existingColumns={fields}

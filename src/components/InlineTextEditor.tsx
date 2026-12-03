@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { TokenEditor, type TokenEditorHandle } from "./TokenEditor";
 import type { DesignItem, TextRun } from "../types";
-import type { TextSel } from "./Inspector";
+import type { TextSel } from "./inspector/types";
 import { PX_PER_IN } from "../lib/data";
 import { fontStack } from "../lib/fonts";
 import { paddingsOf } from "../lib/shape";
