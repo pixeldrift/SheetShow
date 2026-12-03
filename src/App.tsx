@@ -54,6 +54,7 @@ import type { PaletteState } from "./components/Palette";
 import { DataPanel } from "./components/DataPanel";
 import { DEFAULT_NAME, defaultSheet, docFromProject, mapAllTemplates, projectFromDoc, type Doc } from "./lib/document";
 import { adaptSampleDesign, decideIncoming, needsFieldMatching } from "./lib/importFlow";
+import { chosenPicturePatch, checkedMessage, dataDrivenPictureItem, pictureItem, referenceItem, savedMessage, savingMessage, webUrlsFor, withPictureOverrides } from "./lib/pictures";
 import { useStoredState } from "./hooks/useStoredState";
 import { useDialogs } from "./hooks/useDialogs";
 import { useFieldDrag } from "./hooks/useFieldDrag";
@@ -756,26 +757,17 @@ function App() {
   };
 
   // ── Pictures ────────────────────────────────────────────────────────────
-  const pictureBox = (asset?: Asset) => {
-    const w = 1.2;
-    return { w, h: asset ? clamp(w / (asset.width / asset.height || 1), 0.25, 2.5) : w };
-  };
   const insertPicture = (asset: Asset) => {
     if (libraryDialog?.kind === "insert" && libraryDialog.reference) {
-      // A reference image: sized to the template, faded, locked and at the very bottom, and never printed.
-      const aspect = (asset.width / asset.height) || 1; const w = Math.min(template.width, template.height * aspect), h = w / aspect;
-      const item: DesignItem = { id: uid(), type: "image", x: (template.width - w) / 2, y: (template.height - h) / 2, w, h, assetId: asset.id, assetName: asset.name, visible: true, reference: true, locked: true, opacity: 0.5 };
+      const item = referenceItem(asset, template);
       history.set((list) => [item, ...list]);
       setSelectedIds([item.id]); setWorkspace("template"); setPreview(false); setLibraryDialog(null);
       return;
     }
-    addItem({ id: uid(), type: "image", x: 0.35, y: 0.35, ...pictureBox(asset), assetId: asset.id, assetName: asset.name, visible: true });
+    addItem(pictureItem(asset));
     setLibraryDialog(null);
   };
-  const insertDataDriven = () => {
-    addItem({ id: uid(), type: "image", x: 0.35, y: 0.35, ...pictureBox(), imageSource: defaultImageSource(fields), visible: true });
-    setLibraryDialog(null);
-  };
+  const insertDataDriven = () => { addItem(dataDrivenPictureItem(fields)); setLibraryDialog(null); };
   const choosePicture = (itemId: string, target: "asset" | "fallback", asset: Asset) => {
     if (inLayoutEdit && instRecord) {
       setInstanceItem(instRecord[ID], itemId, target === "fallback" ? { fallbackAssetId: asset.id } : { assetId: asset.id, assetName: asset.name, imageSource: null, src: null });
@@ -784,50 +776,31 @@ function App() {
     }
     const item = items.find((i) => i.id === itemId);
     if (!item) return;
-    if (target === "fallback") updateItem(itemId, { fallbackAssetId: asset.id });
-    else {
-      // Keep the box's width and follow the new picture's proportions (static pictures only).
-      const box = item.imageSource ? {} : { h: Number(clamp(item.w / (asset.width / asset.height || 1), 0.1, 6).toFixed(3)) };
-      updateItem(itemId, { assetId: asset.id, assetName: asset.name, src: undefined, ...box });
-    }
+    updateItem(itemId, chosenPicturePatch(item, target, asset));
     setLibraryDialog(null);
   };
   const setOverrides = (itemId: string, changes: Record<string, string | null>) =>
-    history.set((list) => list.map((item) => {
-      if (item.id !== itemId) return item;
-      const next = { ...(item.overrides ?? {}) };
-      for (const [recordId, assetId] of Object.entries(changes)) { if (assetId) next[recordId] = assetId; else delete next[recordId]; }
-      return { ...item, overrides: next };
-    }));
-  /** Distinct web addresses a data-driven picture would fetch, not yet saved in the library. */
-  const webUrlsFor = (item: DesignItem) => {
-    const urls = new Set<string>();
-    for (const record of activeRecords) { const m = library.resolver.resolve(item, record); for (const x of [m, ...m.alternates]) if (x.url && isWebUrl(x.url)) urls.add(x.url); }
-    return [...urls];
-  };
+    history.set((list) => list.map((item) => (item.id === itemId ? withPictureOverrides(item, changes) : item)));
+  const webUrls = (item: DesignItem) => webUrlsFor(item, activeRecords, library.resolver);
   const cacheWebPictures = async (itemId: string) => {
     const item = items.find((i) => i.id === itemId);
     if (!item) return;
-    const urls = webUrlsFor(item);
+    const urls = webUrls(item);
     if (!urls.length) { setStatus({ text: "Everything from the web is already saved in the library.", kind: "ok" }); return; }
-    setStatus({ text: `Saving ${urls.length} web picture${urls.length === 1 ? "" : "s"} to the library…`, kind: "info", busy: true });
+    setStatus(savingMessage(urls.length));
     const result = await library.addRemote(urls, (done, total) => setStatus({ text: `Saving web pictures… ${done} of ${total}`, kind: "info", busy: true }));
-    setStatus(result.failed.length
-      ? { text: `Saved ${result.added} of ${urls.length}. ${result.failed.length} couldn’t be downloaded; they’ll still load from the web when printing.`, kind: "warn", detail: [...new Set(result.failed.map((f) => f.reason))] }
-      : { text: `Saved ${result.added} picture${result.added === 1 ? "" : "s"} to the library. They now work offline and travel with the project.`, kind: "ok" });
+    setStatus(savedMessage(result.added, urls.length, result.failed));
   };
   const checkWebPictures = async (itemId: string) => {
     const item = items.find((i) => i.id === itemId);
     if (!item) return;
-    const urls = webUrlsFor(item);
+    const urls = webUrls(item);
     if (!urls.length) { setStatus({ text: "No web pictures to check (they’re all saved in the library or the rule has none).", kind: "ok" }); return; }
     setStatus({ text: `Checking ${urls.length} web address${urls.length === 1 ? "" : "es"}…`, kind: "info", busy: true });
     const result = await checkImageUrls(urls, (done, total) => setStatus({ text: `Checking web pictures… ${done} of ${total}`, kind: "info", busy: true }));
-    setStatus(result.failed.size
-      ? { text: `${result.loaded.size} loaded, ${result.failed.size} didn’t.`, kind: "warn", detail: [...result.failed].slice(0, 5) }
-      : { text: `All ${result.loaded.size} web pictures loaded.`, kind: "ok" });
+    setStatus(checkedMessage(result.loaded.size, [...result.failed]));
   };
-  const imageTools = { webCount: (item: DesignItem) => webUrlsFor(item).length, onCacheWeb: cacheWebPictures, onCheckWeb: checkWebPictures, library, columns: fields, record: currentRecord, records: activeRecords, onChoose: (itemId: string, target: "asset" | "fallback") => setLibraryDialog({ kind: "pick", itemId, target }), onReview: (itemId: string) => setReviewItemId(itemId) };
+  const imageTools = { webCount: (item: DesignItem) => webUrls(item).length, onCacheWeb: cacheWebPictures, onCheckWeb: checkWebPictures, library, columns: fields, record: currentRecord, records: activeRecords, onChoose: (itemId: string, target: "asset" | "fallback") => setLibraryDialog({ kind: "pick", itemId, target }), onReview: (itemId: string) => setReviewItemId(itemId) };
 
   // ── Template / page setup ───────────────────────────────────────────────
   const applyPreset = (preset: LabelPreset) => {
