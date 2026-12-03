@@ -17,13 +17,21 @@ SheetShow is being shaped into a **design and output engine** that works on its 
 - Document state (undoable, saved) and interaction state (selection, zoom, open dialogs, drags) stay separate.
 - A module imports only from its own layer or inward.
 
-## Refactoring plan
+## Refactoring status
 
-Done: test runner; document model extracted; engine contract with validation.
-Next, each its own commit with build and tests green:
+Done, each as its own commit with types, tests and build green:
 
-1. Contextual override editing (floating control on the canvas, inspector alternative, clear exit).
-2. Split `Inspector.tsx`: shell, object properties, template, page, multi-selection, one file per section.
-3. Split `App.tsx` into hooks: persistence, selection and editing, data import, pictures, layout and plan, printing, keyboard, workspace/UI.
-4. Performance: measure first (typing, drag, many records, many images), then fix what the numbers show.
-5. Styles: done. `src/styles/` is split into ordered files (see `index.css` for the order and the responsive scale: 620 / 850 / 1000); print rules live last in `99-print.css`. Screenshots at phone, tablet and desktop widths were identical before and after the split. Still to do: group by concern rather than history (needs the cascade untangled rule by rule) and drop rules nothing uses.
+- Test runner (`npm test`, `npm run check`) and benchmark (`npm run bench`, see `performance.md`).
+- Document model extracted (`lib/document.ts`); engine contract with validation (`src/engine/`).
+- Contextual override editing: a small control beside a selected data-driven object, **Edit this record only** in Properties, a note with **Done** while active; the toolbar toggle is gone. Page layout starts it from **Edit this record’s copy** on a selected card.
+- Inspector split into `components/inspector/` (shell, object / template / page / multi-selection, one file per section).
+- From `App.tsx` into hooks and lib: `usePrint` + `lib/preflight`, `useShortcuts`, `useFieldDrag`, `useAutosave`, `useSettled`, `useDialogs`, `useStoredState`, `lib/importFlow`. `App.tsx` went from 1,517 to about 1,300 lines.
+- Styles split into ordered files with one responsive scale; screenshots at phone, tablet and desktop widths identical before and after.
+- Performance measured at 5,000 and 30,000 records: nothing needed fixing (see `performance.md`).
+
+Still to do, in the order that pays off most:
+
+1. `App.tsx`: pictures (library dialogs, matching, web pictures), page designs and cards, and per-record override state each become a hook; selection and editing state (selection, clipboard, inline text edit, crop) into `useEditor`. What remains should be composition.
+2. Engine: rendering a preview and print-ready output from a document and a `RecordSource` without the editor (needs the SVG item renderer to stop reading React context for pictures).
+3. Styles: group by concern instead of history (untangle the cascade rule by rule) and delete rules nothing uses.
+4. More tests around placements, packet sequencing and conditions.

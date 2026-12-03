@@ -54,6 +54,8 @@ import type { PaletteState } from "./components/Palette";
 import { DataPanel } from "./components/DataPanel";
 import { DEFAULT_NAME, defaultSheet, docFromProject, mapAllTemplates, projectFromDoc, type Doc } from "./lib/document";
 import { adaptSampleDesign, decideIncoming, needsFieldMatching } from "./lib/importFlow";
+import { useStoredState } from "./hooks/useStoredState";
+import { useDialogs } from "./hooks/useDialogs";
 import { useFieldDrag } from "./hooks/useFieldDrag";
 import { useAutosave } from "./hooks/useAutosave";
 import { useSettled } from "./hooks/useSettled";
@@ -124,6 +126,7 @@ function App() {
   const fontLibrary = useFontLibrary(initial?.fonts ?? []);
 
   // ── UI state ────────────────────────────────────────────────────────────
+  const dialogs = useDialogs(shouldWelcome(!!initial));
   const [workspace, setWorkspace] = useState<Workspace>("template");
   const [showData, setShowData] = useState(false);
   /** The Output tab: every sheet that will print, together. */
@@ -138,38 +141,22 @@ function App() {
   /** The existing text object a dragged field would link to if dropped now. */
   // A freshly imported file waiting for the person to confirm how its columns map onto the template.
   const drawers = useDrawerGestures((side, open) => (side === "left" ? setDataOpen(open) : setInspectorOpen(open)));
-  const [newProjectOpen, setNewProjectOpen] = useState(false);
-  const [pasteOpen, setPasteOpen] = useState(false);
-  const [sheetsOpen, setSheetsOpen] = useState(false);
   const [pendingImport, setPendingImport] = useState<{ records: RecordRow[]; fileName: string; stage: "choose" | "map" } | null>(null);
   const [dataOpen, setDataOpen] = useState(() => window.matchMedia(WIDE_QUERY).matches);
   const [inspectorOpen, setInspectorOpen] = useState(() => window.matchMedia(WIDE_QUERY).matches);
   const [showGrid, setShowGrid] = useState(false);
   const [showRulers, setShowRulers] = useState(true);
   // Tool palettes (edit, align, arrange): floating on the canvas or docked in the toolbar, remembered in this browser.
-  const [palettes, setPalettes] = useState<Record<string, PaletteState>>(() => {
-    try { return JSON.parse(localStorage.getItem("sheetshow.palettes") ?? "{}"); } catch { return {}; }
-  });
+  const [palettes, storePalettes] = useStoredState<Record<string, PaletteState>>("sheetshow.palettes", {});
   const palette = (id: string): PaletteState => palettes[id] ?? { docked: false };
-  const setPalette = (id: string) => (state: PaletteState) => setPalettes((all) => {
-    const next = { ...all, [id]: state };
-    try { localStorage.setItem("sheetshow.palettes", JSON.stringify(next)); } catch { /* storage unavailable */ }
-    return next;
-  });
+  const setPalette = (id: string) => (state: PaletteState) => storePalettes({ ...palettes, [id]: state });
   const canDock = window.matchMedia(WIDE_QUERY).matches;
   const [snap, setSnap] = useState(true);
-  const [snapOptions, setSnapOptions] = useState<SnapOptions>(() => {
-    try { return { ...DEFAULT_SNAP_OPTIONS, ...JSON.parse(localStorage.getItem("sheetshow.snapOptions") ?? "{}") }; } catch { return DEFAULT_SNAP_OPTIONS; }
-  });
-  const changeSnapOptions = (next: SnapOptions) => { setSnapOptions(next); try { localStorage.setItem("sheetshow.snapOptions", JSON.stringify(next)); } catch { /* storage unavailable */ } };
+  const [snapOptions, changeSnapOptions] = useStoredState<SnapOptions>("sheetshow.snapOptions", DEFAULT_SNAP_OPTIONS, (stored) => ({ ...DEFAULT_SNAP_OPTIONS, ...(stored as Partial<SnapOptions>) }));
   const [preview, setPreview] = useState(false);
   const printer = usePrinterCalibration();
-  const [galleryOpen, setGalleryOpen] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [welcomeOpen, setWelcomeOpen] = useState(() => shouldWelcome(!!initial));
   const guide = useGuide();
   const [tour, setTour] = useState<TourId | null>(null);
-  const [recordsOpen, setRecordsOpen] = useState(false);
   const [showFieldNames, setShowFieldNames] = useState(false);
   const [instanceMode, setInstanceMode] = useState(false);
   const [instanceSel, setInstanceSel] = useState<InstanceSelection | null>(null);
@@ -752,7 +739,7 @@ function App() {
   const combineImport = (rows: RecordRow[]) => { recordHistory.set(() => rows); setPendingImport(null); };
   /** Records that came from somewhere other than a file (pasted cells, a Google Sheet): ask replace, add or merge. */
   const importRecords = (records: RecordRow[], name: string) => {
-    setPasteOpen(false); setSheetsOpen(false);
+    dialogs.set("paste", false); dialogs.set("sheets", false);
     if (!records.length) { window.alert("No records were found."); return; }
     beginImport(records, name);
   };
@@ -865,7 +852,7 @@ function App() {
   const { fieldDrag, dropTargetId, justDragged, startFieldDrag } = useFieldDrag({
     canTarget: (id) => itemsRef.current.find((i) => i.id === id)?.type === "text",
     onDrop: (field, x, y) => { if (field.startsWith("@tpl:")) dropTemplate(field.slice(5), x, y); else dropField(field, x, y); },
-    onDropped: () => { if (!window.matchMedia(WIDE_QUERY).matches) { setDataOpen(false); setRecordsOpen(false); } },
+    onDropped: () => { if (!window.matchMedia(WIDE_QUERY).matches) { setDataOpen(false); dialogs.set("records", false); } },
   });
 
   // ── Projects: autosave to this browser, plus save / open as a file ──
@@ -885,7 +872,7 @@ function App() {
   };
   /** A blank project: an empty design at the chosen size, and a data table with one empty column to start filling in. */
   const createBlankProject = async (size: { width: number; height: number }, sheet: Sheet) => {
-    setNewProjectOpen(false);
+    dialogs.set("newProject", false);
     await library.clear();
     setShowData(false); setWorkspace("template"); setPreview(false);
     await applyProject({ version: 1, name: "Untitled project", fileName: "data.csv", records: [{ Name: "" }], items: [], template: size, sheet, fonts: [] });
@@ -893,7 +880,7 @@ function App() {
   /** Starts a new project from a gallery template. The image library is kept. */
   const useTemplate = async (project: Project) => {
     if (!window.confirm(`Start from “${project.name}”? This replaces your current project (its design, data and page layout).`)) return;
-    setGalleryOpen(false); setShowData(false); setWorkspace("template"); setPreview(false);
+    dialogs.set("gallery", false); setShowData(false); setWorkspace("template"); setPreview(false);
     await applyProject(project);
   };
   const openProject = async (file: File) => {
@@ -901,12 +888,11 @@ function App() {
     catch (error) { window.alert(error instanceof Error ? error.message : "That project file could not be opened."); }
   };
   /** One .sheetshow file. When the project uses library pictures you choose whether they travel inside it (a larger file). */
-  const [saveOpen, setSaveOpen] = useState(false);
   const writeFile = async (options: { pictures: boolean; shrink: boolean }) => {
-    setSaveOpen(false);
+    dialogs.set("save", false);
     downloadBlob(await projectFile(snapshot(), library.assets, library.blobOf, options), projectFileName(docName));
   };
-  const saveToFile = () => { if (library.assets.length) setSaveOpen(true); else void writeFile({ pictures: false, shrink: false }); };
+  const saveToFile = () => { if (library.assets.length) dialogs.set("save", true); else void writeFile({ pictures: false, shrink: false }); };
 
   // ── Data table edits (all undoable with the Data view's own undo) ──
   const idSet = (ids: string[]) => new Set(ids);
@@ -1051,7 +1037,7 @@ function App() {
   // The first time a tab opens, offer its tour (once; switch tours off, or replay them, in Help).
   const tourPlace: TourId = showData ? "data" : workspace;
   const tourOk = !showOutput;
-  const quiet = !welcomeOpen && !helpOpen && !tour && !newProjectOpen && !pasteOpen && !sheetsOpen && !galleryOpen && !libraryDialog && !auditDialog;
+  const quiet = !dialogs.welcome && !dialogs.help && !tour && !dialogs.newProject && !dialogs.paste && !dialogs.sheets && !dialogs.gallery && !libraryDialog && !auditDialog;
   useEffect(() => {
     if (!guide.tours || guide.tourSeen[tourPlace] || !quiet || !tourOk) return;
     const timer = window.setTimeout(() => setTour(tourPlace), 900);
@@ -1084,14 +1070,14 @@ function App() {
   return (
     <ImageContext.Provider value={{ resolver: library.resolver, urlFor: library.urlFor }}>
     <div className="app-shell">
-      <Topbar workspace={showOutput ? "output" : showData ? "data" : workspace} onWorkspace={(tab) => { if (tab === "data") { setShowData(true); setShowOutput(false); setSelectedIds([]); } else if (tab === "output") { setShowOutput(true); setShowData(false); setSelectedIds([]); } else { setShowData(false); setShowOutput(false); switchWorkspace(tab); } }} onPrint={printNow} onHelp={() => setHelpOpen(true)} name={docName} onName={setDocName} saveState={saveState} onNew={() => setNewProjectOpen(true)} onGallery={() => setGalleryOpen(true)} onOpen={openProject} onSave={saveToFile} />
+      <Topbar workspace={showOutput ? "output" : showData ? "data" : workspace} onWorkspace={(tab) => { if (tab === "data") { setShowData(true); setShowOutput(false); setSelectedIds([]); } else if (tab === "output") { setShowOutput(true); setShowData(false); setSelectedIds([]); } else { setShowData(false); setShowOutput(false); switchWorkspace(tab); } }} onPrint={printNow} onHelp={() => dialogs.set("help", true)} name={docName} onName={setDocName} saveState={saveState} onNew={() => dialogs.set("newProject", true)} onGallery={() => dialogs.set("gallery", true)} onOpen={openProject} onSave={saveToFile} />
 
       {showData && (
         <main className="workspace">
           <DataTable
             rows={records} columns={fields} fileName={fileName}
             canUndo={recordHistory.canUndo} canRedo={recordHistory.canRedo} onUndo={recordHistory.undo} onRedo={recordHistory.redo}
-            onImport={importData} onPasteData={() => setPasteOpen(true)} onGoogleSheet={() => setSheetsOpen(true)} sort={dataSort} {...dataActions}
+            onImport={importData} onPasteData={() => dialogs.set("paste", true)} onGoogleSheet={() => dialogs.set("sheets", true)} sort={dataSort} {...dataActions}
           />
         </main>
       )}
@@ -1116,7 +1102,7 @@ function App() {
 
         <div className={`content-frame${dataOpen ? " data-open" : ""}${inspectorOpen ? " inspector-open" : ""}${drawers.live ? " drawer-live" : ""}`} style={drawers.vars}>
           <div className={`drawer-slot left${dataOpen ? " open" : ""}`} {...({ inert: dataOpen ? undefined : "" } as Record<string, unknown>)}>
-            <DataPanel chrome={{ header: (e) => drawers.start("left", e, "swipe", 10), consumeSwipe: drawers.consumeSwipe }} onPasteData={() => setPasteOpen(true)} onGoogleSheet={() => setSheetsOpen(true)} fileName={fileName} fields={fields} recordCount={activeRecords.length} totalRecords={records.length} hasTextSelected={selected?.type === "text"} onImport={importData} onField={bindField} onFieldPointerDown={startFieldDrag} workspace={workspace} templates={variants.map((v, i) => ({ id: v.id, name: v.name, letter: String.fromCharCode(65 + i), count: placements.filter((c) => (c.variantId ?? "") === v.id).length }))} onAddTemplate={(id) => addCard(id)} cardCount={slots} perSheet={perSheet} dragging={!!fieldDrag} onClose={() => setDataOpen(false)}
+            <DataPanel chrome={{ header: (e) => drawers.start("left", e, "swipe", 10), consumeSwipe: drawers.consumeSwipe }} onPasteData={() => dialogs.set("paste", true)} onGoogleSheet={() => dialogs.set("sheets", true)} fileName={fileName} fields={fields} recordCount={activeRecords.length} totalRecords={records.length} hasTextSelected={selected?.type === "text"} onImport={importData} onField={bindField} onFieldPointerDown={startFieldDrag} workspace={workspace} templates={variants.map((v, i) => ({ id: v.id, name: v.name, letter: String.fromCharCode(65 + i), count: placements.filter((c) => (c.variantId ?? "") === v.id).length }))} onAddTemplate={(id) => addCard(id)} cardCount={slots} perSheet={perSheet} dragging={!!fieldDrag} onClose={() => setDataOpen(false)}
               layerCount={(inLayoutEdit ? instItems : liveItems).length}
               layers={<LayersPanel items={inLayoutEdit ? instItems : liveItems} selectedItems={inLayoutEdit && instItem ? [instItem] : workspace === "layout" ? [] : selectedItems} flat={!!instanceBanner}
                 onSelect={(ids) => (inLayoutEdit && instanceSel ? setInstanceSel({ recordId: instanceSel.recordId, itemId: ids[0] }) : setSelectedIds(ids))}
@@ -1193,8 +1179,8 @@ function App() {
             </div>
 
             <RecordsDrawer
-              open={recordsOpen} records={activeRecords} fields={fields} current={recordIndex} excluded={records.length - activeRecords.length}
-              onPick={(index) => { setRecordIndex(index); if (stack) patchView({ pan: panForPage(sheetOf(index), view.zoom) }); if (!window.matchMedia(WIDE_QUERY).matches) setRecordsOpen(false); }} onClose={() => setRecordsOpen(false)}
+              open={dialogs.records} records={activeRecords} fields={fields} current={recordIndex} excluded={records.length - activeRecords.length}
+              onPick={(index) => { setRecordIndex(index); if (stack) patchView({ pan: panForPage(sheetOf(index), view.zoom) }); if (!window.matchMedia(WIDE_QUERY).matches) dialogs.set("records", false); }} onClose={() => dialogs.set("records", false)}
               onCellPointerDown={startFieldDrag} justDragged={() => justDragged.current} dragging={!!fieldDrag}
               pageOf={workspace === "layout" ? (index) => sheetOf(index) : undefined} currentPage={currentPage}
               sort={dataSort} onSort={dataActions.onSort} onReorderColumn={dataActions.onReorderColumn}
@@ -1256,7 +1242,7 @@ function App() {
           total={pagedNav ? pageCount : activeRecords.length}
           preview={fields.map((f) => (currentRecord[f] ?? "").trim()).filter(Boolean).join(" · ")}
           onStep={stepRecord}
-          drawerOpen={recordsOpen} onToggleDrawer={() => setRecordsOpen((o) => !o)}
+          drawerOpen={dialogs.records} onToggleDrawer={() => dialogs.set("records", !dialogs.records)}
           showNames={showFieldNames} onToggleNames={workspace === "template" ? () => setShowFieldNames((v) => !v) : undefined}
         />
       </main>
@@ -1274,12 +1260,12 @@ function App() {
         <MatchReviewDialog item={items.find((i) => i.id === reviewItemId)!} records={activeRecords} library={library} onOverrides={(changes) => setOverrides(reviewItemId, changes)} onClose={() => setReviewItemId(null)} />
       )}
 
-      {saveOpen && <SaveDialog pictureCount={library.assets.length} size={embeddedSize(library.assets, library.blobOf)} fileName={projectFileName(docName)} onSave={writeFile} onCancel={() => setSaveOpen(false)} />}
-      {welcomeOpen && <WelcomeDialog onClose={() => setWelcomeOpen(false)} onGo={(place) => { if (place === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(place); } }} />}
-      {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} onReplayWelcome={() => { setHelpOpen(false); setWelcomeOpen(true); }} onStartTour={(id) => { setHelpOpen(false); if (id === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(id); } window.setTimeout(() => setTour(id), 350); }} />}
+      {dialogs.save && <SaveDialog pictureCount={library.assets.length} size={embeddedSize(library.assets, library.blobOf)} fileName={projectFileName(docName)} onSave={writeFile} onCancel={() => dialogs.set("save", false)} />}
+      {dialogs.welcome && <WelcomeDialog onClose={() => dialogs.set("welcome", false)} onGo={(place) => { if (place === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(place); } }} />}
+      {dialogs.help && <HelpDialog onClose={() => dialogs.set("help", false)} onReplayWelcome={() => { dialogs.set("help", false); dialogs.set("welcome", true); }} onStartTour={(id) => { dialogs.set("help", false); if (id === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(id); } window.setTimeout(() => setTour(id), 350); }} />}
       {tour && <TourOverlay key={tour} tour={tour} onClose={() => setTour(null)} />}
       <TapTips />
-      {galleryOpen && <TemplateGalleryDialog onUse={useTemplate} onClose={() => setGalleryOpen(false)} />}
+      {dialogs.gallery && <TemplateGalleryDialog onUse={useTemplate} onClose={() => dialogs.set("gallery", false)} />}
       {auditDialog && <TextAuditDialog issues={issues} itemId={auditDialog.itemId} onFix={(issue) => fixOnPage(issue.recordId, issue.itemId)} onClose={() => setAuditDialog(null)} />}
 
       {status && (
@@ -1289,7 +1275,7 @@ function App() {
         </div>
       )}
 
-      {newProjectOpen && <NewProjectDialog baseSheet={sheet} onCreate={createBlankProject} onCancel={() => setNewProjectOpen(false)} />}
+      {dialogs.newProject && <NewProjectDialog baseSheet={sheet} onCreate={createBlankProject} onCancel={() => dialogs.set("newProject", false)} />}
       {warnPopup && (() => {
         const list = textTrouble.byItem.get(warnPopup.itemId) ?? [];
         const item = items.find((i) => i.id === warnPopup.itemId);
@@ -1309,8 +1295,8 @@ function App() {
           </>
         );
       })()}
-      {pasteOpen && <PasteDialog onUse={importRecords} onCancel={() => setPasteOpen(false)} />}
-      {sheetsOpen && <SheetsDialog onUse={importRecords} onPasteInstead={() => { setSheetsOpen(false); setPasteOpen(true); }} onCancel={() => setSheetsOpen(false)} />}
+      {dialogs.paste && <PasteDialog onUse={importRecords} onCancel={() => dialogs.set("paste", false)} />}
+      {dialogs.sheets && <SheetsDialog onUse={importRecords} onPasteInstead={() => { dialogs.set("sheets", false); dialogs.set("paste", true); }} onCancel={() => dialogs.set("sheets", false)} />}
       {pendingImport?.stage === "choose" && (
         <ImportDialog
           fileName={pendingImport.fileName} incoming={pendingImport.records} existing={records} existingColumns={fields}
