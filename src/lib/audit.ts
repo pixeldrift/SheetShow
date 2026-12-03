@@ -1,5 +1,5 @@
 import type { DesignItem, RecordMeta, RecordRow } from "../types";
-import { PX_PER_IN, fieldDisplayName, valueFor } from "./data";
+import { PX_PER_IN, fieldDisplayName, valueFor, valueWithMap } from "./data";
 import { layoutText, type TextIssue } from "./text";
 import { paddingsOf } from "./shape";
 
@@ -23,7 +23,8 @@ export const itemLabel = (item: DesignItem) => (item.field ? fieldDisplayName(it
  * a box you can see (one with a background or frame).
  */
 export function textProblem(item: DesignItem, record: RecordRow, meta: RecordMeta, card: { w: number; h: number }): { kind: TextProblemKind; atMin: boolean } | null {
-  const layout = layoutText(item, valueFor(item, record, meta), item.w * PX_PER_IN, item.h * PX_PER_IN);
+  const mapped = item.runs?.length ? valueWithMap(item, record, meta) : null;
+  const layout = mapped ? layoutText(item, mapped.text, item.w * PX_PER_IN, item.h * PX_PER_IN, mapped.src) : layoutText(item, valueFor(item, record, meta), item.w * PX_PER_IN, item.h * PX_PER_IN);
   if (!layout.issue) return null;
   if (layout.issue === "truncated") return { kind: "truncated", atMin: layout.atMin };
   if (item.rotation) return null; // the extents of turned text aren't measured here

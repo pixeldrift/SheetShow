@@ -1,5 +1,5 @@
 import type { DesignItem, LabelPreset, RecordMeta, RecordRow } from "../types";
-import { mergeText, specialValues } from "./merge";
+import { mergeMapped, mergeText, specialValues } from "./merge";
 
 export const PX_PER_IN = 96;
 export const uid = () => Math.random().toString(36).slice(2, 9);
@@ -97,6 +97,16 @@ function rawValueFor(item: DesignItem, record: RecordRow, meta: RecordMeta): str
     case "__page_count": return String(meta.pageCount);
     default: return record[item.field] ?? "—";
   }
+}
+
+/**
+ * What a text object shows, and (for text with character styles) where each character came from in the typed text.
+ * Linked fields and unstyled text have no map.
+ */
+export function valueWithMap(item: DesignItem, record: RecordRow, meta: RecordMeta): { text: string; src: number[] | null } {
+  if (item.field || !item.runs?.length) return { text: valueFor(item, record, meta), src: null };
+  const merged = mergeMapped(item.text ?? "", record, specialValues(meta));
+  return { text: merged.text, src: merged.src }; // capitals are applied while laying out, because a stretch can have its own setting
 }
 
 /** What a text object shows for a record: its field or merge text, in capitals when All caps is on. */

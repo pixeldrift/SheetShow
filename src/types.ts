@@ -1,6 +1,16 @@
 export type RecordRow = Record<string, string>;
 export type Workspace = "template" | "layout";
 
+/** The character-level settings a stretch of text can override. Anything not set comes from the text object itself. */
+export type CharStyle = {
+  fontFamily?: string; fontSize?: number; color?: string; weight?: number; italic?: boolean; underline?: boolean; letterSpacing?: number;
+  caps?: boolean;
+  /** Paragraph settings (a paragraph is the text between line breaks): the style at its first character rules it. */
+  align?: "left" | "center" | "right"; lineHeight?: number;
+};
+/** A stretch of the template text (character positions in the text as typed, field tags counted as their raw {{…}} text) with its own style. */
+export type TextRun = { from: number; to: number; style: CharStyle };
+
 export type DesignItem = {
   id: string;
   type: "text" | "rect" | "image" | "line";
@@ -61,6 +71,8 @@ export type DesignItem = {
   radii?: [number, number, number, number];
   /** Frame / border thickness in points. */
   strokeWidth?: number;
+  /** Character styles inside one text object: parts of the text that differ from the rest. */
+  runs?: TextRun[];
   /** Border line style (default solid). */
   strokeStyle?: "solid" | "dashed" | "dotted";
   /** A line runs between two corners of its box. By default it starts at the top left and ends at the bottom right; these flip where it starts. */

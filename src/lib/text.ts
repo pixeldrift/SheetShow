@@ -1,4 +1,5 @@
-import type { DesignItem } from "../types";
+import type { CharStyle, DesignItem } from "../types";
+import { runAt } from "./runs";
 import { PX_PER_IN } from "./data";
 import { paddingsOf } from "./shape";
 import { fontStack } from "./fonts";
@@ -83,7 +84,14 @@ export type TextLayout = {
   atMin: boolean;
   /** Width (px) of the longest line as drawn. */
   textW: number;
+  /** For text with character styles: each line as styled pieces. */
+  rich?: RichLine[];
 };
+
+/** A stretch of one line drawn in one style. */
+export type RichPiece = { text: string; style: ResolvedStyle; width: number };
+export type ResolvedStyle = { fontFamily?: string; fontPx: number; weight: number; italic: boolean; underline: boolean; caps: boolean; color: string; spacing: number };
+export type RichLine = { pieces: RichPiece[]; width: number; align: "left" | "center" | "right"; /** The largest type on the line, px. */ fontPx: number; /** Room the line takes, px. */ height: number };
 
 const TOL = 0.5;
 const sizeCache = new Map<string, { size: number; atMin: boolean }>();
@@ -110,7 +118,8 @@ function truncate(lines: string[], item: DesignItem, w: number, h: number, ignor
  * Lays text out in a w × h (px) box and decides what happens when it doesn't fit.
  * Auto-fit modes pick the largest size that fits (never below the minimum); "overflow" decides what to do if it still won't.
  */
-export function layoutText(source: DesignItem, text: string, outerW: number, outerH: number): TextLayout {
+export function layoutText(source: DesignItem, text: string, outerW: number, outerH: number, srcOf?: number[] | null): TextLayout {
+  if (srcOf && source.runs?.length) return layoutRichCached(source, text, srcOf, outerW, outerH);
   // The same text is laid out again and again (every redraw, and once per record by the text-fit check), so the answer is remembered.
   const key = [text, outerW.toFixed(2), outerH.toFixed(2), source.fontSize, source.fontFamily, source.weight, source.italic, source.letterSpacing, source.kerning, source.lineHeight, source.wrap, source.autoFit, source.minFontSize, source.overflow, paddingsOf(source).join(",")].join("\u0001");
   const hit = layoutCache.get(key);
@@ -166,4 +175,158 @@ function computeLayout(source: DesignItem, text: string, outerW: number, outerH:
     else issue = "spill";
   }
   return { item, lines, fontPx, needH: needH + pt + pb, issue, atMin, textW: widest(lines, item) };
+}
+
+
+// ───────────────────────── Text with character styles ─────────────────────────
+
+const resolveStyle = (item: DesignItem, run: CharStyle | undefined, scale: number): ResolvedStyle => ({
+  fontFamily: run?.fontFamily ?? item.fontFamily,
+  fontPx: ((run?.fontSize ?? item.fontSize ?? 12) * scale * PX_PER_IN) / 72,
+  weight: run?.weight ?? item.weight ?? 500,
+  italic: run?.italic ?? !!item.italic,
+  underline: run?.underline ?? !!item.underline, caps: run?.caps ?? !!item.caps,
+  color: run?.color ?? item.color ?? "#34443d",
+  spacing: (((run?.letterSpacing ?? item.letterSpacing ?? 0) / 1000) * ((run?.fontSize ?? item.fontSize ?? 12) * scale * PX_PER_IN)) / 72,
+});
+export const richFont = (s: ResolvedStyle) => `${s.italic ? "italic " : ""}${s.weight} ${s.fontPx}px ${fontStack(s.fontFamily)}`;
+const pieceWidths = new Map<string, number>();
+const pieceWidth = (text: string, s: ResolvedStyle, kerning: boolean) => {
+  const key = `${richFont(s)}|${s.spacing.toFixed(3)}|${kerning ? "k" : "n"}|${text}`;
+  let w = pieceWidths.get(key);
+  if (w === undefined) {
+    const ctx = measure();
+    ctx.font = richFont(s);
+    (ctx as CanvasRenderingContext2D & { fontKerning?: string }).fontKerning = kerning ? "auto" : "none";
+    w = ctx.measureText(text).width + text.length * s.spacing;
+    if (pieceWidths.size > 60000) pieceWidths.clear();
+    pieceWidths.set(key, w);
+  }
+  return w;
+};
+
+type Token = { kind: "space" | "word" | "nl"; text: string; style: ResolvedStyle; para: CharStyle | undefined };
+
+/** Wraps styled text into lines. Breaks happen only at spaces; a word whose letters are styled differently stays in one piece. */
+function richLines(item: DesignItem, text: string, srcOf: number[], w: number, scale: number, wrap: boolean): RichLine[] {
+  const kerning = item.kerning !== false;
+  const base = resolveStyle(item, undefined, scale);
+  const styles = new Map<CharStyle | undefined, ResolvedStyle>();
+  const styleOf = (run: CharStyle | undefined) => { let r = styles.get(run); if (!r) { r = resolveStyle(item, run, scale); styles.set(run, r); } return r; };
+  // 1. Tokens: words, spaces and line breaks, each in one style.
+  const tokens: Token[] = [];
+  let i = 0, atStart = true;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === "\n") { tokens.push({ kind: "nl", text: "\n", style: base, para: runAt(item.runs, srcOf[i]) }); i++; atStart = true; continue; }
+    const run = runAt(item.runs, srcOf[i]);
+    const para = atStart ? run : undefined;
+    atStart = false;
+    const kind: Token["kind"] = /\s/.test(ch) ? "space" : "word";
+    let j = i + 1;
+    while (j < text.length && text[j] !== "\n" && (/\s/.test(text[j]) ? "space" : "word") === kind && runAt(item.runs, srcOf[j]) === run) j++;
+    const style = styleOf(run);
+    tokens.push({ kind, text: style.caps ? text.slice(i, j).toUpperCase() : text.slice(i, j), style, para });
+    i = j;
+  }
+  // 2. Lines: words that touch (no space between, even across a style change) move together.
+  const lines: RichLine[] = [];
+  let pieces: RichPiece[] = [], width = 0, hasWord = false;
+  let paraStyle: CharStyle | undefined, newPara = true;
+  const finish = () => {
+    while (pieces.length && !pieces[pieces.length - 1].text.trim()) { width -= pieces[pieces.length - 1].width; pieces.pop(); }
+    const merged: RichPiece[] = [];
+    for (const p of pieces) { const last = merged[merged.length - 1]; if (last && last.style === p.style) { last.text += p.text; last.width += p.width; } else merged.push({ ...p }); }
+    const fontPx = merged.length ? Math.max(...merged.map((p) => p.style.fontPx)) : base.fontPx;
+    lines.push({ pieces: merged, width: Math.max(0, width), align: paraStyle?.align ?? item.align ?? "left", fontPx, height: fontPx * (paraStyle?.lineHeight ?? item.lineHeight ?? 1.2) });
+    pieces = []; width = 0; hasWord = false;
+  };
+  for (let t = 0; t < tokens.length; t++) {
+    const tok = tokens[t];
+    if (newPara) { paraStyle = tok.para; newPara = false; }
+    if (tok.kind === "nl") { finish(); newPara = true; continue; }
+    if (tok.kind === "space") { if (hasWord || !lines.length || pieces.length === 0 && !wrap) { const pw = pieceWidth(tok.text, tok.style, kerning); pieces.push({ text: tok.text, style: tok.style, width: pw }); width += pw; } continue; }
+    const group: Token[] = [tok];
+    while (t + 1 < tokens.length && tokens[t + 1].kind === "word") group.push(tokens[++t]);
+    const gw = group.reduce((n, g) => n + pieceWidth(g.text, g.style, kerning), 0);
+    if (wrap && hasWord && width + gw > w) finish();
+    for (const g of group) { const pw = pieceWidth(g.text, g.style, kerning); pieces.push({ text: g.text, style: g.style, width: pw }); width += pw; }
+    hasWord = true;
+  }
+  finish();
+  return lines;
+}
+
+const totalHeight = (lines: RichLine[]) => lines.reduce((n, l) => n + l.height, 0);
+
+/** Cuts the last line short and ends it with "…" so it fits `w`. */
+function ellipsizeRich(line: RichLine, w: number, mark: boolean, item: DesignItem): RichLine {
+  const kerning = item.kerning !== false;
+  const pieces = line.pieces.map((p) => ({ ...p }));
+  const last = () => pieces[pieces.length - 1];
+  const dotsStyle = last()?.style ?? resolveStyle(item, undefined, 1);
+  const dots = mark ? "…" : "";
+  const dotsW = dots ? pieceWidth(dots, dotsStyle, kerning) : 0;
+  let width = pieces.reduce((n, p) => n + p.width, 0);
+  while (pieces.length && width + dotsW > w) {
+    const p = last();
+    if (p.text.length <= 1) { width -= p.width; pieces.pop(); continue; }
+    p.text = p.text.slice(0, -1).trimEnd();
+    const nw = pieceWidth(p.text, p.style, kerning);
+    width += nw - p.width; p.width = nw;
+  }
+  if (dots) pieces.push({ text: dots, style: dotsStyle, width: dotsW });
+  return { ...line, pieces, width: width + dotsW };
+}
+
+const richCache = new Map<string, TextLayout>();
+function layoutRichCached(source: DesignItem, text: string, srcOf: number[], outerW: number, outerH: number): TextLayout {
+  const key = [text, source.text, JSON.stringify(source.runs), outerW.toFixed(2), outerH.toFixed(2), source.fontSize, source.fontFamily, source.weight, source.italic, source.letterSpacing, source.kerning, source.lineHeight, source.wrap, source.autoFit, source.minFontSize, source.overflow, source.underline, source.color, paddingsOf(source).join(",")].join("\u0001");
+  const hit = richCache.get(key);
+  if (hit) return hit;
+  const layout = layoutRich(source, text, srcOf, outerW, outerH);
+  if (richCache.size > 300) richCache.clear();
+  richCache.set(key, layout);
+  return layout;
+}
+
+function layoutRich(source: DesignItem, text: string, srcOf: number[], outerW: number, outerH: number): TextLayout {
+  const [pt, pr, pb, pl] = paddingsOf(source).map((v) => v * PX_PER_IN);
+  const w = Math.max(8, outerW - pl - pr), h = Math.max(8, outerH - pt - pb);
+  const mode: string = source.autoFit ?? "off";
+  const baseSize = source.fontSize ?? 12;
+  const wrap = source.wrap !== false && mode !== "width";
+  let scale = 1, atMin = false;
+  const layout = (k: number) => richLines(source, text, srcOf, w, k, wrap);
+  const widest = (lines: RichLine[]) => Math.max(0, ...lines.map((l) => l.width));
+  if (mode !== "off") {
+    const min = Math.max(2, source.minFontSize ?? 4), max = Math.max(min, mode === "fit" ? 300 : baseSize);
+    const fits = (k: number) => { const lines = layout(k); return widest(lines) <= w + TOL && (mode === "width" || totalHeight(lines) <= h + TOL); };
+    const kMin = min / baseSize, kMax = max / baseSize;
+    if (fits(kMax)) scale = kMax;
+    else if (!fits(kMin)) { scale = kMin; atMin = true; }
+    else { let lo = kMin, hi = kMax; for (let n = 0; n < 12; n++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; } scale = lo; }
+    scale = Math.floor(scale * baseSize * 10) / 10 / baseSize;
+  }
+  let lines = layout(scale);
+  const needH = totalHeight(lines);
+  const baseFontPx = (baseSize * scale * PX_PER_IN) / 72;
+  const tooWide = widest(lines) > w + TOL;
+  const tooTall = mode !== "width" && needH > h + Math.max(TOL, baseFontPx * 0.2);
+  let issue: TextIssue | null = null;
+  if (tooWide || tooTall) {
+    if (source.overflow === "truncate" || source.overflow === "cut") {
+      const mark = source.overflow === "truncate";
+      let keep = lines.length;
+      if (tooTall && mode !== "width") { let acc = 0; keep = 0; for (const l of lines) { if (keep > 0 && acc + l.height > h + TOL) break; acc += l.height; keep++; } }
+      const cutShort = keep < lines.length;
+      lines = lines.slice(0, keep).map((l, i) => (i === keep - 1 && cutShort ? ellipsizeRich(l, w, mark, source) : l.width > w + TOL ? ellipsizeRich(l, w, mark, source) : l));
+      issue = "truncated";
+    } else if (source.overflow === "clip") issue = "truncated";
+    else issue = "spill";
+  }
+  return {
+    item: { ...source, fontSize: baseSize * scale }, lines: lines.map((l) => l.pieces.map((p) => p.text).join("")), fontPx: baseFontPx,
+    needH: totalHeight(lines) + pt + pb, issue, atMin, textW: widest(lines), rich: lines,
+  };
 }

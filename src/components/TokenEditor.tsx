@@ -1,12 +1,23 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { buildEditorHtml, findTags } from "../lib/tokenHtml";
 import type { TokenMode } from "../lib/tokenMode";
+import type { TextRun } from "../types";
+import { remapRuns } from "../lib/runs";
 
 export type TokenEditorHandle = { focus: (where?: "select" | "end") => void; blur: () => void; element: HTMLDivElement | null };
 
 type Props = {
   value: string;
-  onChange: (value: string) => void;
+  /** `runs` are the character styles, moved along with the edit. */
+  onChange: (value: string, runs?: TextRun[]) => void;
+  /** Character styles over the text. */
+  runs?: TextRun[];
+  /** Called when the selection (or caret) moves inside the editor; null when it leaves. */
+  onSelect?: (range: [number, number] | null) => void;
+  /** Keeps this stretch highlighted while the editor is not focused (for example while a setting is chosen elsewhere). */
+  hold?: [number, number] | null;
+  /** Canvas zoom for sized text; 1 in the panel. */
+  fontScale?: number;
   mode: TokenMode;
   /** Field names, to flag unknown ones. */
   fields: string[];
@@ -25,7 +36,7 @@ function serialize(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return (node as Text).data;
   if (node instanceof HTMLElement) {
     if (node.classList.contains("te-chip")) return node.dataset.raw ?? "";
-    if (node.classList.contains("te-pad")) return "";
+    if (node.classList.contains("te-pad")) return (node.textContent ?? "").replace(/\u200b/g, ""); // text typed after a final line break lands here
     if (node.tagName === "BR") return "\n";
   }
   let out = "";
@@ -67,11 +78,11 @@ function locate(root: HTMLElement, offset: number): { node: Node; offset: number
  * A text editor that understands {{tokens}}. In chips mode every token is a chip except the one the caret is in, which turns
  * into plain text so it can be edited; in text mode all tokens stay text, color-coded. Either way the value is plain text.
  */
-export const TokenEditor = forwardRef<TokenEditorHandle, Props>(function TokenEditor({ value, onChange, mode, fields, className, style, ariaLabel, placeholder, onBlur, onKeyDown, onPointerDown }, handle) {
+export const TokenEditor = forwardRef<TokenEditorHandle, Props>(function TokenEditor({ value, onChange, runs, onSelect, hold, fontScale, mode, fields, className, style, ariaLabel, placeholder, onBlur, onKeyDown, onPointerDown }, handle) {
   const root = useRef<HTMLDivElement>(null);
   const shown = useRef({ value: "", mode: "" as string, active: -2 });
-  const latest = useRef({ value, mode, fields, onChange });
-  latest.current = { value, mode, fields, onChange };
+  const latest = useRef({ value, mode, fields, onChange, runs, hold, fontScale, onSelect });
+  latest.current = { value, mode, fields, onChange, runs, hold, fontScale, onSelect };
   const composing = useRef(false);
   const history = useRef<{ v: string; c: [number, number] }[]>([{ v: value, c: [value.length, value.length] }]);
   const historyAt = useRef(0);
@@ -100,19 +111,22 @@ export const TokenEditor = forwardRef<TokenEditorHandle, Props>(function TokenEd
     if (!el) return;
     const focused = document.activeElement === el;
     const collapsed = caret && caret[0] === caret[1] ? caret[0] : null;
-    const { html, activeStart } = buildEditorHtml(text, latest.current.mode, focused ? collapsed ?? (caret ? null : null) : null, latest.current.fields);
+    const { html, activeStart } = buildEditorHtml(text, latest.current.mode, focused ? collapsed ?? (caret ? null : null) : null, latest.current.fields, latest.current.runs, focused ? null : latest.current.hold, latest.current.fontScale);
     el.innerHTML = html;
     shown.current = { value: text, mode: latest.current.mode, active: activeStart };
     if (focused && caret) setCaret(caret[0], caret[1]);
   };
 
   const commit = (text: string, caret: [number, number], coalesce = false) => {
+    const before = shown.current.value;
+    const nextRuns = remapRuns(before, text, latest.current.runs);
+    latest.current = { ...latest.current, runs: nextRuns };
     draw(text, caret);
     const now = Date.now();
     if (coalesce && now - lastPush.current < 600 && historyAt.current === history.current.length - 1) history.current[historyAt.current] = { v: text, c: caret };
     else { history.current = [...history.current.slice(0, historyAt.current + 1), { v: text, c: caret }]; historyAt.current = history.current.length - 1; }
     lastPush.current = now;
-    if (text !== latest.current.value) latest.current.onChange(text);
+    if (text !== latest.current.value) latest.current.onChange(text, nextRuns);
   };
 
   // Outside changes (undo elsewhere, a mode switch, a new field list) redraw.
@@ -121,14 +135,16 @@ export const TokenEditor = forwardRef<TokenEditorHandle, Props>(function TokenEd
     if (!el) return;
     if (shown.current.value !== value || shown.current.mode !== mode) draw(value, caretNow());
     else if (document.activeElement !== el) draw(value, null);
-  }, [value, mode, fields.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [value, mode, fields.join("|"), JSON.stringify(runs), hold?.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Moving the caret into or out of a token swaps it between chip and text.
   useEffect(() => {
     const onSelection = () => {
       const el = root.current;
-      if (!el || document.activeElement !== el || composing.current || latest.current.mode !== "chips") return;
+      if (!el || document.activeElement !== el || composing.current) return;
       const c = caretNow();
+      if (c) latest.current.onSelect?.(c);
+      if (latest.current.mode !== "chips") return;
       if (!c) return;
       const text = shown.current.value;
       const caret = c[0] === c[1] ? c[0] : null;

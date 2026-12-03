@@ -1282,3 +1282,6 @@ html,body{touch-action:manipulation}
 .save-option span{display:flex;flex-direction:column;gap:2px}
 .save-option small{font-size:11px;color:#8f968d;line-height:1.4}
 .save-option.disabled{opacity:.5}
+.te-hold{background:#cfe1d6;border-radius:2px}
+.range-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:7px 10px;border-radius:8px;background:#e4f0e7;border:1px solid #a9cdb6;font-size:12px;color:#2f4a3a}
+.range-banner .link-button{min-height:32px;padding:0 6px}
