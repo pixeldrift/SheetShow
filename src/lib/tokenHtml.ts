@@ -1,4 +1,6 @@
 import { SPECIAL_NAMES } from "./merge";
+import type { CharStyle, TextRun } from "../types";
+import { fontStack } from "./fonts";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -51,12 +53,32 @@ export const tagField = (tag: Tag) => tag.inner.replace(/^\?/, "").split("|")[0]
  * The editor's HTML for a text. `caret` is the collapsed caret position (or null when not focused): the tag it sits inside is
  * shown as raw text; every other tag is a chip (in chips mode) or color-coded raw text (in text mode).
  */
-export function buildEditorHtml(text: string, mode: "chips" | "text", caret: number | null, fields: string[]): { html: string; activeStart: number } {
+export function buildEditorHtml(text: string, mode: "chips" | "text", caret: number | null, fields: string[], runs?: TextRun[], hold?: [number, number] | null, fontScale = 1): { html: string; activeStart: number } {
   const tags = findTags(text);
   let html = "", last = 0, activeStart = -1;
-  const plain = (s: string) => esc(s);
+  const css = (st: CharStyle) => [
+    st.fontFamily && `font-family:${fontStack(st.fontFamily).replace(/"/g, "'")}`, st.fontSize && fontScale > 0 && `font-size:${(st.fontSize * 96 / 72 * fontScale).toFixed(2)}px`, st.color && `color:${st.color}`,
+    st.weight && `font-weight:${st.weight}`, st.italic !== undefined && `font-style:${st.italic ? "italic" : "normal"}`, st.underline !== undefined && `text-decoration:${st.underline ? "underline" : "none"}`,
+    st.letterSpacing !== undefined && `letter-spacing:${(st.letterSpacing / 1000).toFixed(3)}em`,
+  ].filter(Boolean).join(";");
+  // Plain text between tags, cut at run edges (and the held selection's edges) so each stretch can carry its own style.
+  const plain = (seg: string, at: number) => {
+    if (!runs?.length && !hold) return esc(seg);
+    const cuts = new Set<number>([at, at + seg.length]);
+    for (const r of runs ?? []) { cuts.add(r.from); cuts.add(r.to); }
+    if (hold) { cuts.add(hold[0]); cuts.add(hold[1]); }
+    const pts = [...cuts].filter((x) => x >= at && x <= at + seg.length).sort((a, b) => a - b);
+    let out = "";
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], piece = esc(text.slice(a, b));
+      const run = runs?.find((r) => a >= r.from && a < r.to);
+      const held = hold && a >= hold[0] && b <= hold[1] && hold[1] > hold[0];
+      out += run || held ? `<span${held ? ' class="te-hold"' : ""}${run ? ` style="${css(run.style)}"` : ""}>${piece}</span>` : piece;
+    }
+    return out;
+  };
   for (const tag of tags) {
-    html += plain(text.slice(last, tag.start));
+    html += plain(text.slice(last, tag.start), last);
     last = tag.end;
     const active = caret !== null && caret > tag.start && caret < tag.end;
     if (active) activeStart = tag.start;
@@ -72,7 +94,7 @@ export function buildEditorHtml(text: string, mode: "chips" | "text", caret: num
       html += `<span class="te-raw ${tag.kind}${active ? " active" : ""}${bad ? " bad" : ""}"><span class="br">{{</span>${highlightInner(rawInner)}<span class="br">}}</span></span>`;
     }
   }
-  html += plain(text.slice(last));
+  html += plain(text.slice(last), last);
   // A newline at the very end draws no line of its own; this invisible mark gives the caret somewhere to sit.
   if (text.endsWith("\n")) html += '<span class="te-pad">\u200b</span>';
   return { html, activeStart };

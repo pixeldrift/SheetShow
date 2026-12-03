@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { TokenEditor, type TokenEditorHandle } from "./TokenEditor";
-import type { DesignItem } from "../types";
+import type { DesignItem, TextRun } from "../types";
+import type { TextSel } from "./Inspector";
 import { PX_PER_IN } from "../lib/data";
 import { fontStack } from "../lib/fonts";
 import { paddingsOf } from "../lib/shape";
@@ -11,7 +12,10 @@ type Props = {
   svgRef: RefObject<SVGSVGElement>;
   zoom: number;
   draft: string;
-  onChange: (draft: string) => void;
+  runs?: TextRun[];
+  sel: TextSel | null;
+  onSelect: (sel: TextSel | null) => void;
+  onChange: (draft: string, runs?: TextRun[]) => void;
   /** Leaving the box (tapping elsewhere) saves. */
   onCommit: () => void;
   /** Escape throws the edit away. */
@@ -24,14 +28,14 @@ type Props = {
  * Edits a text object right on the canvas, over the object itself. Linked text is shown as its {{field}} tokens
  * while editing (the preview is paused), so field names and your own wording can be mixed.
  */
-export function InlineTextEditor({ item, svgRef, zoom, draft, onChange, onCommit, onCancel, fields }: Props) {
+export function InlineTextEditor({ item, svgRef, zoom, draft, runs, sel, onSelect, onChange, onCommit, onCancel, fields }: Props) {
   const ref = useRef<TokenEditorHandle>(null);
   const cancelled = useRef(false);
   const mountedAt = useRef(Date.now());
   useEffect(() => { const t = window.setTimeout(() => ref.current?.focus("select"), 0); return () => window.clearTimeout(t); }, []);
   // Pressing anywhere outside the box saves (the canvas swallows pointer presses, so blur alone would never fire).
   useEffect(() => {
-    const away = (e: PointerEvent) => { const target = e.target as Node; if (ref.current?.element?.contains(target) || (target as HTMLElement).closest?.(".token-mode-toggle")) return; if (Date.now() - mountedAt.current > 450 && !cancelled.current) { cancelled.current = true; onCommit(); } };
+    const away = (e: PointerEvent) => { const target = e.target as Node; if (ref.current?.element?.contains(target) || (target as HTMLElement).closest?.(".token-mode-toggle, .right-panel, [data-keep-edit]")) return; if (Date.now() - mountedAt.current > 450 && !cancelled.current) { cancelled.current = true; onCommit(); } };
     window.addEventListener("pointerdown", away, true);
     return () => window.removeEventListener("pointerdown", away, true);
   });
@@ -50,6 +54,8 @@ export function InlineTextEditor({ item, svgRef, zoom, draft, onChange, onCommit
         className="inline-editor"
         ariaLabel="Edit text"
         value={draft}
+        runs={runs} fontScale={zoom} hold={sel?.id === item.id ? [sel.from, sel.to] : null}
+        onSelect={(r) => onSelect(r && r[1] > r[0] ? { id: item.id, from: r[0], to: r[1] } : null)}
         onChange={onChange}
         mode="text" /* on the canvas tokens stay plain, color-coded text; chips are left for the Properties box */
         fields={fields}

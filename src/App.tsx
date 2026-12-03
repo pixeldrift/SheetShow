@@ -3,7 +3,7 @@ import { Braces, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, 
 import Papa from "papaparse";
 import { GlobalWorkerOptions } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import type { DesignItem, Guide, PageMeta, Placement, Plan, InstanceOverride, ItemPatch, LabelPreset, Project, RecordRow, Sheet, Variant, VariantRule, View, Workspace } from "./types";
+import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, InstanceOverride, ItemPatch, LabelPreset, Project, RecordRow, Sheet, Variant, VariantRule, View, Workspace } from "./types";
 import { tokenFields, upgradeProject } from "./lib/merge";
 import { DEFAULT_SNAP_OPTIONS, type SnapOptions } from "./lib/smartSnap";
 import { PX_PER_IN, clamp, fieldDisplayName, isPlaceholderData, isPlaceholderDesign, specialFields, starterItems, starterRecords, uid, valueFor } from "./lib/data";
@@ -52,7 +52,8 @@ import { SheetsDialog } from "./components/SheetsDialog";
 import type { SortState } from "./components/columnDrag";
 import type { PaletteState } from "./components/Palette";
 import { DataPanel } from "./components/DataPanel";
-import { Inspector } from "./components/Inspector";
+import { Inspector, type TextSel } from "./components/Inspector";
+import { applyStyle, normalizeRuns, stripKeys } from "./lib/runs";
 import { RecordBar } from "./components/RecordBar";
 import { RecordsDrawer } from "./components/RecordsDrawer";
 import { MAX_ZOOM, MIN_ZOOM, Viewport } from "./components/Viewport";
@@ -688,12 +689,36 @@ function App() {
   };
 
   // ── Editing a text object in place ──
-  const [inlineEdit, setInlineEdit] = useState<{ id: string; draft: string } | null>(null);
+  const [inlineEdit, setInlineEdit] = useState<{ id: string; draft: string; runs?: TextRun[] } | null>(null);
+  // The highlighted stretch of a text object (while editing it, or just after), so styling can apply to only that stretch.
+  const [textSel, setTextSel] = useState<TextSel | null>(null);
+  useEffect(() => { if (textSel && !(selectedIds.length === 1 && selectedIds[0] === textSel.id)) setTextSel(null); }, [selectedIds, textSel]);
+  const styleChars = (id: string, change: CharStyle) => {
+    const item = liveItems.find((i) => i.id === id);
+    if (!item) return;
+    const editing = inlineEdit?.id === id ? inlineEdit : null;
+    const text = editing ? editing.draft : item.text ?? "";
+    const current = editing ? editing.runs : item.runs;
+    const sel = textSel?.id === id && textSel.to > textSel.from && !item.field ? textSel : null;
+    let runs: TextRun[] | undefined, boxPatch: Partial<DesignItem> = {};
+    if (sel) runs = applyStyle(current, sel.from, sel.to, change, text.length);
+    else {
+      runs = stripKeys(current, Object.keys(change), text.length);
+      boxPatch = { ...change } as Partial<DesignItem>;
+      if (change.letterSpacing === 0) boxPatch.letterSpacing = undefined;
+    }
+    if (editing) { setInlineEdit({ ...editing, runs }); if (Object.keys(boxPatch).length) updateItem(id, boxPatch, `chars:${id}`); }
+    else updateItem(id, { ...boxPatch, runs }, `chars:${id}:${Object.keys(change).join()}`);
+  };
+  const setTextAndRuns = (id: string, text: string, runs?: TextRun[]) => {
+    if (inlineEdit?.id === id) setInlineEdit({ ...inlineEdit, draft: text, runs });
+    else updateItem(id, { text, runs }, `text:${id}`);
+  };
   const startInlineEdit = (id: string) => {
     const item = liveItems.find((i) => i.id === id);
     if (!item || item.type !== "text") return;
     // Linked text is edited as its tokens, so the preview pauses and field names can be typed or mixed with other words.
-    setInlineEdit({ id, draft: item.field ? `{{${item.field.startsWith("__") ? fieldDisplayName(item.field) : item.field}}}` : item.text ?? "" });
+    setInlineEdit({ id, draft: item.field ? `{{${item.field.startsWith("__") ? fieldDisplayName(item.field) : item.field}}}` : item.text ?? "", runs: item.field ? undefined : item.runs });
   };
   const finishInlineEdit = (save: boolean) => {
     const edit = inlineEdit;
@@ -702,8 +727,8 @@ function App() {
     if (!edit || !item || !save) return;
     const whole = edit.draft.trim().match(/^\{\{\s*([^{}|#^/]+?)\s*\}\}$/); // exactly one field: keep it a real link
     const named = whole && [...fields, ...specialFields.map((f) => f.key)].find((f) => f === whole[1] || fieldDisplayName(f).toLowerCase() === whole[1].toLowerCase());
-    const next = named ? { field: named, text: fieldDisplayName(named) } : { field: undefined, text: edit.draft };
-    if (next.field === item.field && next.text === item.text) return;
+    const next: Partial<DesignItem> = named ? { field: named, text: fieldDisplayName(named), runs: undefined } : { field: undefined, text: edit.draft, runs: normalizeRuns(edit.runs, edit.draft.length) };
+    if (next.field === item.field && next.text === item.text && JSON.stringify(next.runs) === JSON.stringify(item.runs)) return;
     updateItem(item.id, next);
   };
   useEffect(() => { if (inlineEdit && workspace !== "template") finishInlineEdit(true); }); // leaving the template saves the edit
@@ -1329,7 +1354,7 @@ function App() {
               <div className="canvas-caption"><span>{caption.title}</span><span>{caption.detail}</span></div>
 
               {templateTools.floating}
-              {inlineEdit && workspace === "template" && (() => { const it = items.find((i) => i.id === inlineEdit.id); return it ? <InlineTextEditor item={it} svgRef={svgRef} zoom={view.zoom} draft={inlineEdit.draft} onChange={(draft) => setInlineEdit({ id: inlineEdit.id, draft })} onCommit={() => finishInlineEdit(true)} onCancel={() => finishInlineEdit(false)} fields={fields} /> : null; })()}
+              {inlineEdit && workspace === "template" && (() => { const it = items.find((i) => i.id === inlineEdit.id); return it ? <InlineTextEditor item={it} svgRef={svgRef} zoom={view.zoom} draft={inlineEdit.draft} runs={inlineEdit.runs} sel={textSel} onSelect={setTextSel} onChange={(draft, runs) => setInlineEdit({ id: inlineEdit.id, draft, runs })} onCommit={() => finishInlineEdit(true)} onCancel={() => finishInlineEdit(false)} fields={fields} /> : null; })()}
             </div>
 
             <RecordsDrawer
@@ -1349,6 +1374,7 @@ function App() {
               selectedItems={inLayoutEdit && instItem ? [instItem] : workspace === "layout" ? [] : selectedItems}
               onSelect={(ids) => (inLayoutEdit && instanceSel ? setInstanceSel({ recordId: instanceSel.recordId, itemId: ids[0] }) : setSelectedIds(ids))}
               onUpdate={inLayoutEdit && instRecord ? (id, patch, coalesce) => setInstanceItem(instRecord[ID], id, toItemPatch(patch), coalesce) : updateItem}
+              text={{ sel: textSel, onSelect: setTextSel, onChar: styleChars, onText: setTextAndRuns }}
               instance={instanceBanner ?? recBanner}
               fitNote={inLayoutEdit && instItem?.type === "text" && instRecord ? (() => { const p = textProblem(instItem, instRecord, metaFor(instIndex), cardSize); return p ? { bad: true, text: p.kind === "truncated" ? "This text is being cut off." : p.kind === "outside" ? "This text runs off the card." : "This text spills out of its box." } : { bad: false, text: "This text fits." }; })() : fitNote}
               fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={imageTools}

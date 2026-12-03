@@ -7,7 +7,8 @@ import {
   CaseUpper, Hash, Image as ImageIcon, Italic, Underline, Layers, TextCursorInput, Link2Off, ListFilter, Lock, RotateCcw, RotateCw, Search, SlidersHorizontal, Square, Trash2, Type, Unlock,
   X, Filter,
 } from "lucide-react";
-import type { Bleed, DesignItem, LabelPreset, PageMeta, Placement, Plan, Sheet } from "../types";
+import type { Bleed, CharStyle, DesignItem, LabelPreset, PageMeta, Placement, Plan, Sheet, TextRun } from "../types";
+import { selectionStyle } from "../lib/runs";
 import { inchLabel } from "../lib/bleed";
 import { averyPresets, fieldDisplayName, prettyField, specialFields } from "../lib/data";
 import type { FontLibrary } from "../hooks/useFontLibrary";
@@ -60,6 +61,8 @@ type Props = {
   /** Drag-and-drop in the layer list: put `id` above/below `targetId`. */
   onReorder: (id: string, targetId: string, above: boolean, asGroup: boolean) => void;
   templateWidth: number;
+  /** Styling part of a text: the highlighted range, and how to restyle just that range (or the whole text when none). */
+  text: { sel: TextSel | null; onSelect: (sel: TextSel | null) => void; onChar: (id: string, change: CharStyle) => void; onText: (id: string, text: string, runs?: TextRun[]) => void };
   /** Page layout: the page designs and the print plan, and the settings every page shares (record order). */
   pages: {
     list: PageMeta[]; activeId: string; plan: Plan; summary: string; sheetCount: number; perSheet: Record<string, number>;
@@ -133,7 +136,7 @@ export function Inspector(props: Props) {
                 </div>
               </div>
             )}
-          <ItemProperties cropState={props.crop} item={selected} onUpdate={onUpdate} onDuplicate={props.onDuplicate} onDelete={props.onDelete} fontLibrary={props.fontLibrary} imageTools={props.imageTools} fitNote={props.fitNote} instanceMode={!!props.instance} onFitReview={() => props.onAudit(selected!.id)} />
+          <ItemProperties text={props.text} cropState={props.crop} item={selected} onUpdate={onUpdate} onDuplicate={props.onDuplicate} onDelete={props.onDelete} fontLibrary={props.fontLibrary} imageTools={props.imageTools} fitNote={props.fitNote} instanceMode={!!props.instance} onFitReview={() => props.onAudit(selected!.id)} />
           </>
         ) : workspace === "template" ? (
           <TemplateSetup {...props} />
@@ -146,6 +149,7 @@ export function Inspector(props: Props) {
 }
 
 const NO_MIXED: ReadonlySet<string> = new Set();
+export type TextSel = { id: string; from: number; to: number };
 type MultiInfo = { ids: string[]; allText: boolean; allImage: boolean; mixed: ReadonlySet<string> };
 
 /** Merges several objects into one to show in the properties: values they share stay, values that differ are blanked and listed as mixed. */
@@ -205,7 +209,7 @@ function MultiProperties({ count, onRotateBy, onDuplicate, onDelete, group, grou
   );
 }
 
-function ItemProperties({ cropState, multi, item, onUpdate, onDuplicate, onDelete, fontLibrary, imageTools, fitNote, instanceMode, onFitReview }: { cropState?: Props["crop"]; multi?: MultiInfo; instanceMode?: boolean; onFitReview?: () => void; fitNote?: { text: string; bad: boolean } | null; imageTools: ImageTools; item: DesignItem; onUpdate: Props["onUpdate"]; onDuplicate: () => void; onDelete: () => void; fontLibrary: FontLibrary }) {
+function ItemProperties({ text: tx, cropState, multi, item, onUpdate, onDuplicate, onDelete, fontLibrary, imageTools, fitNote, instanceMode, onFitReview }: { text?: Props["text"]; cropState?: Props["crop"]; multi?: MultiInfo; instanceMode?: boolean; onFitReview?: () => void; fitNote?: { text: string; bad: boolean } | null; imageTools: ImageTools; item: DesignItem; onUpdate: Props["onUpdate"]; onDuplicate: () => void; onDelete: () => void; fontLibrary: FontLibrary }) {
   const patch = (p: Partial<DesignItem>, key?: string) => onUpdate(item.id, p, key ?? `prop:${item.id}:${Object.keys(p).join()}`);
   const [tokenMode, toggleTokenMode] = useTokenMode();
   const [convertAt, setConvertAt] = useState<{ x: number; y: number; w: number } | null>(null);
@@ -215,9 +219,15 @@ function ItemProperties({ cropState, multi, item, onUpdate, onDuplicate, onDelet
   // With several objects selected, `item` is a merge of them: values that differ are left blank and listed in `multi.mixed`.
   const isText = multi ? multi.allText : item.type === "text";
   const isImage = multi ? multi.allImage : item.type === "image";
-  const mixed = (k: string) => !!multi?.mixed.has(k);
+  // Character styles: with a highlighted range the Typography section shows and changes just that range; otherwise the whole text.
+  const ranged = !multi && !!tx && !item.field && item.type === "text" && !!tx.sel && tx.sel.id === item.id && tx.sel.to > tx.sel.from ? tx!.sel! : null;
+  const styled = !multi && !item.field && item.type === "text" && (!!ranged || !!item.runs?.length) ? selectionStyle(item, ranged?.from ?? 0, ranged?.to ?? (item.text ?? "").length) : null;
+  const view: DesignItem = styled ? { ...item, ...styled.style } : item;
+  const mixedSet = styled && styled.mixed.size ? new Set([...(multi?.mixed ?? []), ...styled.mixed]) : multi?.mixed ?? NO_MIXED;
+  const setChar = (change: CharStyle) => (multi || !tx ? patch(change as Partial<DesignItem>) : tx.onChar(item.id, change));
+  const mixed = (k: string) => mixedSet.has(k);
   return (
-    <MixedContext.Provider value={multi?.mixed ?? NO_MIXED}>
+    <MixedContext.Provider value={mixedSet}>
     <>
       {!multi && item.type !== "line" && <div className="convert-row">
         <button ref={convertRef} className="button wide with-chevron" aria-haspopup="menu" aria-expanded={!!convertAt} onClick={() => { const r = convertRef.current?.getBoundingClientRect(); setConvertAt(convertAt || !r ? null : { x: r.left, y: r.bottom + 4, w: r.width }); }}>
@@ -241,8 +251,10 @@ function ItemProperties({ cropState, multi, item, onUpdate, onDuplicate, onDelet
             {/* The contents box is always here. Text linked to a field shows that field as a chip, and typing over it turns the link into ordinary text. */}
             <div className="token-box">
               <TokenEditor className="property-input textarea" value={item.field ? `{{${item.field.startsWith("__") ? fieldDisplayName(item.field) : item.field}}}` : item.text ?? ""}
-                onChange={(text) => {
-                  if (!item.field) { patch({ text }); return; }
+                runs={item.field ? undefined : item.runs} fontScale={0} hold={tx?.sel?.id === item.id ? [tx.sel.from, tx.sel.to] : null}
+                onSelect={(r) => tx?.onSelect(r && r[1] > r[0] ? { id: item.id, from: r[0], to: r[1] } : null)}
+                onChange={(text, runs) => {
+                  if (!item.field) { if (tx) tx.onText(item.id, text, runs); else patch({ text }); return; }
                   const whole = text.trim().match(/^\{\{\s*([^{}|#^/?]+?)\s*\}\}$/);
                   const named = whole && [...imageTools.columns, ...specialFields.map((f) => f.key)].find((f) => f === whole[1] || fieldDisplayName(f).toLowerCase() === whole[1].toLowerCase());
                   if (named) { if (named !== item.field) patch({ field: named, text: fieldDisplayName(named) }); } else patch({ field: undefined, text });
@@ -267,21 +279,23 @@ function ItemProperties({ cropState, multi, item, onUpdate, onDuplicate, onDelet
             <label className="check-row"><input type="checkbox" checked={item.wrap !== false} onChange={(e) => patch({ wrap: e.target.checked })} /> Wrap text to the box width</label>
           </Section>}
           <Section title="TYPOGRAPHY">
-            <Pair label="Font" prop="fontFamily"><FontPicker value={item.fontFamily} library={fontLibrary} onPick={(family) => patch({ fontFamily: family })} /></Pair>
+            {ranged && <div className="range-banner" role="status"><span>Styling the <strong>{ranged.to - ranged.from} selected character{ranged.to - ranged.from === 1 ? "" : "s"}</strong></span><button type="button" className="link-button" onClick={() => tx!.onSelect(null)}>Whole text</button></div>}
+            {!ranged && styled && styled.mixed.size > 0 && <p className="hint">This text has different styles in places. A change here applies to all of it.</p>}
+            <Pair label="Font" prop="fontFamily"><FontPicker value={view.fontFamily} library={fontLibrary} onPick={(family) => setChar({ fontFamily: family })} /></Pair>
             <div className="two-col spaced">
-              <Pair label="Font size" prop="fontSize"><NumberField value={item.fontSize ?? 12} min={4} max={200} step={1} unit="pt" onChange={(n) => patch({ fontSize: n })} /></Pair>
-              <Pair label="Text color" prop="color"><span className="color-chip"><input type="color" aria-label="Text color" value={item.color ?? "#34443d"} onChange={(e) => patch({ color: e.target.value })} /></span></Pair>
+              <Pair label="Font size" prop="fontSize"><NumberField value={view.fontSize ?? 12} min={4} max={200} step={1} unit="pt" onChange={(n) => setChar({ fontSize: n })} /></Pair>
+              <Pair label="Text color" prop="color"><span className="color-chip"><input type="color" aria-label="Text color" value={view.color ?? "#34443d"} onChange={(e) => setChar({ color: e.target.value })} /></span></Pair>
             </div>
             <div className="format-row">
               <Pair label="Weight" prop="weight">
-                <select className="select" aria-label="Weight (bold)" value={mixed("weight") ? "mixed" : item.weight ?? 500} onChange={(e) => patch({ weight: Number(e.target.value) })}>
+                <select className="select" aria-label="Weight (bold)" value={mixed("weight") ? "mixed" : view.weight ?? 500} onChange={(e) => setChar({ weight: Number(e.target.value) })}>
                   {mixed("weight") && <option value="mixed" disabled hidden>Mixed</option>}
                   <option value="400">Regular</option><option value="500">Medium</option><option value="600">Semibold</option><option value="700">Bold</option><option value="800">Extra bold</option>
                 </select>
               </Pair>
               <div className="style-buttons" role="group" aria-label="Text style">
-                <button aria-label="Italic" title="Italic" aria-pressed={!!item.italic} onClick={() => patch({ italic: !item.italic })}><Italic size={15} /><MixedDot prop="italic" /></button>
-                <button aria-label="Underline" title="Underline" aria-pressed={!!item.underline} onClick={() => patch({ underline: !item.underline })}><Underline size={15} /><MixedDot prop="underline" /></button>
+                <button aria-label="Italic" title="Italic" aria-pressed={!!view.italic} onClick={() => setChar({ italic: !view.italic })}><Italic size={15} /><MixedDot prop="italic" /></button>
+                <button aria-label="Underline" title="Underline" aria-pressed={!!view.underline} onClick={() => setChar({ underline: !view.underline })}><Underline size={15} /><MixedDot prop="underline" /></button>
                 <button aria-label="All caps" title="All caps" aria-pressed={!!item.caps} onClick={() => patch({ caps: !item.caps })}><CaseUpper size={15} /><MixedDot prop="caps" /></button>
               </div>
             </div>
@@ -296,7 +310,7 @@ function ItemProperties({ cropState, multi, item, onUpdate, onDuplicate, onDelet
               <Pair label="Line height" prop="lineHeight"><NumberField value={item.lineHeight ?? 1.2} min={0.6} max={4} step={0.05} places={2} onChange={(n) => patch({ lineHeight: n })} /></Pair>
             </div>
             <div className="two-col spaced">
-              <Pair label="Tracking" prop="letterSpacing"><NumberField value={item.letterSpacing ?? 0} min={-200} max={1000} step={5} places={0} unit="‰" onChange={(v) => patch({ letterSpacing: v || undefined })} /></Pair>
+              <Pair label="Tracking" prop="letterSpacing"><NumberField value={view.letterSpacing ?? 0} min={-200} max={1000} step={5} places={0} unit="‰" onChange={(v) => setChar({ letterSpacing: v })} /></Pair>
               <Pair label="Pair kerning" prop="kerning">
                 <select className="select" aria-label="Pair kerning" value={mixed("kerning") ? "mixed" : item.kerning === false ? "off" : "on"} onChange={(e) => patch({ kerning: e.target.value === "off" ? false : undefined })}>
                   {mixed("kerning") && <option value="mixed" disabled hidden>Mixed</option>}
