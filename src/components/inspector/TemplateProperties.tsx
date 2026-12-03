@@ -1,0 +1,61 @@
+import type { Bleed } from "../../types";
+import { inchLabel } from "../../lib/bleed";
+import { NumberField, Pair, Section } from "../Fields";
+import { VariantsSection } from "../VariantSections";
+import { StockPicker } from "../StockPicker";
+import type { Props, MultiInfo } from "./types";
+import { NO_MIXED } from "./types";
+import type { TextSel } from "./types";
+
+export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, onPreset, variants, sheet }: Props) {
+  return (
+    <>
+      <VariantsSection {...variants} />
+      <Section title="TEMPLATE SIZE">
+        <div className="two-col">
+          <Pair label="Width"><NumberField value={templateWidth} min={0.1} step={0.05} unit="in" onChange={(n) => onTemplateSize(n, templateHeight)} /></Pair>
+          <Pair label="Height"><NumberField value={templateHeight} min={0.1} step={0.05} unit="in" onChange={(n) => onTemplateSize(templateWidth, n)} /></Pair>
+        </div>
+      </Section>
+      <Section title="MARGINS" defaultOpen={false} spark={{ id: "margins", title: "Safe area", text: "A dashed guide showing how far from the edge to keep text. It never prints, and objects can snap to it." }}>
+        <div className="two-col">
+          {(["top", "right", "bottom", "left"] as const).map((side) => {
+            const m = templateMargins ?? { top: 0, right: 0, bottom: 0, left: 0 };
+            return <Pair key={side} label={side[0].toUpperCase() + side.slice(1)}><NumberField value={m[side]} min={0} step={0.05} unit="in" onChange={(n) => onTemplateMargins({ ...m, [side]: n })} /></Pair>;
+          })}
+        </div>
+        <p className="hint">A dashed violet guide on the template marks the safe area. It never prints.</p>
+      </Section>
+      <Section title="BLEED" defaultOpen={false} spark={{ id: "bleed", title: "Bleed", text: "Lets artwork run past the cut edge so a slightly off cut leaves no white sliver. Avery sheets use the largest amount that fits." }}>
+        {(() => {
+          const b: Bleed = bleed ?? { amount: 0, auto: false, policy: "limit" };
+          const set = (change: Partial<Bleed>) => onBleed({ ...b, ...change });
+          const shown = !bleed ? 0 : b.auto ? bleedInfo.max : b.amount;
+          return (
+            <>
+              <Pair label="Bleed (inches)">
+                <NumberField value={shown} min={0} step={0.0625} places={3} onChange={(n) => set({ amount: n, auto: false })} />
+              </Pair>
+              <label className="check-row bleed-auto"><input type="checkbox" checked={!!bleed && b.auto} onChange={(e) => set({ auto: e.target.checked, amount: e.target.checked ? b.amount : Math.min(b.amount || bleedInfo.max, bleedInfo.max) })} /> Automatic: the largest that fits</label>
+              {!bleedInfo.standard && !bleedInfo.custom && !b.auto && (
+                <div className="bleed-policy" role="radiogroup" aria-label="If the bleed does not fit">
+                  <span>If the bleed doesn't fit the layout:</span>
+                  <label className="check-row"><input type="radio" name="bleed-policy" checked={b.policy === "limit"} onChange={() => set({ policy: "limit" })} /> Limit the bleed to the gap</label>
+                  <label className="check-row"><input type="radio" name="bleed-policy" checked={b.policy === "grow"} onChange={() => set({ policy: "grow" })} /> Widen the gaps to make room</label>
+                </div>
+              )}
+              <p className="hint">
+                {bleedInfo.max > 0
+                  ? <>Most the layout holds: <strong>{inchLabel(bleedInfo.max)}</strong>, {bleedInfo.edgeLimited ? "the room to the edge of the page" : "half the space between the closest cards"}. </>
+                  : <>There is no room for bleed: the cards touch each other or the page edge. </>}
+                {bleedInfo.custom ? "On a hand-arranged page the bleed is always held to that." : bleedInfo.standard ? "Avery sheets always keep the bleed inside that." : b.auto ? "" : b.policy === "grow" ? "The gaps on the page layout widen to fit what you enter." : "A larger number is held to that."}{!b.auto && bleed && b.amount > bleedInfo.max + 0.0005 && bleedInfo.effective < b.amount - 0.0005 && <> You entered {inchLabel(b.amount)}.</>}
+                {bleedInfo.effective > 0 && <> Printing with <strong>{inchLabel(bleedInfo.effective)}</strong> of bleed. A dashed orange line on the template shows where it ends; extend artwork to it.</>}
+              </p>
+            </>
+          );
+        })()}
+      </Section>
+      <StockPicker templateWidth={templateWidth} templateHeight={templateHeight} sheet={sheet} onPreset={onPreset} />
+    </>
+  );
+}

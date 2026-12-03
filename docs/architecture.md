@@ -8,7 +8,7 @@ SheetShow is being shaped into a **design and output engine** that works on its 
 2. **`src/lib/document.ts` – the document model.** `Doc` is everything the undo history covers; `docFromProject` / `projectFromDoc` convert to and from the saved `.sheetshow` project. Old files keep opening through these two functions.
 3. **`src/engine/` – the host contract.** `RecordSource`, `FieldMap`, `ValidationReport` and entry points (`loadDocument`, `fieldsUsed`, `suggestFieldMap`, `recordsFromSource`, `validateDocument`). A host passes plain data; it never needs SheetShow's internal structures, and the engine knows nothing about databases, sign-in or storage. Rendering previews and print output will be added here when the first integration needs it.
 4. **`src/hooks/` – editor state.** Document history, selection, view, drawers, image library, printer calibration. Transient interaction state lives here, not in the document.
-5. **`src/components/` – presentation.** Reads state and calls actions; no business rules.
+5. **`src/components/` – presentation.** The Inspector lives in `components/inspector/` (shell, object / template / page / multi-selection properties, one file per section, sharing an `ObjectCtx`). Reads state and calls actions; no business rules.
 6. **`src/App.tsx` – composition only** (the goal; see the plan).
 
 ## Rules
