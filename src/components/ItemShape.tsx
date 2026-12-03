@@ -3,9 +3,9 @@ import type { DesignItem, RecordMeta, RecordRow } from "../types";
 import { useImages } from "./ImageContext";
 import { cornerRadii, isUniform, paddingsOf, roundedRectPath, type Radii } from "../lib/shape";
 import { fieldDisplayName } from "../lib/data";
-import { PX_PER_IN, valueFor } from "../lib/data";
+import { PX_PER_IN, valueFor, valueWithMap } from "../lib/data";
 import { fontStack } from "../lib/fonts";
-import { layoutText, spacingPx, type TextLayout } from "../lib/text";
+import { layoutText, richFont, spacingPx, type TextLayout } from "../lib/text";
 import { ImageFxFilter, hasImageFx } from "./ImageFxFilter";
 import { pictureRect, rememberSize, useNaturalSize, visibleCrop, type Crop } from "../lib/crop";
 
@@ -46,15 +46,17 @@ export const isLinked = (item: DesignItem) => item.type === "text" && (!!item.fi
 function layoutItem(source: DesignItem, record: RecordRow, meta: RecordMeta, raw = false) {
   const w = source.w * PX_PER_IN;
   const boxH = source.h * PX_PER_IN;
-  if (source.type !== "text") return { item: source, w, boxH, h: boxH, fontSize: 0, lines: [] as string[], issue: null as TextLayout["issue"] };
+  if (source.type !== "text") return { item: source, w, boxH, h: boxH, fontSize: 0, lines: [] as string[], issue: null as TextLayout["issue"], rich: undefined as TextLayout["rich"] };
   // The {{field names}} view is longer than most values (a two-digit page number is {{Page number}}): show it on one line,
   // clipped to the box, so a narrow box stays narrow and tidy.
   const effective: DesignItem = raw && isLinked(source) ? { ...source, wrap: false, autoFit: "off", overflow: "clip" } : source;
-  const layout = layoutText(effective, raw ? rawText(source) : valueFor(source, record, meta), w, boxH);
+  let layout: TextLayout;
+  if (!raw && source.runs?.length) { const v = valueWithMap(source, record, meta); layout = layoutText(effective, v.text, w, boxH, v.src); }
+  else layout = layoutText(effective, raw ? rawText(source) : valueFor(source, record, meta), w, boxH);
   // Without auto-fit or truncation, wrapped text can run past the box, so the frame grows to cover it.
   const expands = (effective.autoFit ?? "off") === "off" && (effective.overflow ?? "spill") === "spill";
   const h = expands ? Math.max(boxH, layout.needH) : boxH;
-  return { item: layout.item, w, boxH, h, fontSize: layout.fontPx, lines: layout.lines, issue: layout.issue };
+  return { item: layout.item, w, boxH, h, fontSize: layout.fontPx, lines: layout.lines, issue: layout.issue, rich: layout.rich };
 }
 
 /** The frame (px) the editor should draw handles and outlines on. */
@@ -94,7 +96,7 @@ function ImageLayer({ urls, w, h, fit, editor, label, crop, itemId }: { urls: st
 export function ItemShape({ item: source, record, meta, outline, zoom = 1, interactive, overridden, raw, badge, cropMode, quiet, onPointerDown }: Props) {
   const images = useImages();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const { item, w, boxH, h, fontSize, lines } = layoutItem(source, record, meta, raw);
+  const { item, w, boxH, h, fontSize, lines, rich } = layoutItem(source, record, meta, raw);
   const lineStep = fontSize * (item.lineHeight ?? 1.2);
   const anchor = item.align === "center" ? "middle" : item.align === "right" ? "end" : "start";
   const [padT, padR, , padL] = item.type === "text" ? paddingsOf(item).map((v) => v * PX_PER_IN) : [0, 0, 0, 0];
@@ -194,10 +196,30 @@ export function ItemShape({ item: source, record, meta, outline, zoom = 1, inter
             {(item.fill || hasStroke) && outlineShape(strokePx / 2, { fill: item.fill ?? "none", stroke: hasStroke ? item.stroke : "none", strokeWidth: strokePx, ...dash })}
             {/* Invisible hit area so thin text is easy to grab with a finger. */}
             {editor && <rect width={w} height={h} fill="transparent" />}
-            <g clipPath={item.overflow === "clip" ? `url(#${uid}t)` : undefined}><text x={textX} y={padT + fontSize * 1.15} fontFamily={fontStack(item.fontFamily)} fontStyle={item.italic ? "italic" : "normal"} letterSpacing={item.letterSpacing ? spacingPx(item) : undefined} style={item.kerning === false ? { fontKerning: "none" } : undefined} textDecoration={item.underline ? "underline" : undefined} fontSize={fontSize} fontWeight={item.weight ?? 500} fill={item.color ?? "#34443d"} textAnchor={anchor}
+            {rich ? (() => {
+              let top = padT;
+              const stroke = item.textStroke ? { stroke: item.textStroke.color, strokeWidth: item.textStroke.width * 2 * PT, paintOrder: "stroke", strokeLinejoin: "round" as const } : {};
+              return (
+                <g clipPath={item.overflow === "clip" ? `url(#${uid}t)` : undefined}>
+                  {rich.map((line, i) => {
+                    const y = top + line.fontPx * 1.15; top += line.height;
+                    const x0 = item.align === "center" ? textX - line.width / 2 : item.align === "right" ? textX - line.width : textX;
+                    return (
+                      <text key={i} x={x0} y={y} style={item.kerning === false ? { fontKerning: "none" } : undefined} {...stroke}>
+                        {line.pieces.map((p, k) => (
+                          <tspan key={k} fontFamily={fontStack(p.style.fontFamily)} fontStyle={p.style.italic ? "italic" : "normal"} fontWeight={p.style.weight} fontSize={p.style.fontPx} fill={p.style.color}
+                            letterSpacing={p.style.spacing || undefined} textDecoration={p.style.underline ? "underline" : undefined} xmlSpace="preserve" data-font={richFont(p.style)}>{p.text}</tspan>
+                        ))}
+                      </text>
+                    );
+                  })}
+                </g>
+              );
+            })() : null}
+            {!rich && <g clipPath={item.overflow === "clip" ? `url(#${uid}t)` : undefined}><text x={textX} y={padT + fontSize * 1.15} fontFamily={fontStack(item.fontFamily)} fontStyle={item.italic ? "italic" : "normal"} letterSpacing={item.letterSpacing ? spacingPx(item) : undefined} style={item.kerning === false ? { fontKerning: "none" } : undefined} textDecoration={item.underline ? "underline" : undefined} fontSize={fontSize} fontWeight={item.weight ?? 500} fill={item.color ?? "#34443d"} textAnchor={anchor}
               {...(item.textStroke ? { stroke: item.textStroke.color, strokeWidth: item.textStroke.width * 2 * PT, paintOrder: "stroke", strokeLinejoin: "round" as const } : {})}>
               {lines.map((line, i) => <tspan key={i} x={textX} dy={i === 0 ? 0 : lineStep}>{line || "\u00a0"}</tspan>)}
-            </text></g>
+            </text></g>}
           </>
         )}
       </g>

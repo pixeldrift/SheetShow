@@ -161,57 +161,58 @@ function holds(cond: Cond, lookup: Lookup): boolean | null {
   return cond.join === "or" ? results.some(Boolean) : results.every(Boolean);
 }
 
+/** `at` is where the piece starts in the text as typed, so styles on the typed text can follow it into the finished result. */
 type Node =
-  | { kind: "text"; v: string }
-  | { kind: "insert"; field: string; chain: string; raw: string }
-  | { kind: "block"; cond: Cond | { error: string }; name: string; raw: string; yes: Node[]; no: Node[]; closed: boolean };
+  | { kind: "text"; v: string; at: number }
+  | { kind: "insert"; field: string; chain: string; raw: string; at: number }
+  | { kind: "block"; cond: Cond | { error: string }; name: string; raw: string; yes: Node[]; no: Node[]; closed: boolean; at: number };
 
 const TAG = /\{\{([^{}]*)\}\}/g;
 
 /** Parses the text into nodes plus the problems found along the way. */
 function parse(text: string): { nodes: Node[]; problems: string[] } {
-  const parts: { tag?: string; text: string }[] = [];
+  const parts: { tag?: string; text: string; at: number }[] = [];
   let last = 0;
   for (const m of text.matchAll(TAG)) {
-    if (m.index! > last) parts.push({ text: text.slice(last, m.index) });
-    parts.push({ tag: m[1], text: m[0] });
+    if (m.index! > last) parts.push({ text: text.slice(last, m.index), at: last });
+    parts.push({ tag: m[1], text: m[0], at: m.index! });
     last = m.index! + m[0].length;
   }
-  if (last < text.length) parts.push({ text: text.slice(last) });
+  if (last < text.length) parts.push({ text: text.slice(last), at: last });
   const hasClosers = parts.some((p) => p.tag !== undefined && p.tag.trim().startsWith("/"));
   const problems: string[] = [];
   const root: Node[] = [];
   const stack: { block: Extract<Node, { kind: "block" }>; inElse: boolean }[] = [];
   const target = () => { const top = stack[stack.length - 1]; return top ? (top.inElse ? top.block.no : top.block.yes) : root; };
   for (const p of parts) {
-    if (p.tag === undefined) { target().push({ kind: "text", v: p.text }); continue; }
+    if (p.tag === undefined) { target().push({ kind: "text", v: p.text, at: p.at }); continue; }
     const body = p.tag.trim();
     if (body.startsWith("?")) {
       const bare = body.slice(1).trim();
       const simple = /^[^\s"“”=!<>,?|]+(?:\s+[^\s"“”=!<>,?|]+)*(?:\|.*)?$/.test(bare) && !WORD_OPS.has(bare.toLowerCase());
       if (!hasClosers && simple) {
         const [field, ...chain] = bare.split("|");
-        target().push({ kind: "insert", field: field.trim(), chain: chain.length ? "|" + chain.join("|") : "", raw: p.text });
+        target().push({ kind: "insert", field: field.trim(), chain: chain.length ? "|" + chain.join("|") : "", raw: p.text, at: p.at });
         continue;
       }
       const cond = parseCondition(body);
-      const block: Extract<Node, { kind: "block" }> = { kind: "block", cond, name: "error" in cond ? "" : cond.clauses[0].field, raw: p.text, yes: [], no: [], closed: false };
+      const block: Extract<Node, { kind: "block" }> = { kind: "block", cond, name: "error" in cond ? "" : cond.clauses[0].field, raw: p.text, yes: [], no: [], closed: false, at: p.at };
       if ("error" in cond) problems.push(`${p.text}: ${cond.error}`);
       target().push(block);
       stack.push({ block, inElse: false });
     } else if (body.toLowerCase() === "else") {
       const top = stack[stack.length - 1];
-      if (!top || top.inElse) { problems.push("{{else}} has no matching {{?…}} before it."); target().push({ kind: "text", v: p.text }); }
+      if (!top || top.inElse) { problems.push("{{else}} has no matching {{?…}} before it."); target().push({ kind: "text", v: p.text, at: p.at }); }
       else top.inElse = true;
     } else if (body.startsWith("/")) {
       const named = body.slice(1).trim();
       const top = stack.pop();
-      if (!top) { problems.push(`${p.text} closes nothing.`); target().push({ kind: "text", v: p.text }); continue; }
+      if (!top) { problems.push(`${p.text} closes nothing.`); target().push({ kind: "text", v: p.text, at: p.at }); continue; }
       if (named && norm(named) !== norm(top.block.name)) problems.push(`${p.text} closes the block for ${top.block.name || "another condition"}.`);
       top.block.closed = true;
     } else {
       const [field, ...chain] = body.split("|");
-      target().push({ kind: "insert", field: field.trim(), chain: chain.length ? "|" + chain.join("|") : "", raw: p.text });
+      target().push({ kind: "insert", field: field.trim(), chain: chain.length ? "|" + chain.join("|") : "", raw: p.text, at: p.at });
     }
   }
   for (const { block } of stack) problems.push(`${block.raw} has no closing {{/}}.`);
@@ -238,6 +239,48 @@ export function mergeText(text: string, record: RecordRow, specials: Specials = 
     return render(ok ? n.yes : n.no);
   }).join("");
   return render(nodes).split("\n").map((line) => line.replace(/[ \t]{2,}/g, " ").trim()).join("\n");
+}
+
+/**
+ * The same result as mergeText, plus for every character of it the position in the typed text it came from, so a style set on
+ * the typed text (a bold {{first}}) lands on whatever the field turned into. A field's whole value maps to the start of its tag.
+ */
+export function mergeMapped(text: string, record: RecordRow, specials: Specials = {}): { text: string; src: number[] } {
+  if (!text.includes("{{")) return { text, src: Array.from({ length: text.length }, (_, i) => i) };
+  const lookup = makeLookup(record, specials);
+  const { nodes } = parse(text);
+  let out = "";
+  const src: number[] = [];
+  const emit = (value: string, at: number, whole: boolean) => { for (let i = 0; i < value.length; i++) { out += value[i]; src.push(whole ? at : at + i); } };
+  const render = (list: Node[]) => {
+    for (const n of list) {
+      if (n.kind === "text") emit(n.v, n.at, false);
+      else if (n.kind === "insert") { const v = lookup(n.field); if (v === undefined) emit(n.raw, n.at, false); else emit(applyChain(v, n.chain), n.at, true); }
+      else if ("error" in n.cond) { emit(n.raw, n.at, false); render(n.yes); if (n.no.length) { emit("{{else}}", n.at, true); render(n.no); } if (n.closed) emit("{{/}}", n.at, true); }
+      else if (!n.closed) { emit(n.raw, n.at, false); render(n.yes); if (n.no.length) { emit("{{else}}", n.at, true); render(n.no); } }
+      else {
+        const ok = holds(n.cond, lookup);
+        if (ok === null) { emit(n.raw, n.at, false); render(n.yes); if (n.no.length) { emit("{{else}}", n.at, true); render(n.no); } emit("{{/}}", n.at, true); }
+        else render(ok ? n.yes : n.no);
+      }
+    }
+  };
+  render(nodes);
+  // The same tidying as mergeText: runs of spaces become one and every line is trimmed.
+  const chars: { c: string; s: number }[][] = [[]];
+  for (let i = 0; i < out.length; i++) { if (out[i] === "\n") chars.push([]); else chars[chars.length - 1].push({ c: out[i], s: src[i] }); }
+  let text2 = "";
+  const src2: number[] = [];
+  chars.forEach((line, li) => {
+    const tidy: { c: string; s: number }[] = [];
+    for (const ch of line) { const prev = tidy[tidy.length - 1]; if ((ch.c === " " || ch.c === "\t") && prev && (prev.c === " " || prev.c === "\t")) { prev.c = " "; continue; } tidy.push({ ...ch, c: ch.c === "\t" ? ch.c : ch.c }); }
+    let a = 0, b = tidy.length;
+    while (a < b && /\s/.test(tidy[a].c)) a++;
+    while (b > a && /\s/.test(tidy[b - 1].c)) b--;
+    if (li > 0) { text2 += "\n"; src2.push(src2.length ? src2[src2.length - 1] : 0); }
+    for (let i = a; i < b; i++) { text2 += tidy[i].c; src2.push(tidy[i].s); }
+  });
+  return { text: text2, src: src2 };
 }
 
 function makeLookup(record: RecordRow, specials: Specials): Lookup {
