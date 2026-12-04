@@ -73,6 +73,7 @@ import { RecordsDrawer } from "./components/RecordsDrawer";
 import { MAX_ZOOM, MIN_ZOOM, Viewport } from "./components/Viewport";
 import { TemplateStage } from "./components/TemplateStage";
 import { LayoutStage, type InstanceInfo, type InstanceSelection } from "./components/LayoutStage";
+import { usePictureActions } from "./hooks/usePictureActions";
 import { useDataActions } from "./hooks/useDataActions";
 import { useDataImport } from "./hooks/useDataImport";
 import { useSelectionOps } from "./hooks/useSelectionOps";
@@ -505,51 +506,10 @@ function App() {
     doc, recordHistory, records, items, setRecordIndex, closeSourceDialogs: () => { dialogs.set("paste", false); dialogs.set("sheets", false); },
   });
 
-  // ── Pictures ────────────────────────────────────────────────────────────
-  const insertPicture = (asset: Asset) => {
-    if (libraryDialog?.kind === "insert" && libraryDialog.reference) {
-      const item = referenceItem(asset, template);
-      history.set((list) => [item, ...list]);
-      setSelectedIds([item.id]); setWorkspace("template"); setPreview(false); setLibraryDialog(null);
-      return;
-    }
-    addItem(pictureItem(asset));
-    setLibraryDialog(null);
-  };
-  const insertDataDriven = () => { addItem(dataDrivenPictureItem(fields)); setLibraryDialog(null); };
-  const choosePicture = (itemId: string, target: "asset" | "fallback", asset: Asset) => {
-    if (inLayoutEdit && instRecord) {
-      setInstanceItem(instRecord[ID], itemId, target === "fallback" ? { fallbackAssetId: asset.id } : { assetId: asset.id, assetName: asset.name, imageSource: null, src: null });
-      setLibraryDialog(null);
-      return;
-    }
-    const item = items.find((i) => i.id === itemId);
-    if (!item) return;
-    updateItem(itemId, chosenPicturePatch(item, target, asset));
-    setLibraryDialog(null);
-  };
-  const setOverrides = (itemId: string, changes: Record<string, string | null>) =>
-    history.set((list) => list.map((item) => (item.id === itemId ? withPictureOverrides(item, changes) : item)));
-  const webUrls = (item: DesignItem) => webUrlsFor(item, activeRecords, library.resolver);
-  const cacheWebPictures = async (itemId: string) => {
-    const item = items.find((i) => i.id === itemId);
-    if (!item) return;
-    const urls = webUrls(item);
-    if (!urls.length) { setStatus({ text: "Everything from the web is already saved in the library.", kind: "ok" }); return; }
-    setStatus(savingMessage(urls.length));
-    const result = await library.addRemote(urls, (done, total) => setStatus({ text: `Saving web pictures… ${done} of ${total}`, kind: "info", busy: true }));
-    setStatus(savedMessage(result.added, urls.length, result.failed));
-  };
-  const checkWebPictures = async (itemId: string) => {
-    const item = items.find((i) => i.id === itemId);
-    if (!item) return;
-    const urls = webUrls(item);
-    if (!urls.length) { setStatus({ text: "No web pictures to check (they’re all saved in the library or the rule has none).", kind: "ok" }); return; }
-    setStatus({ text: `Checking ${urls.length} web address${urls.length === 1 ? "" : "es"}…`, kind: "info", busy: true });
-    const result = await checkImageUrls(urls, (done, total) => setStatus({ text: `Checking web pictures… ${done} of ${total}`, kind: "info", busy: true }));
-    setStatus(checkedMessage(result.loaded.size, [...result.failed]));
-  };
-  const imageTools = { webCount: (item: DesignItem) => webUrls(item).length, onCacheWeb: cacheWebPictures, onCheckWeb: checkWebPictures, library, columns: fields, record: currentRecord, records: activeRecords, onChoose: (itemId: string, target: "asset" | "fallback") => setLibraryDialog({ kind: "pick", itemId, target }), onReview: (itemId: string) => setReviewItemId(itemId) };
+  const { insertPicture, insertDataDriven, choosePicture, setOverrides, imageTools } = usePictureActions({
+    library, libraryDialog, setLibraryDialog, setReviewItemId, setStatus, template, items, fields, currentRecord, activeRecords, history, addItem, updateItem,
+    setSelectedIds, setWorkspace, setPreview, instanceEdit: inLayoutEdit && instRecord ? { recordId: instRecord[ID] } : null, setInstanceItem,
+  });
 
   // ── Template / page setup ───────────────────────────────────────────────
   const applyPreset = (preset: LabelPreset) => {
