@@ -1,6 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Braces, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
-import Papa from "papaparse";
 import { GlobalWorkerOptions } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, InstanceOverride, ItemPatch, LabelPreset, Project, RecordRow, Sheet, Variant, VariantRule, View, Workspace } from "./types";
@@ -74,6 +73,7 @@ import { RecordsDrawer } from "./components/RecordsDrawer";
 import { MAX_ZOOM, MIN_ZOOM, Viewport } from "./components/Viewport";
 import { TemplateStage } from "./components/TemplateStage";
 import { LayoutStage, type InstanceInfo, type InstanceSelection } from "./components/LayoutStage";
+import { useDataImport } from "./hooks/useDataImport";
 import { useSelectionOps } from "./hooks/useSelectionOps";
 import { itemFrame } from "./components/ItemShape";
 import { DataTable } from "./components/DataTable";
@@ -146,7 +146,6 @@ function App() {
   /** The existing text object a dragged field would link to if dropped now. */
   // A freshly imported file waiting for the person to confirm how its columns map onto the template.
   const drawers = useDrawerGestures((side, open) => (side === "left" ? setDataOpen(open) : setInspectorOpen(open)));
-  const [pendingImport, setPendingImport] = useState<{ records: RecordRow[]; fileName: string; stage: "choose" | "map" } | null>(null);
   const [dataOpen, setDataOpen] = useState(() => window.matchMedia(WIDE_QUERY).matches);
   const [inspectorOpen, setInspectorOpen] = useState(() => window.matchMedia(WIDE_QUERY).matches);
   const [showGrid, setShowGrid] = useState(false);
@@ -501,49 +500,9 @@ function App() {
     if (!window.matchMedia(WIDE_QUERY).matches) setDataOpen(false); // overlay drawer: reveal the result
   };
 
-  // ── Data import ─────────────────────────────────────────────────────────
-  const adoptData = (next: RecordRow[], name: string, mapping?: Record<string, string | null>) => {
-    doc.set((d) => ({ ...d, records: withIds(next), fileName: name, items: mapping ? mapAllTemplates(d.items, mapping) : d.items }));
-    setRecordIndex(0);
-    setPendingImport(null);
-  };
-
-  /** Use the new records in place of the current ones, matching the template's links first if it needs columns they lack. */
-  const replaceWith = (incoming: { records: RecordRow[]; fileName: string }) => {
-    if (needsFieldMatching(items, incoming.records)) setPendingImport({ ...incoming, stage: "map" });
-    else adoptData(incoming.records, incoming.fileName);
-  };
-  const replaceWithImport = () => { if (pendingImport) replaceWith(pendingImport); };
-  /**
-   * New records are coming in. If the current ones are only the built-in sample (or nothing has been typed), there is nothing to
-   * replace or merge with, so they simply arrive; the untouched sample card adapts to the new columns, or gives way to a blank design.
-   */
-  const beginImport = (incoming: RecordRow[], name: string) => {
-    const decision = decideIncoming({ records, items });
-    if (decision === "choose") { setPendingImport({ records: incoming, fileName: name, stage: "choose" }); return; }
-    if (decision === "replace") { replaceWith({ records: incoming, fileName: name }); return; }
-    doc.set((d) => ({ ...d, records: withIds(incoming), fileName: name, items: adaptSampleDesign(d.items, incoming) }));
-    setRecordIndex(0);
-  };
-  /** "Add" or "Merge": the finished list, as one undo step. */
-  const combineImport = (rows: RecordRow[]) => { recordHistory.set(() => rows); setPendingImport(null); };
-  /** Records that came from somewhere other than a file (pasted cells, a Google Sheet): ask replace, add or merge. */
-  const importRecords = (records: RecordRow[], name: string) => {
-    dialogs.set("paste", false); dialogs.set("sheets", false);
-    if (!records.length) { window.alert("No records were found."); return; }
-    beginImport(records, name);
-  };
-  const importData = (file: File) => {
-    Papa.parse<RecordRow>(file, {
-      header: true, skipEmptyLines: true,
-      complete: (result) => {
-        const cleaned = result.data.filter((row) => Object.values(row).some((v) => String(v ?? "").trim()));
-        if (!cleaned.length) { window.alert("No records were found in that file."); return; }
-        beginImport(cleaned, file.name); // ask replace, add or merge, unless there is only sample data to replace
-      },
-      error: () => window.alert("That file could not be read."),
-    });
-  };
+  const { pendingImport, setPendingImport, adoptData, replaceWithImport, combineImport, importRecords, importData } = useDataImport({
+    doc, recordHistory, records, items, setRecordIndex, closeSourceDialogs: () => { dialogs.set("paste", false); dialogs.set("sheets", false); },
+  });
 
   // ── Pictures ────────────────────────────────────────────────────────────
   const insertPicture = (asset: Asset) => {
