@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Braces, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
+import { Braces, ChevronLeft, Database, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
 import { GlobalWorkerOptions } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, InstanceOverride, ItemPatch, LabelPreset, Project, RecordRow, Sheet, Variant, VariantRule, View, Workspace } from "./types";
@@ -567,6 +567,8 @@ function App() {
     onRevertItem: () => revertInstanceItem(currentRecord[ID], selected.id),
     onToggleOff: () => toggleInstanceOff(currentRecord[ID]),
     onResetInstance: () => resetInstance(currentRecord[ID]),
+    editedCount: Object.keys(recOverride?.items ?? {}).filter((id) => items.some((i) => i.id === id)).length,
+    onShowOverrides: () => setSelectedIds(Object.keys(recOverride?.items ?? {}).filter((id) => items.some((i) => i.id === id))),
   } : null;
 
   // ── Records ─────────────────────────────────────────────────────────────
@@ -697,8 +699,8 @@ function App() {
           <div className="editor-content">
             <div className="canvas-frame">
               {cropId && workspace === "template" && <div className="override-chip crop-chip" role="status">Cropping · drag an edge to trim, drag the picture to slide it <button type="button" onClick={() => setCropId(null)}>Done</button></div>}
-              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> Editing only <strong>{recordLabel(currentRecord)}</strong> <button type="button" onClick={toggleOverride}>Done</button></div>}
-              {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><PencilLine size={13} /> Editing a record’s copy · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
+              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><Database size={13} /> <strong>Manual override</strong> <span className="chip-note">this record only</span> <button type="button" className="quiet" onClick={() => resetInstance(currentRecord[ID])} disabled={!hasEdits(recOverride)}>Revert</button> <button type="button" onClick={toggleOverride}>Done</button></div>}
+              {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><Database size={13} /> Editing a record’s copy · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
               <Viewport
                 containerRef={viewportRef}
                 minZoom={minZoom}
@@ -826,6 +828,7 @@ function App() {
           total={pagedNav ? pageCount : activeRecords.length}
           preview={fields.map((f) => (currentRecord[f] ?? "").trim()).filter(Boolean).join(" · ")}
           onStep={stepRecord}
+          override={workspace === "template" && currentRecord[ID] && (recMode || hasEdits(instanceOverrides[currentRecord[ID]])) ? { editing: recMode, off: !!instanceOverrides[currentRecord[ID]]?.off } : null}
           drawerOpen={dialogs.records} onToggleDrawer={() => dialogs.set("records", !dialogs.records)}
           showNames={showFieldNames} onToggleNames={workspace === "template" ? () => setShowFieldNames((v) => !v) : undefined}
         />

@@ -24,7 +24,7 @@ export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo,
             return <Pair key={side} label={side[0].toUpperCase() + side.slice(1)}><NumberField value={m[side]} min={0} step={0.05} unit="in" onChange={(n) => onTemplateMargins({ ...m, [side]: n })} /></Pair>;
           })}
         </div>
-        <p className="hint">A dashed violet guide on the template marks the safe area. It never prints.</p>
+        <p className="hint">A dashed teal guide on the template marks the safe area. It never prints.</p>
       </Section>
       <Section title="BLEED" defaultOpen={false} spark={{ id: "bleed", title: "Bleed", text: "Lets artwork run past the cut edge so a slightly off cut leaves no white sliver. Avery sheets use the largest amount that fits." }}>
         {(() => {

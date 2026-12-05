@@ -120,9 +120,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .toast button{border:0;background:transparent;color:#fff;opacity:.8;font-size:11px;font-weight:700;padding:0 4px}
 .toast ul{margin:4px 0 0;padding-left:16px;font-size:11px;opacity:.9}
 .banner{margin:12px 0 4px;padding:10px 12px;border-radius:8px;background:#e6f2f0;color:#1f5c57;font-size:11px;line-height:1.5;display:flex;flex-direction:column;gap:8px}
-.banner strong{color:#4a3794}
+.banner strong{color:#17504b}
 .banner .banner-actions{display:flex;flex-wrap:wrap;gap:6px}
-.banner .button{height:28px;padding:0 10px;font-size:11px;background:#fff;border-color:#d9d0f3;color:#1f5c57}
+.banner .button{height:28px;padding:0 10px;font-size:11px;background:#fff;border-color:#b4d6d1;color:#1f5c57}
 .button.wide.first{margin-top:0}
 .edited-list{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow:auto}
 .edited-row{display:flex;align-items:center;gap:4px;padding:2px 2px 2px 8px;border-radius:6px;background:#f6f3fc}

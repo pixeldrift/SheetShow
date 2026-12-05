@@ -1,5 +1,5 @@
 import { Spark } from "./Spark";
-import { Braces, ChevronLeft, ChevronRight, ChevronUp, Rows3, Variable } from "lucide-react";
+import { Braces, ChevronLeft, ChevronRight, ChevronUp, Database, Rows3, Variable } from "lucide-react";
 
 type Props = {
   label: string; position: number; total: number;
@@ -9,15 +9,17 @@ type Props = {
   drawerOpen: boolean; onToggleDrawer: () => void;
   /** Show {field} names instead of values (template view only). */
   showNames?: boolean; onToggleNames?: () => void;
+  /** This record has manual overrides (or is being edited that way). `off` = switched back to the template version. */
+  override?: { editing: boolean; off: boolean } | null;
 };
 
-export function RecordBar({ label, position, total, preview, onStep, drawerOpen, onToggleDrawer, showNames, onToggleNames }: Props) {
+export function RecordBar({ label, position, total, preview, onStep, drawerOpen, onToggleDrawer, showNames, onToggleNames, override }: Props) {
   return (
     <div className="record-bar">
       <button className="record-peek" onClick={onToggleDrawer} aria-expanded={drawerOpen} aria-label="Show all records" title="Tap to open the full list of records and pick one to preview">
-        <span className="record-icon"><Rows3 size={15} /></span>
+        <span className={override ? "record-icon override" : "record-icon"}>{override ? <Database size={15} /> : <Rows3 size={15} />}</span>
         <span className="peek-text">
-          <span className="peek-label">{label} {position} of {total} · linked data</span>
+          <span className="peek-label">{label} {position} of {total} · linked data{override && <strong className="peek-override"> · {override.editing ? "editing this record only" : override.off ? "template version shown (overrides off)" : "manual override on this record"}</strong>}</span>
           <span className="peek-values" title={preview}>{preview || "No data in this record"}</span>
         </span>
         <ChevronUp size={15} className={drawerOpen ? "peek-chevron open" : "peek-chevron"} />
