@@ -46,7 +46,6 @@ type Props = {
   onCommitText?: (value: string) => void;
   onCancelEdit?: () => void;
   onDropFiles?: (recordId: string, itemId: string | null, files: Incoming[]) => void;
-  onToggleOff?: (recordId: string) => void;
   onResetInstance?: (recordId: string) => void;
   /** Arrange mode (page layout, not override): pick a card to move it, or change which record it shows. */
   arrange?: boolean;
@@ -109,16 +108,15 @@ export function LayoutStage(p: Props) {
         const info = record ? p.instanceFor(record, index, slot, card.variantId) : null;
         const id = record?.[ID] as string | undefined;
         const edited = !preview && hasEdits(info?.override);
-        const reverted = edited && !!info?.override?.off;
         const issues = !preview && info && record && meta ? instanceIssues(info.items, record, meta, { w: templateWidth, h: templateHeight }) : [];
-        const overriddenIds = edited && !reverted ? new Set(Object.keys(info!.override!.items)) : undefined;
+        const overriddenIds = edited ? new Set(Object.keys(info!.override!.items)) : undefined;
         const sel = p.selected && p.selected.recordId === id ? p.selected.itemId : null;
         const editingHere = p.editing && p.editing.recordId === id ? info?.items.find((i) => i.id === p.editing!.itemId) : undefined;
 
         const itemAt = (target: EventTarget | null) => (target as Element | null)?.closest?.("[data-item-id]")?.getAttribute("data-item-id") ?? null;
         const classes = ["layout-slot"];
         if (showOutline(p, preview)) classes.push("outlined");
-        if (edited) classes.push(reverted ? "reverted" : "edited");
+        if (edited) classes.push("edited");
         if (dropOver === id && id) classes.push("drop-target");
         if (p.arrange) classes.push("arrangeable");
         if (p.arrange && p.selectedCard === card.id) classes.push("card-selected");
@@ -168,17 +166,16 @@ export function LayoutStage(p: Props) {
 
             {edited && id && (
               <>
-                <button className={reverted ? "slot-badge reverted" : "slot-badge"} data-no-pan
-                  title={reverted ? "The original is in use for this record (override paused) — click for options" : "This record has a manual override — click for options"}
+                <button className="slot-badge" data-no-pan
+                  title="This record has a manual override. Click to discard it."
                   onClick={(e) => { e.stopPropagation(); setMenuFor(menuFor === id ? null : id); }}>
-                  {reverted ? <Undo2 size={12} /> : <PencilLine size={12} />}
+                  <PencilLine size={12} />
                 </button>
                 {menuFor === id && (
                   <>
                     <div className="menu-scrim" onClick={(e) => { e.stopPropagation(); setMenuFor(null); }} />
                     <div className="menu slot-menu" role="menu" data-no-pan onClick={(e) => e.stopPropagation()}>
                       <strong>{recordLabel(record!)}</strong>
-                      <button role="menuitem" onClick={() => { p.onToggleOff?.(id); setMenuFor(null); }}>{reverted ? <><PencilLine size={14} /> Use override</> : <><Undo2 size={14} /> Use original</>}</button>
                       <button role="menuitem" className="danger" onClick={() => { p.onResetInstance?.(id); setMenuFor(null); }}><RotateCcw size={14} /> Discard override</button>
                     </div>
                   </>

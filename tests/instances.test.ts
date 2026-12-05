@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { changeOverride, diffToPatches, withItemPatch, withOffToggled, withoutItemEdit } from "../src/lib/instances";
+import { withoutPaused } from "../src/lib/document";
+import { changeOverride, diffToPatches, withItemPatch, withoutItemEdit } from "../src/lib/instances";
 import type { DesignItem } from "../src/types";
 
 const t = (id: string, extra: Partial<DesignItem> = {}) => ({ id, type: "text", x: 0, y: 0, w: 1, h: 1, text: "a", ...extra }) as DesignItem;
@@ -11,11 +12,9 @@ test("a record's edits are kept per object and removed when empty", () => {
   map = changeOverride(map, "r1", (o) => withoutItemEdit(o, "a"));
   assert.deepEqual(map, {}, "no edits left means no entry");
 });
-test("editing while off turns the edits back on; off can be toggled", () => {
-  const off = withOffToggled({ items: { a: { text: "x" } } });
-  assert.equal(off.off, true);
-  assert.equal(withItemPatch(off, "a", { text: "y" }).off, undefined);
-  assert.equal(withOffToggled(off).off, undefined);
+test("an override paused in an older file is dropped when it opens", () => {
+  const kept = withoutPaused({ a: { items: { x: { text: "1" } } }, b: { off: true, items: { x: { text: "2" } } } });
+  assert.deepEqual(Object.keys(kept), ["a"]);
 });
 test("template edits become per-object patches", () => {
   const base = [t("a"), t("b")];

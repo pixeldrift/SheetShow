@@ -19,9 +19,9 @@ const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][(n % 100 >= 11 &&
 
 export const hasEdits = (override?: InstanceOverride) => !!override && Object.keys(override.items).length > 0;
 
-/** The template's items with one record's hand edits applied (unless they're switched off). */
+/** The template's items with one record's hand edits applied. */
 export function applyOverride(items: DesignItem[], override?: InstanceOverride): DesignItem[] {
-  if (!override || override.off || !hasEdits(override)) return items;
+  if (!override || !hasEdits(override)) return items;
   return items.map((item) => {
     const patch = override.items[item.id];
     return patch ? applyPatch(item, patch) : item;
@@ -53,7 +53,7 @@ export function changeOverride(map: Overrides, recordId: string, change: (curren
   return { ...map, [recordId]: next };
 }
 
-/** One object's edit on one record's copy. Editing while "off" switches the edits back on. */
+/** One object's edit on one record's copy. */
 export const withItemPatch = (current: InstanceOverride, itemId: string, patch: ItemPatch): InstanceOverride =>
   ({ items: { ...current.items, [itemId]: { ...(current.items[itemId] ?? {}), ...patch } } });
 
@@ -63,8 +63,6 @@ export const withoutItemEdit = (current: InstanceOverride, itemId: string): Inst
   return { ...current, items: rest };
 };
 
-/** Shows the template version instead of the hand edits, or turns the edits back on. */
-export const withOffToggled = (current: InstanceOverride): InstanceOverride => (current.off ? { items: current.items } : { ...current, off: true });
 
 /**
  * What a template-editor change means for one record: the template editor works on a list of objects, and in override mode the

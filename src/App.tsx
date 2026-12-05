@@ -6,7 +6,7 @@ import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, 
 import { tokenFields, upgradeProject } from "./lib/merge";
 import { DEFAULT_SNAP_OPTIONS, type SnapOptions } from "./lib/smartSnap";
 import { PX_PER_IN, clamp, fieldDisplayName, isPlaceholderData, isPlaceholderDesign, specialFields, starterItems, starterRecords, uid, valueFor } from "./lib/data";
-import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, pickVariant, toItemPatch, withItemPatch, withOffToggled, withoutItemEdit } from "./lib/instances";
+import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, pickVariant, toItemPatch, withItemPatch, withoutItemEdit } from "./lib/instances";
 import { applyConditions } from "./lib/conditions";
 import { cloneItems, expandToGroups, groupItems, moveLayerTo, reorderSelection, type ArrangeMode, nextGroupName, renameGroup as renameGroupIn, ungroupItems, unitsOf } from "./lib/groups";
 import { instanceIssues, itemLabel, recordLabel, textProblem, type Issue, type TextProblemKind } from "./lib/audit";
@@ -211,7 +211,16 @@ function App() {
   /** Override mode on the template page: every edit below is kept for the record being previewed, and only that record. */
   const recMode = workspace === "template" && instanceMode;
   const recOverride = recMode ? instanceOverrides[currentRecord[ID]] : undefined;
-  const liveItems = useMemo(() => (recMode ? applyOverride(items, recOverride) : items), [recMode, items, recOverride]);
+  /** Looking at the original while overriding: a view only, so the override is not touched. Any key press or leaving override mode ends it. */
+  const [peekOriginal, setPeekOriginal] = useState(false);
+  const peeking = recMode && peekOriginal;
+  useEffect(() => {
+    if (!peeking) return;
+    const end = () => setPeekOriginal(false);
+    window.addEventListener("keydown", end);
+    return () => window.removeEventListener("keydown", end);
+  }, [peeking]);
+  const liveItems = useMemo(() => (recMode && !peekOriginal ? applyOverride(items, recOverride) : items), [recMode, peekOriginal, items, recOverride]);
   const selectedItems = useMemo(() => liveItems.filter((item) => selectedIds.includes(item.id)), [liveItems, selectedIds]);
   const selected = selectedItems.length === 1 ? selectedItems[0] : null;
   // The cards on a page come from the grid settings or, on a hand-arranged page, from `sheet.placements`.
@@ -268,10 +277,9 @@ function App() {
     if (next === base) return;
     const { patches, structural } = diffToPatches(base, next);
     for (const { id, patch } of patches) setInstanceItem(recordId, id, patch, options?.coalesce);
-    if (structural) setStatus({ text: "Override mode changes one record only. To add, delete, group or reorder objects, turn Override off.", kind: "warn" });
+    if (structural) setStatus({ text: "Override mode changes one record only. To add, delete, group or reorder objects, go back to the template.", kind: "warn" });
   }
   const revertInstanceItem = (recordId: string, itemId: string) => updateInstance(recordId, (o) => withoutItemEdit(o, itemId));
-  const toggleInstanceOff = (recordId: string) => updateInstance(recordId, withOffToggled);
   const resetInstance = (recordId: string) => updateInstance(recordId, () => null);
 
   const instRecord = instanceSel ? activeRecords.find((r) => r[ID] === instanceSel.recordId) : undefined;
@@ -545,7 +553,7 @@ function App() {
   };
   const editedList = Object.entries(instanceOverrides).filter(([, o]) => hasEdits(o)).flatMap(([recordId, o]) => {
     const record = activeRecords.find((r) => r[ID] === recordId);
-    return record ? [{ recordId, label: recordLabel(record), off: !!o.off }] : [];
+    return record ? [{ recordId, label: recordLabel(record) }] : [];
   });
   const discardAllOverrides = () => {
     if (!editedList.length || !window.confirm(`Discard the overrides on ${editedList.length} record${editedList.length === 1 ? "" : "s"}? Their text, pictures and styles go back to the template.`)) return;
@@ -555,22 +563,18 @@ function App() {
   const instanceBanner = inLayoutEdit && instRecord && instanceSel ? {
     recordLabel: recordLabel(instRecord),
     itemEdited: !!instOverride?.items[instanceSel.itemId],
-    off: !!instOverride?.off,
     onRevertItem: () => revertInstanceItem(instRecord[ID], instanceSel.itemId),
-    onToggleOff: () => toggleInstanceOff(instRecord[ID]),
     onResetInstance: () => { resetInstance(instRecord[ID]); setInstanceSel(null); },
   } : null;
 
   /** Starts or ends editing a single record's copy. Shown only where it applies: beside a selected variable object, in Properties, and while active. */
-  function toggleOverride() { setInstanceMode((v) => !v); setInstanceSel(null); setEditingText(null); }
+  function toggleOverride() { setInstanceMode((v) => !v); setInstanceSel(null); setEditingText(null); setPeekOriginal(false); }
   const overrideAction = workspace === "template" && selected && selectedItems.length === 1 && currentRecord[ID] && (recMode || isVariable(selected)) ? { active: recMode, onToggle: toggleOverride, recordLabel: recordLabel(currentRecord) } : null;
 
   const recBanner = recMode && selected && currentRecord[ID] ? {
     recordLabel: recordLabel(currentRecord),
     itemEdited: !!recOverride?.items[selected.id],
-    off: !!recOverride?.off,
     onRevertItem: () => revertInstanceItem(currentRecord[ID], selected.id),
-    onToggleOff: () => toggleInstanceOff(currentRecord[ID]),
     onResetInstance: () => resetInstance(currentRecord[ID]),
     editedCount: Object.keys(recOverride?.items ?? {}).filter((id) => items.some((i) => i.id === id)).length,
     onShowOverrides: () => setSelectedIds(Object.keys(recOverride?.items ?? {}).filter((id) => items.some((i) => i.id === id))),
@@ -653,7 +657,7 @@ function App() {
                     onSelect={(sel) => { setInstanceSel(sel); setEditingText(null); if (sel) setInspectorOpen(true); }}
                     onStartEdit={(sel) => { const item = instanceFor(activeRecords[indexOfRecord(sel.recordId)], indexOfRecord(sel.recordId), 0).items.find((i) => i.id === sel.itemId); if (item?.type === "text") { setInstanceSel(sel); setEditingText(sel); } else if (item?.type === "image") { setInstanceSel(sel); setLibraryDialog({ kind: "pick", itemId: sel.itemId, target: "asset" }); } }}
                     onCommitText={commitInstanceText} onCancelEdit={() => setEditingText(null)}
-                    onDropFiles={dropPictureOnSlot} onToggleOff={toggleInstanceOff} onResetInstance={(id) => { resetInstance(id); if (instanceSel?.recordId === id) setInstanceSel(null); }}
+                    onDropFiles={dropPictureOnSlot} onResetInstance={(id) => { resetInstance(id); if (instanceSel?.recordId === id) setInstanceSel(null); }}
                   />
     );
   };
@@ -702,9 +706,9 @@ function App() {
           </div>
 
           <div className="editor-content">
-            <div className="canvas-frame">
+            <div className={peeking ? "canvas-frame peeking" : "canvas-frame"}>
               {cropId && workspace === "template" && <div className="override-chip crop-chip" role="status">Cropping · drag an edge to trim, drag the picture to slide it <button type="button" onClick={() => setCropId(null)}>Done</button></div>}
-              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> <strong>Manual override</strong> <span className="chip-note">this record only</span> <button type="button" className="quiet" onClick={() => resetInstance(currentRecord[ID])} disabled={!hasEdits(recOverride)}>Discard override</button> <button type="button" onClick={toggleOverride}>Done</button></div>}
+              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> <strong>{peeking ? "Previewing the original" : "Manual override"}</strong> <span className="chip-note">{peeking ? "view only" : "this record only"}</span> <button type="button" onClick={toggleOverride} title="Leave override mode and go back to editing the template">Back to template</button></div>}
               {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><PencilLine size={13} /> Overriding a record · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
               <Viewport
                 containerRef={viewportRef}
@@ -726,7 +730,7 @@ function App() {
                 {workspace === "template" ? (
                   <TemplateStage
                     items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={template.width} height={template.height} zoom={view.zoom}
-                    selectedIds={selectedIds} override={{ active: recMode, onToggle: toggleOverride }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
+                    selectedIds={selectedIds} override={{ active: recMode, peek: peeking, onToggle: toggleOverride, onPeek: setPeekOriginal }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
                     cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit}
                   />
                 ) : (
@@ -833,7 +837,7 @@ function App() {
           total={pagedNav ? pageCount : activeRecords.length}
           preview={fields.map((f) => (currentRecord[f] ?? "").trim()).filter(Boolean).join(" · ")}
           onStep={stepRecord}
-          override={workspace === "template" && currentRecord[ID] && (recMode || hasEdits(instanceOverrides[currentRecord[ID]])) ? { editing: recMode, off: !!instanceOverrides[currentRecord[ID]]?.off } : null}
+          override={workspace === "template" && currentRecord[ID] && (recMode || hasEdits(instanceOverrides[currentRecord[ID]])) ? { editing: recMode, peeking: recMode && peekOriginal } : null}
           drawerOpen={dialogs.records} onToggleDrawer={() => dialogs.set("records", !dialogs.records)}
           showNames={showFieldNames} onToggleNames={workspace === "template" ? () => setShowFieldNames((v) => !v) : undefined}
         />

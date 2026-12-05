@@ -24,7 +24,7 @@ type Props = {
   zoom: number;
   selectedIds: string[];
   /** Override editing: a small control beside the selected object (only for objects fed by the data), or the way out while editing. */
-  override?: { active: boolean; onToggle: () => void } | null;
+  override?: { active: boolean; /** Looking at the original while overriding (view only). */ peek?: boolean; onToggle: () => void; onPeek?: (on: boolean) => void } | null;
   showGrid: boolean;
   /** Inner safe area in inches: drawn as a dashed guide, never printed. */
   margins?: { top: number; right: number; bottom: number; left: number };
@@ -403,20 +403,22 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         const rad = ((target.rotation ?? 0) * Math.PI) / 180, cx = w / 2, cy = h / 2, ax = w - cx, ay = -cy;
         const px = target.x * PX_PER_IN + cx + ax * Math.cos(rad) - ay * Math.sin(rad), py = target.y * PX_PER_IN + cy + ax * Math.sin(rad) + ay * Math.cos(rad);
         const u = 1 / zoom, sw = 26 * u, sh = 22 * u;
-        const choose = (record: boolean) => (event: React.PointerEvent | React.MouseEvent) => { event.stopPropagation(); if (record !== override.active) override.onToggle(); };
+        // Outside override mode the right side starts one. Inside it the two sides only change what you see: your override, or the original.
+        const choose = (record: boolean) => (event: React.PointerEvent | React.MouseEvent) => { event.stopPropagation(); if (!override.active) { if (record) override.onToggle(); } else override.onPeek?.(!record); };
+        const showsOverride = override.active && !override.peek, showsOriginal = !showsOverride;
         return (
           <g className="override-handle" data-no-pan transform={`translate(${px - 2 * sw + 6 * u} ${py - sh - 6 * u})`} role="group" aria-label="Original or override for this record" style={{ cursor: "pointer" }}>
             <rect x={-6 * u} y={-12 * u} width={2 * sw + 12 * u} height={sh + 24 * u} fill="transparent" onPointerDown={(e) => e.stopPropagation()} />
             <rect width={2 * sw} height={sh} rx={sh / 2} fill="#fff" stroke={override.active ? OVERRIDE : "#d77d4e"} strokeWidth={1.5 * u} />
-            <g role="button" aria-label="Original: the template and your data" aria-pressed={!override.active} onPointerDown={(e) => e.stopPropagation()} onClick={choose(false)}>
+            <g role="button" aria-label={override.active ? "Preview the original (view only)" : "Original: the template and your data"} aria-pressed={showsOriginal} onPointerDown={(e) => e.stopPropagation()} onClick={choose(false)}>
               <rect width={sw} height={sh} fill="transparent" />
-              {!override.active && <rect x={2 * u} y={2 * u} width={sw - 2 * u} height={sh - 4 * u} rx={(sh - 4 * u) / 2} fill="#d77d4e" />}
-              <g transform={`translate(${(sw - 14 * u) / 2 + u} ${(sh - 14 * u) / 2}) scale(${14 * u / 24})`} fill="none" stroke={override.active ? "#8f968d" : "#fff"} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" /></g>
+              {showsOriginal && <rect x={2 * u} y={2 * u} width={sw - 2 * u} height={sh - 4 * u} rx={(sh - 4 * u) / 2} fill={override.active ? OVERRIDE : "#d77d4e"} />}
+              <g transform={`translate(${(sw - 14 * u) / 2 + u} ${(sh - 14 * u) / 2}) scale(${14 * u / 24})`} fill="none" stroke={showsOriginal ? "#fff" : "#8f968d"} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" /></g>
             </g>
-            <g role="button" aria-label="Override: change this record only" aria-pressed={override.active} onPointerDown={(e) => e.stopPropagation()} onClick={choose(true)}>
+            <g role="button" aria-label={override.active ? "Your override for this record" : "Override: change this record only"} aria-pressed={showsOverride} onPointerDown={(e) => e.stopPropagation()} onClick={choose(true)}>
               <rect x={sw} width={sw} height={sh} fill="transparent" />
-              {override.active && <rect x={sw} y={2 * u} width={sw - 2 * u} height={sh - 4 * u} rx={(sh - 4 * u) / 2} fill={OVERRIDE} />}
-              <g transform={`translate(${sw + (sw - 14 * u) / 2 - u} ${(sh - 14 * u) / 2}) scale(${14 * u / 24})`} fill="none" stroke={override.active ? "#fff" : OVERRIDE} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></g>
+              {showsOverride && <rect x={sw} y={2 * u} width={sw - 2 * u} height={sh - 4 * u} rx={(sh - 4 * u) / 2} fill={OVERRIDE} />}
+              <g transform={`translate(${sw + (sw - 14 * u) / 2 - u} ${(sh - 14 * u) / 2}) scale(${14 * u / 24})`} fill="none" stroke={showsOverride ? "#fff" : OVERRIDE} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></g>
             </g>
           </g>
         );

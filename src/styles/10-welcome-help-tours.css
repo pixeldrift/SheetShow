@@ -151,7 +151,7 @@
 .range-banner .link-button{min-height:32px;padding:0 6px}
 /* The override note can end override editing, so it takes clicks; its button meets the 44px touch target. */
 .override-chip:has(button){pointer-events:auto}
-.override-chip button{margin-left:4px;min-height:44px;margin-block:-16px;padding:0 12px;border:0;border-radius:999px;background:#2f7f78;color:#fff;font-weight:700;font-size:11px}
+.override-chip button{position:relative;margin-left:4px;min-height:24px;padding:0 12px;border:0;border-radius:999px;background:#2f7f78;color:#fff;font-weight:700;font-size:11px}
 .crop-chip button{min-height:44px;margin-block:-14px}
 .override-row{display:grid;gap:6px;margin:0 0 10px}
 .override-row .hint{margin:0}
@@ -164,3 +164,11 @@
 .record-icon.override{background:#e6f2f0;color:#2f7f78}
 .peek-override{color:#2f7f78;font-weight:700}
 @media(max-width:620px){.override-chip .chip-note{display:none}}
+/* Previewing the original while overriding is view only: the canvas ignores presses, except the Original / Override switch itself. */
+.canvas-frame.peeking .viewport{pointer-events:none}
+.canvas-frame.peeking .override-handle{pointer-events:auto}
+.override-chip{max-width:calc(100% - 24px)}
+.override-chip button{flex:none;white-space:nowrap}
+
+.override-chip{overflow:visible}
+.override-chip button::after{content:"";position:absolute;inset:-10px -4px} /* keeps a 44px touch target */

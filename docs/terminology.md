@@ -18,9 +18,9 @@ One name per idea, used everywhere in the interface, the help, and the code comm
 | **link** / **linked field** | A text object or picture tied to a field | bind, bound |
 | **rule** / **condition** | "When this field has this value, change this object" | formatting rule |
 | **override** | A change made to one record only (text, picture, color, size…), never to the template or your data. Start it with **Override this record**; the pencil icon marks it | exception, per-record edit, copy |
-| **original** | The template and data as designed, without any override. The data icon marks it; the corner switch flips between **Original** and **Override** | template version |
-| **discard override** | Remove an override so the record follows the template again (one object, one record, or every record from Page layout) | revert, reset, back to template |
-| **use original** / **use override** | Pause or resume a record's override without losing it | switched off, show template version |
+| **original** | The template and data as designed, without any override. The data icon marks it. Inside an override it is a view-only preview | template version |
+| **discard override** | Remove an override so the record follows the template again (one object, one record, or every record from Page layout). There is no paused state: an override exists or it is discarded | revert, reset, use original, back to template |
+| **back to template** | Leave override mode and return to editing the master template | done, exit |
 
 ## Laying out the page
 | Say | Means | Avoid |

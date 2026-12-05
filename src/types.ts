@@ -205,7 +205,7 @@ export type VariantRule = { id: string; variantId: string } & (
 
 /** A patch where `null` means "remove this property" (so it survives being saved as JSON). */
 export type ItemPatch = { [K in keyof DesignItem]?: DesignItem[K] | null };
-/** Hand edits to one record's copy of the template. `off` keeps them but shows the template version. */
+/** Hand edits to one record's copy of the template. (`off` was a paused state in older files; it is dropped when a file opens.) */
 export type InstanceOverride = { off?: boolean; items: Record<string, ItemPatch> };
 
 export type ConditionOp =

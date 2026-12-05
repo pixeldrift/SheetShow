@@ -14,6 +14,11 @@ export const DEFAULT_NAME = "Untitled project";
 export const defaultSheet: Sheet = { pageWidth: 8.5, pageHeight: 11, columns: 2, rows: 4, gapX: 0.18, gapY: 0.18, marginX: 0.25, marginY: 0.25, repeatMode: "next", cropMarks: false };
 
 /** The document a saved project describes; with no project, the starter design and sample people. */
+/** Older files could keep an override paused ("off"). That state is gone: a paused override showed the original, so it is dropped. */
+export function withoutPaused(overrides: Record<string, InstanceOverride>): Record<string, InstanceOverride> {
+  return Object.fromEntries(Object.entries(overrides).filter(([, o]) => !o.off));
+}
+
 export function docFromProject(project: Project | null): Doc {
   const vs = project?.variants?.length ? project.variants : [{ id: "a", name: "Template A", items: project?.items ?? starterItems }];
   const pgs = project?.pages?.length ? project.pages : [{ id: "p1", name: "Page 1", sheet: project?.sheet ?? defaultSheet }];
@@ -21,7 +26,7 @@ export function docFromProject(project: Project | null): Doc {
     items: Object.fromEntries(vs.map((v) => [v.id, v.items])), variants: vs.map(({ id, name }) => ({ id, name })), rules: project?.rules ?? [],
     template: project?.template ?? { width: 3.5, height: 2 },
     sheets: Object.fromEntries(pgs.map((p) => [p.id, p.sheet])), pages: pgs.map(({ id, name }) => ({ id, name })), plan: project?.plan ?? defaultPlan(pgs[0].id),
-    records: withIds(project?.records ?? starterRecords), fileName: project?.fileName ?? "people.csv", overrides: project?.overrides ?? {},
+    records: withIds(project?.records ?? starterRecords), fileName: project?.fileName ?? "people.csv", overrides: withoutPaused(project?.overrides ?? {}),
   };
 }
 

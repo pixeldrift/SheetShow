@@ -181,7 +181,7 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
           <div className="edited-list">
             {editedList.slice(0, 40).map((e) => (
               <div key={e.recordId} className="edited-row">
-                <button className="edited-jump" onClick={() => onJumpInstance(e.recordId)} title="Show on the sheet">{e.label}{e.off && <em> · original in use</em>}</button>
+                <button className="edited-jump" onClick={() => onJumpInstance(e.recordId)} title="Show on the sheet">{e.label}</button>
                 <button className="mini-button" aria-label={`Discard override for ${e.label}`} title="Discard override" onClick={() => onResetInstanceById(e.recordId)}><X size={13} /></button>
               </div>
             ))}
