@@ -163,3 +163,4 @@
 .override-chip button:disabled{opacity:.45}
 .record-icon.override{background:#e6f2f0;color:#2f7f78}
 .peek-override{color:#2f7f78;font-weight:700}
+@media(max-width:620px){.override-chip .chip-note{display:none}}

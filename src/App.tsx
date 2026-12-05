@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Braces, ChevronLeft, Database, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
+import { Braces, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
 import { GlobalWorkerOptions } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, InstanceOverride, ItemPatch, LabelPreset, Project, RecordRow, Sheet, Variant, VariantRule, View, Workspace } from "./types";
@@ -547,6 +547,11 @@ function App() {
     const record = activeRecords.find((r) => r[ID] === recordId);
     return record ? [{ recordId, label: recordLabel(record), off: !!o.off }] : [];
   });
+  const discardAllOverrides = () => {
+    if (!editedList.length || !window.confirm(`Discard the overrides on ${editedList.length} record${editedList.length === 1 ? "" : "s"}? Their text, pictures and styles go back to the template.`)) return;
+    overrideDoc.set(() => ({}));
+    setInstanceSel(null);
+  };
   const instanceBanner = inLayoutEdit && instRecord && instanceSel ? {
     recordLabel: recordLabel(instRecord),
     itemEdited: !!instOverride?.items[instanceSel.itemId],
@@ -699,8 +704,8 @@ function App() {
           <div className="editor-content">
             <div className="canvas-frame">
               {cropId && workspace === "template" && <div className="override-chip crop-chip" role="status">Cropping · drag an edge to trim, drag the picture to slide it <button type="button" onClick={() => setCropId(null)}>Done</button></div>}
-              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><Database size={13} /> <strong>Manual override</strong> <span className="chip-note">this record only</span> <button type="button" className="quiet" onClick={() => resetInstance(currentRecord[ID])} disabled={!hasEdits(recOverride)}>Revert</button> <button type="button" onClick={toggleOverride}>Done</button></div>}
-              {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><Database size={13} /> Editing a record’s copy · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
+              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> <strong>Manual override</strong> <span className="chip-note">this record only</span> <button type="button" className="quiet" onClick={() => resetInstance(currentRecord[ID])} disabled={!hasEdits(recOverride)}>Discard override</button> <button type="button" onClick={toggleOverride}>Done</button></div>}
+              {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><PencilLine size={13} /> Overriding a record · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
               <Viewport
                 containerRef={viewportRef}
                 minZoom={minZoom}
@@ -799,7 +804,7 @@ function App() {
               }} templateMargins={template.margins} onTemplateMargins={(margins) => setTemplate((t) => ({ ...t, margins }))} onPreset={applyPreset}
               sheet={sheet} onSheet={(patch) => ("pageWidth" in patch || "pageHeight" in patch ? setPaperSize(patch.pageWidth ?? sheet.pageWidth, patch.pageHeight ?? sheet.pageHeight) : setSheet((s) => ({ ...s, ...patch })))} pageCount={pageCount} overflow={overflow}
               printer={printer} onCalibrationSheet={printCalibration}
-              fields={fields} editedList={editedList} onJumpInstance={jumpToInstance} onResetInstanceById={(id) => { resetInstance(id); if (instanceSel?.recordId === id) setInstanceSel(null); }}
+              fields={fields} editedList={editedList} onDiscardAllOverrides={discardAllOverrides} onJumpInstance={jumpToInstance} onResetInstanceById={(id) => { resetInstance(id); if (instanceSel?.recordId === id) setInstanceSel(null); }}
               onAudit={(itemId) => setAuditDialog({ itemId })} auditCount={sheetIssueCount}
               variants={{
                 variants, activeId: variantId, rules, fields, records: activeRecords, basis: sheet.variantBasis ?? "record",
