@@ -377,7 +377,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
       )}
       {!preview && margins && (margins.top || margins.right || margins.bottom || margins.left) ? (
         <rect x={margins.left * PX_PER_IN} y={margins.top * PX_PER_IN} width={Math.max(0, width - margins.left - margins.right) * PX_PER_IN} height={Math.max(0, height - margins.top - margins.bottom) * PX_PER_IN}
-          fill="none" stroke="#7c5cdb" strokeWidth="1" strokeDasharray="5 4" opacity="0.7" pointerEvents="none" />
+          fill="none" stroke="#2f7f78" strokeWidth="1" strokeDasharray="5 4" opacity="0.7" pointerEvents="none" />
       ) : null}
       {/* Print preview: artwork past the edge of the card is hidden, and only what is selected still shows its editing marks. You can keep selecting and editing. */}
       {preview && <defs><clipPath id="previewClip"><rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} /></clipPath></defs>}
@@ -401,14 +401,14 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         const rad = ((target.rotation ?? 0) * Math.PI) / 180, cx = w / 2, cy = h / 2, ax = 0 - cx, ay = h + 10 / zoom - cy;
         const px = target.x * PX_PER_IN + cx + ax * Math.cos(rad) - ay * Math.sin(rad), py = target.y * PX_PER_IN + cy + ax * Math.sin(rad) + ay * Math.cos(rad);
         const label = override.active ? "Back to template" : "This record only";
-        const bw = (override.active ? 128 : 116) / zoom, bh = 28 / zoom;
+        const bw = (override.active ? 126 : 106) / zoom, bh = 24 / zoom;
         return (
           <g className="override-handle" data-no-pan transform={`translate(${px} ${py})`} role="button" aria-label={override.active ? "Stop editing this record only" : "Edit this record only"}
             onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); override.onToggle(); }} style={{ cursor: "pointer" }}>
             <rect x={-4 / zoom} y={-8 / zoom} width={bw + 8 / zoom} height={44 / zoom} fill="transparent" />
-            <rect width={bw} height={bh} rx={bh / 2} fill={override.active ? "#7c5cdb" : "#fff"} stroke="#7c5cdb" strokeWidth={1.5 / zoom} />
-            <g transform={`translate(${8 / zoom} ${6 / zoom}) scale(${16 / zoom / 24})`} fill="none" stroke={override.active ? "#fff" : "#7c5cdb"} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></g>
-            <text x={30 / zoom} y={bh / 2} dominantBaseline="central" fontSize={12 / zoom} fontFamily="DM Sans, sans-serif" fontWeight="600" fill={override.active ? "#fff" : "#7c5cdb"}>{label}</text>
+            <rect width={bw} height={bh} rx={bh / 2} fill={override.active ? "#2f7f78" : "#fff"} stroke="#2f7f78" strokeWidth={1.5 / zoom} />
+            <g transform={`translate(${7 / zoom} ${5 / zoom}) scale(${14 / zoom / 24})`} fill="none" stroke={override.active ? "#fff" : "#2f7f78"} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></g>
+            <text x={26 / zoom} y={bh / 2} dominantBaseline="central" fontSize={11 / zoom} fontFamily="DM Sans, sans-serif" fontWeight="600" fill={override.active ? "#fff" : "#2f7f78"}>{label}</text>
           </g>
         );
       })()}

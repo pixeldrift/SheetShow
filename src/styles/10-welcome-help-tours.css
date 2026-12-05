@@ -9,7 +9,7 @@
 .welcome-body h2{font:700 22px Manrope,sans-serif;color:#3f2f26;margin:0 0 4px}
 .welcome-text{font-size:14px;line-height:1.55;color:#5d5149;display:flex;flex-direction:column;gap:9px}
 .welcome-text p{margin:0}
-.welcome-go{margin-top:12px;display:inline-flex;align-items:center;gap:6px;border:1px solid #efd6c5;background:#fffaf6;color:#b86e46;border-radius:999px;padding:7px 14px;font-weight:700;font-size:12px}
+.welcome-go{margin-top:12px;display:inline-flex;align-items:center;gap:6px;border:1px solid #efd6c5;background:#fffaf6;color:#b86e46;border-radius:999px;padding:7px 14px;font-weight:700;font-size:11px}
 .welcome-dots{display:flex;justify-content:center;gap:7px;padding:10px 0 4px}
 .welcome-dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:#e5d8cd}
 .welcome-dots button.active{background:#d17c4b;width:20px;border-radius:4px}
@@ -151,8 +151,8 @@
 .range-banner .link-button{min-height:32px;padding:0 6px}
 /* The override note can end override editing, so it takes clicks; its button meets the 44px touch target. */
 .override-chip:has(button){pointer-events:auto}
-.override-chip button{margin-left:6px;min-height:44px;margin-block:-14px;padding:0 14px;border:0;border-radius:999px;background:#7c5cdb;color:#fff;font-weight:700;font-size:12px}
+.override-chip button{margin-left:4px;min-height:44px;margin-block:-16px;padding:0 12px;border:0;border-radius:999px;background:#2f7f78;color:#fff;font-weight:700;font-size:11px}
 .crop-chip button{min-height:44px;margin-block:-14px}
 .override-row{display:grid;gap:6px;margin:0 0 10px}
 .override-row .hint{margin:0}
-.override-row .button.primary{background:#7c5cdb;border-color:#7c5cdb;color:#fff}
+.override-row .button.primary{background:#2f7f78;border-color:#2f7f78;color:#fff}

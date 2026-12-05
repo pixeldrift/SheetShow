@@ -23,7 +23,7 @@
 .check-row.tight{margin-top:0;min-width:104px}
 .rule-actions{display:flex;flex-wrap:wrap;gap:6px}
 .rule-actions .button{height:30px;font-size:11px;padding:0 10px}
-.layer-rules{margin-left:6px;color:#7c5cdb;vertical-align:-1px}
+.layer-rules{margin-left:6px;color:#2f7f78;vertical-align:-1px}
 
 /* ── Groups ────────────────────────────────────────────────────────────── */
 .layer-row.group{background:#f4f6f2;font-weight:600}
@@ -110,7 +110,7 @@ button.preset-option:hover{background:#f8f5ef}
 
 /* Toggles have exactly two persistent looks: on and off. */
 .tool-button[aria-pressed="true"],.tool-button.active{background:var(--accent-soft);color:#bd7147}
-.mode-button[aria-pressed="true"]{background:#f1edfb;border-color:#cfc3f0;color:#5a45a8}
+.mode-button[aria-pressed="true"]{background:#e6f2f0;border-color:#b4d6d1;color:#1f5c57}
 button{-webkit-tap-highlight-color:transparent}
 
 /* Drawer buttons: icon + label, two clear states */

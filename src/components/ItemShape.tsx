@@ -66,7 +66,7 @@ export const itemFrame = (item: DesignItem, record: RecordRow, meta: RecordMeta,
 };
 
 const ACCENT = "#d77d4e";
-export const OVERRIDE = "#7c5cdb"; // violet marks anything that has been hand-edited on one record
+export const OVERRIDE = "#2f7f78"; // teal marks anything that has been hand-edited on one record
 const PT = 96 / 72; // CSS px per point
 
 /** Tries each URL in turn (a web source can fail, leaving a library fallback). */
