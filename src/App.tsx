@@ -73,6 +73,8 @@ import { RecordsDrawer } from "./components/RecordsDrawer";
 import { MAX_ZOOM, MIN_ZOOM, Viewport } from "./components/Viewport";
 import { TemplateStage } from "./components/TemplateStage";
 import { LayoutStage, type InstanceInfo, type InstanceSelection } from "./components/LayoutStage";
+import { usePageDesigns } from "./hooks/usePageDesigns";
+import { useCards } from "./hooks/useCards";
 import { usePictureActions } from "./hooks/usePictureActions";
 import { useDataActions } from "./hooks/useDataActions";
 import { useDataImport } from "./hooks/useDataImport";
@@ -228,79 +230,14 @@ function App() {
     setTemplate((t) => ({ ...t, bleed }));
     if (bleed && !standardStock && !bleedHeld && !bleed.auto && bleed.policy === "grow") setSheet((s) => ({ ...s, ...gapsFor(s, bleed.amount) }));
   };
-  // ── Page layout: the cards on a sheet ──────────────────────────────────
-  const [cardSel, setCardSel] = useState<{ page: string; id: string } | null>(null);
-  const [showOrder, setShowOrder] = useState(false);
-  /** Hand-arranging the page: pick, drag, add and delete cards. (Override mode is the other thing you can do on a sheet.) */
-  const arranging = workspace === "layout" && !instanceMode && !away;
-  const selectedCard = cardSel ? placementsOf(D.sheets[cardSel.page] ?? sheet, template.width, template.height).find((c) => c.id === cardSel.id) ?? null : null;
-  const cardPage = cardSel?.page ?? activeId;
-  /** Any change to the cards turns that page into a hand-arranged one (starting from what the grid gave). */
-  const editCards = (pageId: string, change: (list: Placement[]) => Placement[], coalesce?: string) =>
-    setSheetOf(pageId)((s) => ({ ...s, placements: change(s.placements ?? gridPlacements(s, template.width, template.height)) }), { coalesce: coalesce ? `${pageId}:${coalesce}` : undefined });
-  const card = { w: template.width, h: template.height };
-  const moveCard = (pageId: string, id: string, x: number, y: number) => editCards(pageId, (list) => moveCardIn(list, id, x, y), `card-move:${id}`);
-  const numberCard = (pageId: string, id: string, number: number) => editCards(pageId, (list) => numberCardIn(list, id, number), `card-number:${id}`);
-  const rotateCard = (pageId: string, id: string, turn: number | "next") => editCards(pageId, (list) => rotateCardIn(list, id, turn, card, D.sheets[pageId] ?? sheet));
-  const cardVariant = (pageId: string, id: string, variantId: string | undefined) => editCards(pageId, (list) => templateOfCardIn(list, id, variantId));
-  const addCard = (variantId?: string, at?: { x: number; y: number }, pageId = activeId) => {
-    const id = uid();
-    editCards(pageId, (cards) => addCardTo(cards, card, D.sheets[pageId] ?? sheet, id, variantId, at));
-    setCardSel({ page: pageId, id }); setInstanceMode(false); setInstanceSel(null); setInspectorOpen(true);
-  };
-  const duplicateCard = (pageId: string, id: string) => {
-    const copy = uid();
-    editCards(pageId, (list) => duplicateCardIn(list, id, copy));
-    setCardSel({ page: pageId, id: copy });
-  };
-  const deleteCard = (pageId: string, id: string) => {
-    if (placementsOf(D.sheets[pageId] ?? sheet, template.width, template.height).length > 1) { editCards(pageId, (list) => removeCardFrom(list, id)); setCardSel(null); }
-  };
-  const resetToGrid = (pageId = activeId) => { setSheetOf(pageId)((s) => ({ ...s, placements: undefined })); setCardSel(null); };
-  const numberAll = (mode: "same" | "each") => {
-    if (sheet.placements) editCards(activeId, (list) => renumber(list, mode));
-    else setSheet((s) => ({ ...s, repeatMode: mode === "same" ? "same" : "next" }));
-  };
-  /** Pick a card. In a stack of sheets this also brings that sheet's page design into the editor. */
-  const selectCard = (pageId: string, id: string | null, sheetIdx?: number) => {
-    setCardSel(id ? { page: pageId, id } : null);
-    if (id && sheetIdx !== undefined) { setSheetIndex(sheetIdx); setRecordIndex(Math.min(seq[sheetIdx]?.base ?? 0, Math.max(0, activeRecords.length - 1))); }
-  };
-  /** A template dropped from the Templates drawer: place a card where it landed (centered on the pointer). */
-  const dropTemplate = (variantId: string, clientX: number, clientY: number) => {
-    const el = document.elementsFromPoint(clientX, clientY).find((e) => e.classList.contains("layout-page"));
-    if (!el) return;
-    const pageId = el.getAttribute("data-page-id") ?? activeId, page = D.sheets[pageId] ?? sheet;
-    const rect = el.getBoundingClientRect();
-    const scale = PX_PER_IN * view.zoom;
-    const x = clamp((clientX - rect.left) / scale - template.width / 2, 0, Math.max(0, page.pageWidth - template.width));
-    const y = clamp((clientY - rect.top) / scale - template.height / 2, 0, Math.max(0, page.pageHeight - template.height));
-    addCard(variantId, { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) }, pageId);
-  };
+  const { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, cardVariant, addCard, duplicateCard, deleteCard, resetToGrid, numberAll, selectCard, dropTemplate } = useCards({
+    D, template, sheet, activeId, workspace, instanceMode, away, zoom: view.zoom, seq, activeRecordCount: activeRecords.length,
+    setSheetOf, setSheet, setSheetIndex, setRecordIndex, setInstanceMode, setInstanceSel, setInspectorOpen,
+  });
 
-  // ── Page designs and the print plan ─────────────────────────────────────
-  const goToPage = (pageId: string) => {
-    const K = Math.max(0, seq.findIndex((r) => r.pageId === pageId));
-    setSheetIndex(K); setRecordIndex(Math.min(seq[K]?.base ?? 0, Math.max(0, activeRecords.length - 1))); setCardSel(null);
-  };
-  /** After adding a page, show it as soon as the print run includes it. */
-  const [wantPage, setWantPage] = useState<string | null>(null);
-  useEffect(() => { if (wantPage && seq.some((r) => r.pageId === wantPage)) { goToPage(wantPage); setWantPage(null); } });
-  const setPaperSize = (pageWidth: number, pageHeight: number) => doc.set((d) => withPaperSize(d, pageWidth, pageHeight), { coalesce: "paper-size" });
-  /** Adds a page design (a copy of this one's settings, with an empty grid when `blank`) and makes it print after the others. */
-  const addPage = (options: { name?: string; from?: Sheet; step?: boolean } = {}) => {
-    const id = newPageId();
-    doc.set((d) => withPage(d, { id, name: options.name ?? nextPageName(d.pages.map((p) => p.name), "Page"), from: options.from ?? { ...sheet, placements: undefined }, step: options.step }));
-    setWantPage(id);
-    return id;
-  };
-  const renamePage = (id: string, name: string) => doc.set((d) => withPageName(d, id, name), { coalesce: `page-name:${id}` });
-  const deletePage = (id: string) => {
-    if (D.pages.length < 2 || D.pages[0].id === id) return;
-    doc.set((d) => withoutPage(d, id));
-    setCardSel(null); setRecordIndex(0); setSheetIndex(0);
-  };
-  const addBackSide = (id: string) => doc.set((d) => withBackSide(d, id, newPageId()));
+  const { goToPage, setPaperSize, addPage, renamePage, deletePage, addBackSide } = usePageDesigns({
+    doc, D, sheet, seq, activeRecordCount: activeRecords.length, setSheetIndex, setRecordIndex, setCardSel,
+  });
   // "Repeat same record" prints one full sheet per record; "next record" fills each sheet with the following records.
   const overflow = placements.some((p) => { const f = footprint(p, template.width, template.height); return p.x + f.w > sheet.pageWidth + 0.005 || p.y + f.h > sheet.pageHeight + 0.005 || p.x < -0.005 || p.y < -0.005; });
   const pagedNav = workspace === "layout"; // in page view the arrows turn pages
