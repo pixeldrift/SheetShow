@@ -6,7 +6,7 @@ import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, 
 import { tokenFields, upgradeProject } from "./lib/merge";
 import { DEFAULT_SNAP_OPTIONS, type SnapOptions } from "./lib/smartSnap";
 import { PX_PER_IN, clamp, fieldDisplayName, isPlaceholderData, isPlaceholderDesign, specialFields, starterItems, starterRecords, uid, valueFor } from "./lib/data";
-import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, pickVariant, toItemPatch, withItemPatch } from "./lib/instances";
+import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, overriddenObjectIds, overriddenRecords, pickVariant, pictureTargetIn, toItemPatch, withItemPatch } from "./lib/instances";
 import { applyConditions } from "./lib/conditions";
 import { cloneItems, expandToGroups, groupItems, moveLayerTo, reorderSelection, type ArrangeMode, nextGroupName, renameGroup as renameGroupIn, ungroupItems, unitsOf } from "./lib/groups";
 import { instanceIssues, itemLabel, recordLabel, textProblem, type Issue, type TextProblemKind } from "./lib/audit";
@@ -508,8 +508,7 @@ function App() {
   const dropPictureOnSlot = async (recordId: string, itemId: string | null, files: Parameters<typeof library.addFiles>[0]) => {
     const index = indexOfRecord(recordId);
     const list = index >= 0 ? instanceFor(activeRecords[index], index, index % slots).items : [];
-    let target = list.find((i) => i.id === itemId && i.type === "image");
-    if (!target) { const pictures = list.filter((i) => i.type === "image" && i.visible !== false); if (pictures.length === 1) target = pictures[0]; }
+    const target = pictureTargetIn(list, itemId);
     if (!target) { setStatus({ text: "Drop the picture onto a picture box.", kind: "warn" }); return; }
     const result = await library.addFiles(files);
     const asset = result.assets[0];
@@ -528,10 +527,7 @@ function App() {
     const index = indexOfRecord(recordId);
     if (index >= 0) { setRecordIndex(index); setInstanceMode(true); setInstanceSel(null); }
   };
-  const editedList = Object.entries(instanceOverrides).filter(([, o]) => hasEdits(o)).flatMap(([recordId, o]) => {
-    const record = activeRecords.find((r) => r[ID] === recordId);
-    return record ? [{ recordId, label: recordLabel(record) }] : [];
-  });
+  const editedList = overriddenRecords(instanceOverrides, activeRecords, recordLabel);
   const discardAllOverrides = () => {
     if (!editedList.length || !window.confirm(`Discard the overrides on ${editedList.length} record${editedList.length === 1 ? "" : "s"}? Their text, pictures and styles go back to the template.`)) return;
     overrideDoc.set(() => ({}));
@@ -549,8 +545,8 @@ function App() {
   const recBanner = recMode && selected && currentRecord[ID] ? {
     recordLabel: recordLabel(currentRecord),
     onResetInstance: () => resetInstance(currentRecord[ID]),
-    editedCount: Object.keys(recOverride?.items ?? {}).filter((id) => items.some((i) => i.id === id)).length,
-    onShowOverrides: () => setSelectedIds(Object.keys(recOverride?.items ?? {}).filter((id) => items.some((i) => i.id === id))),
+    editedCount: overriddenObjectIds(recOverride, items).length,
+    onShowOverrides: () => setSelectedIds(overriddenObjectIds(recOverride, items)),
   } : null;
 
   // ── Records ─────────────────────────────────────────────────────────────

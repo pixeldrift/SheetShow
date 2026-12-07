@@ -1,4 +1,5 @@
 import type { DesignItem, InstanceOverride, ItemPatch, RecordRow, Variant, VariantRule } from "../types";
+import { ID } from "./records";
 
 /** Which template a record uses. Rules are checked in order; nothing matching means the first template. */
 export function pickVariant(rules: VariantRule[], variants: Variant[], record: RecordRow, index: number, slot: number, basis: "record" | "slot"): string {
@@ -79,4 +80,27 @@ export function diffToPatches(base: DesignItem[], next: DesignItem[]): { patches
     if (Object.keys(patch).length) patches.push({ id: n.id, patch });
   }
   return { patches, structural };
+}
+
+/** The records that have an override, in the order of the override map, as ids with display labels. Records that are no longer in the data are left out. */
+export function overriddenRecords(overrides: Record<string, InstanceOverride>, records: RecordRow[], labelOf: (record: RecordRow) => string): { recordId: string; label: string }[] {
+  return Object.entries(overrides).filter(([, o]) => hasEdits(o)).flatMap(([recordId]) => {
+    const record = records.find((r) => r[ID] === recordId);
+    return record ? [{ recordId, label: labelOf(record) }] : [];
+  });
+}
+
+/** The objects an override changes, limited to ones the template still has. */
+export const overriddenObjectIds = (override: InstanceOverride | undefined, items: DesignItem[]): string[] =>
+  Object.keys(override?.items ?? {}).filter((id) => items.some((item) => item.id === id));
+
+/**
+ * The picture box a dropped file belongs to on one record's copy: the one dropped on, or the only visible picture there is.
+ * `null` when it is ambiguous or there is none.
+ */
+export function pictureTargetIn(list: DesignItem[], itemId: string | null): DesignItem | null {
+  const hit = list.find((item) => item.id === itemId && item.type === "image");
+  if (hit) return hit;
+  const pictures = list.filter((item) => item.type === "image" && item.visible !== false);
+  return pictures.length === 1 ? pictures[0] : null;
 }
