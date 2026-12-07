@@ -19,8 +19,8 @@ One name per idea, used everywhere in the interface, the help, and the code comm
 | **rule** / **condition** | "When this field has this value, change this object" | formatting rule |
 | **override** | A change made to one record only (text, picture, color, size…), never to the template or your data. Start it with **Override this record**; the pencil icon marks it | exception, per-record edit, copy |
 | **original** | The template and data as designed, without any override. The data icon marks it. Inside an override it is a view-only preview | template version |
-| **discard override** | Remove an override so the record follows the template again (one object, one record, or every record from Page layout). There is no paused state: an override exists or it is discarded | revert, reset, use original, back to template |
-| **back to template** | Leave override mode and return to editing the master template | done, exit |
+| **discard override** | Remove an override so the record follows the template again (always the whole record's override; or every record's from Page layout). There is no paused state: an override exists or it is discarded | revert, reset, use original, back to template |
+| **override mode** | Editing one record instead of the template. **Exit** leaves it and goes back to editing the template; the override is kept. Only **Discard override** removes it | manual mode, back to template, done |
 
 ## Laying out the page
 | Say | Means | Avoid |

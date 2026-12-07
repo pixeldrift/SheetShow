@@ -6,7 +6,7 @@ import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, 
 import { tokenFields, upgradeProject } from "./lib/merge";
 import { DEFAULT_SNAP_OPTIONS, type SnapOptions } from "./lib/smartSnap";
 import { PX_PER_IN, clamp, fieldDisplayName, isPlaceholderData, isPlaceholderDesign, specialFields, starterItems, starterRecords, uid, valueFor } from "./lib/data";
-import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, pickVariant, toItemPatch, withItemPatch, withoutItemEdit } from "./lib/instances";
+import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, pickVariant, toItemPatch, withItemPatch } from "./lib/instances";
 import { applyConditions } from "./lib/conditions";
 import { cloneItems, expandToGroups, groupItems, moveLayerTo, reorderSelection, type ArrangeMode, nextGroupName, renameGroup as renameGroupIn, ungroupItems, unitsOf } from "./lib/groups";
 import { instanceIssues, itemLabel, recordLabel, textProblem, type Issue, type TextProblemKind } from "./lib/audit";
@@ -279,7 +279,6 @@ function App() {
     for (const { id, patch } of patches) setInstanceItem(recordId, id, patch, options?.coalesce);
     if (structural) setStatus({ text: "Override mode changes one record only. To add, delete, group or reorder objects, go back to the template.", kind: "warn" });
   }
-  const revertInstanceItem = (recordId: string, itemId: string) => updateInstance(recordId, (o) => withoutItemEdit(o, itemId));
   const resetInstance = (recordId: string) => updateInstance(recordId, () => null);
 
   const instRecord = instanceSel ? activeRecords.find((r) => r[ID] === instanceSel.recordId) : undefined;
@@ -562,8 +561,6 @@ function App() {
   };
   const instanceBanner = inLayoutEdit && instRecord && instanceSel ? {
     recordLabel: recordLabel(instRecord),
-    itemEdited: !!instOverride?.items[instanceSel.itemId],
-    onRevertItem: () => revertInstanceItem(instRecord[ID], instanceSel.itemId),
     onResetInstance: () => { resetInstance(instRecord[ID]); setInstanceSel(null); },
   } : null;
 
@@ -573,8 +570,6 @@ function App() {
 
   const recBanner = recMode && selected && currentRecord[ID] ? {
     recordLabel: recordLabel(currentRecord),
-    itemEdited: !!recOverride?.items[selected.id],
-    onRevertItem: () => revertInstanceItem(currentRecord[ID], selected.id),
     onResetInstance: () => resetInstance(currentRecord[ID]),
     editedCount: Object.keys(recOverride?.items ?? {}).filter((id) => items.some((i) => i.id === id)).length,
     onShowOverrides: () => setSelectedIds(Object.keys(recOverride?.items ?? {}).filter((id) => items.some((i) => i.id === id))),
@@ -708,7 +703,7 @@ function App() {
           <div className="editor-content">
             <div className={peeking ? "canvas-frame peeking" : "canvas-frame"}>
               {cropId && workspace === "template" && <div className="override-chip crop-chip" role="status">Cropping · drag an edge to trim, drag the picture to slide it <button type="button" onClick={() => setCropId(null)}>Done</button></div>}
-              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> <strong>{peeking ? "Previewing the original" : "Manual override"}</strong> <span className="chip-note">{peeking ? "view only" : "this record only"}</span> <button type="button" onClick={toggleOverride} title="Leave override mode and go back to editing the template">Back to template</button></div>}
+              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> <strong>{peeking ? "Previewing the original" : "Override mode"}</strong> <span className="chip-note">{peeking ? "view only" : "changes apply to this record only"}</span> <button type="button" onClick={toggleOverride} title="Leave override mode and go back to editing the template. Your changes to this record are kept.">Exit</button></div>}
               {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><PencilLine size={13} /> Overriding a record · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
               <Viewport
                 containerRef={viewportRef}

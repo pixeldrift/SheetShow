@@ -157,7 +157,7 @@
 .override-row .hint{margin:0}
 .override-row .button.primary{background:#2f7f78;border-color:#2f7f78;color:#fff}
 
-/* Manual override: the teal marks everything that belongs to one record only. */
+/* Override mode: the teal marks everything that belongs to one record only. */
 .override-chip .chip-note{opacity:.75}
 .override-chip button.quiet{background:transparent;color:#1f5c57;border:1px solid #b4d6d1}
 .override-chip button:disabled{opacity:.45}

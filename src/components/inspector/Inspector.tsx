@@ -48,15 +48,14 @@ export function Inspector(props: Props) {
             )}
             {props.override && (
               <div className="override-row">
-                <button type="button" className={`button wide${props.override.active ? " primary" : ""}`} onClick={props.override.onToggle}><PencilLine size={14} /> {props.override.active ? "Back to template" : "Override for this record"}</button>
+                <button type="button" className={`button wide${props.override.active ? " primary" : ""}`} onClick={props.override.onToggle}><PencilLine size={14} /> {props.override.active ? "Exit override mode" : "Override this record"}</button>
                 {!props.override.active && <p className="hint">Change the text, color or size for this record only. The template and your data stay as they are.</p>}
               </div>
             )}
             {props.instance && (
               <div className="banner">
-                <span><strong>Manual override.</strong> Your changes are kept for this record only. The template and your data are untouched.</span>
+                <span><strong>Override mode.</strong> Changes you make here apply to this record only. The template and your data are untouched. Exiting keeps them.</span>
                 <div className="banner-actions">
-                  <button className="button" disabled={!props.instance.itemEdited} onClick={props.instance.onRevertItem}>Discard this object’s override</button>
                   {props.instance.onShowOverrides && <button className="button" disabled={!props.instance.editedCount} onClick={props.instance.onShowOverrides}>Select overridden objects{props.instance.editedCount ? ` (${props.instance.editedCount})` : ""}</button>}
                   <button className="button" onClick={props.instance.onResetInstance}>Discard override</button>
                 </div>

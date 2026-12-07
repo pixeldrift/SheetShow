@@ -19,7 +19,7 @@ export function RecordBar({ label, position, total, preview, onStep, drawerOpen,
       <button className="record-peek" onClick={onToggleDrawer} aria-expanded={drawerOpen} aria-label="Show all records" title="Tap to open the full list of records and pick one to preview">
         <span className={override ? "record-icon override" : "record-icon"}>{override ? <PencilLine size={15} /> : <Rows3 size={15} />}</span>
         <span className="peek-text">
-          <span className="peek-label">{label} {position} of {total} · linked data{override && <strong className="peek-override"> · {override.peeking ? "previewing the original" : override.editing ? "overriding this record only" : "manual override on this record"}</strong>}</span>
+          <span className="peek-label">{label} {position} of {total} · linked data{override && <strong className="peek-override"> · {override.peeking ? "previewing the original" : override.editing ? "override mode · this record only" : "this record has an override"}</strong>}</span>
           <span className="peek-values" title={preview}>{preview || "No data in this record"}</span>
         </span>
         <ChevronUp size={15} className={drawerOpen ? "peek-chevron open" : "peek-chevron"} />

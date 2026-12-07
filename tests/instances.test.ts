@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { withoutPaused } from "../src/lib/document";
-import { changeOverride, diffToPatches, withItemPatch, withoutItemEdit } from "../src/lib/instances";
+import { changeOverride, diffToPatches, withItemPatch } from "../src/lib/instances";
 import type { DesignItem } from "../src/types";
 
 const t = (id: string, extra: Partial<DesignItem> = {}) => ({ id, type: "text", x: 0, y: 0, w: 1, h: 1, text: "a", ...extra }) as DesignItem;
@@ -9,7 +9,7 @@ const t = (id: string, extra: Partial<DesignItem> = {}) => ({ id, type: "text", 
 test("a record's edits are kept per object and removed when empty", () => {
   let map = changeOverride({}, "r1", (o) => withItemPatch(o, "a", { text: "Hi" }));
   assert.deepEqual(map, { r1: { items: { a: { text: "Hi" } } } });
-  map = changeOverride(map, "r1", (o) => withoutItemEdit(o, "a"));
+  map = changeOverride(map, "r1", () => null);
   assert.deepEqual(map, {}, "no edits left means no entry");
 });
 test("an override paused in an older file is dropped when it opens", () => {

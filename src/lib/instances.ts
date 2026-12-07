@@ -57,12 +57,6 @@ export function changeOverride(map: Overrides, recordId: string, change: (curren
 export const withItemPatch = (current: InstanceOverride, itemId: string, patch: ItemPatch): InstanceOverride =>
   ({ items: { ...current.items, [itemId]: { ...(current.items[itemId] ?? {}), ...patch } } });
 
-/** Drops one object's edit, so that object follows the template again. */
-export const withoutItemEdit = (current: InstanceOverride, itemId: string): InstanceOverride => {
-  const { [itemId]: _gone, ...rest } = current.items;
-  return { ...current, items: rest };
-};
-
 
 /**
  * What a template-editor change means for one record: the template editor works on a list of objects, and in override mode the
