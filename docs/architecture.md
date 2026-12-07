@@ -25,13 +25,13 @@ Done, each as its own commit with types, tests and build green:
 - Document model extracted (`lib/document.ts`); engine contract with validation (`src/engine/`).
 - Contextual override editing: a small control beside a selected data-driven object, **Edit this record only** in Properties, a note with **Done** while active; the toolbar toggle is gone. Page layout starts it from **Edit this record’s copy** on a selected card.
 - Inspector split into `components/inspector/` (shell, object / template / page / multi-selection, one file per section).
-- From `App.tsx` into hooks and lib: `usePrint` + `lib/preflight`, `useShortcuts`, `useFieldDrag`, `useAutosave`, `useSettled`, `useDialogs`, `useStoredState`, `lib/importFlow`, `lib/stack` (page-stack and zoom geometry), `useSelectionOps` (clipboard, groups, align, rotate, layer order), `useDataImport`, `useDataActions` (Data view edits), `usePictureActions`, `useCards`, `usePageDesigns`. `App.tsx` went from 1,517 to about 915 lines.
+- From `App.tsx` into hooks and lib: `usePrint` + `lib/preflight`, `useShortcuts`, `useFieldDrag`, `useAutosave`, `useSettled`, `useDialogs`, `useStoredState`, `lib/importFlow`, `lib/stack` (page-stack and zoom geometry), `useSelectionOps` (clipboard, groups, align, rotate, layer order), `useDataImport`, `useDataActions` (Data view edits), `usePictureActions`, `useCards`, `usePageDesigns`, `useTextAudit`. `App.tsx` went from 1,517 to about 900 lines.
 - Styles split into ordered files with one responsive scale; screenshots at phone, tablet and desktop widths identical before and after.
 - Performance measured at 5,000 and 30,000 records: nothing needed fixing (see `performance.md`).
 
 Still to do, in the order that pays off most:
 
-1. `App.tsx`: the text-fit audit, and per-record override state each become a hook; selection state and crop into `useEditor`. Record navigation stays put for now: it is small and tied to the view. What remains should be composition.
+1. `App.tsx`: per-record override state each become a hook; selection state and crop into `useEditor`. Record navigation stays put for now: it is small and tied to the view. What remains should be composition.
 2. Engine: rendering a preview and print-ready output from a document and a `RecordSource` without the editor (needs the SVG item renderer to stop reading React context for pictures).
 3. Styles: group by concern instead of history (untangle the cascade rule by rule) and delete rules nothing uses.
 4. More tests around placements, packet sequencing and conditions.
