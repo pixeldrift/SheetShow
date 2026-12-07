@@ -1,4 +1,5 @@
-import type { DesignItem, InstanceOverride, ItemPatch, RecordRow, Variant, VariantRule } from "../types";
+import type { DesignItem, InstanceOverride, ItemPatch, RecordMeta, RecordRow, Variant, VariantRule } from "../types";
+import { applyConditions } from "./conditions";
 import { ID } from "./records";
 
 /** Which template a record uses. Rules are checked in order; nothing matching means the first template. */
@@ -103,4 +104,27 @@ export function pictureTargetIn(list: DesignItem[], itemId: string | null): Desi
   if (hit) return hit;
   const pictures = list.filter((item) => item.type === "image" && item.visible !== false);
   return pictures.length === 1 ? pictures[0] : null;
+}
+
+/** What one record renders from. */
+export type InstanceSource = {
+  /** Every template's objects, by template id. */
+  items: Record<string, DesignItem[]>;
+  variants: Variant[];
+  rules: VariantRule[];
+  overrides: Record<string, InstanceOverride>;
+  /** Whether "every Nth" rules count records or card positions on the sheet. */
+  basis?: "record" | "slot";
+};
+
+/**
+ * The objects one record renders: its template (chosen by the template rules, or `variantOverride` when a card names one), then the
+ * conditional rules for this record, then this record's own override, which wins.
+ */
+export function resolveInstance(source: InstanceSource, record: RecordRow, index: number, slot: number, meta: RecordMeta, variantOverride?: string): { variantId: string; items: DesignItem[]; override?: InstanceOverride } {
+  const { items, variants, rules, overrides, basis = "record" } = source;
+  const variantId = variantOverride && variants.some((v) => v.id === variantOverride) ? variantOverride : pickVariant(rules, variants, record, index, slot, basis);
+  const base = items[variantId] ?? items[variants[0]?.id] ?? [];
+  const override = overrides[record[ID]];
+  return { variantId, items: applyOverride(applyConditions(base, record, meta), override), override };
 }

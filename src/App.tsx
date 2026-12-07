@@ -6,7 +6,7 @@ import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, 
 import { tokenFields, upgradeProject } from "./lib/merge";
 import { DEFAULT_SNAP_OPTIONS, type SnapOptions } from "./lib/smartSnap";
 import { PX_PER_IN, clamp, fieldDisplayName, isPlaceholderData, isPlaceholderDesign, specialFields, starterItems, starterRecords, uid, valueFor } from "./lib/data";
-import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, overriddenObjectIds, overriddenRecords, pickVariant, pictureTargetIn, toItemPatch, withItemPatch } from "./lib/instances";
+import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, overriddenObjectIds, overriddenRecords, pickVariant, resolveInstance, pictureTargetIn, toItemPatch, withItemPatch } from "./lib/instances";
 import { applyConditions } from "./lib/conditions";
 import { cloneItems, expandToGroups, groupItems, moveLayerTo, reorderSelection, type ArrangeMode, nextGroupName, renameGroup as renameGroupIn, ungroupItems, unitsOf } from "./lib/groups";
 import { instanceIssues, itemLabel, recordLabel, textProblem, type Issue, type TextProblemKind } from "./lib/audit";
@@ -273,13 +273,8 @@ function App() {
 
   // ── Alternating templates + per-record edits ────────────────────────────
   /** The items one record renders: its template (chosen by the rules) with that record's hand edits applied. */
-  const instanceFor = (record: RecordRow, index: number, slot: number, variantOverride?: string): InstanceInfo => {
-    const id = variantOverride && variants.some((v) => v.id === variantOverride) ? variantOverride : pickVariant(rules, variants, record, index, slot, sheet.variantBasis ?? "record");
-    const base = itemsDoc.value[id] ?? itemsDoc.value[variants[0].id] ?? [];
-    const override = instanceOverrides[record[ID]];
-    // Order: the template, then conditional rules for this record, then this record's hand edits (which win).
-    return { variantId: id, items: applyOverride(applyConditions(base, record, metaFor(index)), override), override };
-  };
+  const instanceFor = (record: RecordRow, index: number, slot: number, variantOverride?: string): InstanceInfo =>
+    resolveInstance({ items: itemsDoc.value, variants, rules, overrides: instanceOverrides, basis: sheet.variantBasis ?? "record" }, record, index, slot, metaFor(index), variantOverride);
   const metaFor = (index: number) => ({ recordNumber: index + 1, pageNumber: sheetOf(index) + 1, recordCount: activeRecords.length, pageCount });
   const indexOfRecord = (recordId: string) => activeRecords.findIndex((r) => r[ID] === recordId);
 

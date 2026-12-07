@@ -9,6 +9,8 @@ import { instanceIssues } from "../lib/audit";
 export type * from "./types";
 export { docFromProject, projectFromDoc } from "../lib/document";
 export type { Doc } from "../lib/document";
+export { CardPreview, resolveRecord, type ImageSource } from "./render";
+export type { InstanceSource } from "../lib/instances";
 
 /**
  * The design engine's stable entry points. Each takes plain data and returns plain data, so a host never needs to
