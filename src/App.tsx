@@ -1,13 +1,12 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Braces, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
-import Papa from "papaparse";
 import { GlobalWorkerOptions } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, InstanceOverride, ItemPatch, LabelPreset, Project, RecordRow, Sheet, Variant, VariantRule, View, Workspace } from "./types";
 import { tokenFields, upgradeProject } from "./lib/merge";
 import { DEFAULT_SNAP_OPTIONS, type SnapOptions } from "./lib/smartSnap";
 import { PX_PER_IN, clamp, fieldDisplayName, isPlaceholderData, isPlaceholderDesign, specialFields, starterItems, starterRecords, uid, valueFor } from "./lib/data";
-import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, pickVariant, toItemPatch, withItemPatch, withOffToggled, withoutItemEdit } from "./lib/instances";
+import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, overriddenObjectIds, overriddenRecords, pickVariant, resolveInstance, pictureTargetIn, toItemPatch, withItemPatch } from "./lib/instances";
 import { applyConditions } from "./lib/conditions";
 import { cloneItems, expandToGroups, groupItems, moveLayerTo, reorderSelection, type ArrangeMode, nextGroupName, renameGroup as renameGroupIn, ungroupItems, unitsOf } from "./lib/groups";
 import { instanceIssues, itemLabel, recordLabel, textProblem, type Issue, type TextProblemKind } from "./lib/audit";
@@ -64,6 +63,7 @@ import { useDialogs } from "./hooks/useDialogs";
 import { useFieldDrag } from "./hooks/useFieldDrag";
 import { useAutosave } from "./hooks/useAutosave";
 import { useSettled } from "./hooks/useSettled";
+import { useTextAudit } from "./hooks/useTextAudit";
 import { useShortcuts } from "./hooks/useShortcuts";
 import { usePrint } from "./hooks/usePrint";
 import { Inspector } from "./components/inspector/Inspector";
@@ -74,6 +74,12 @@ import { RecordsDrawer } from "./components/RecordsDrawer";
 import { MAX_ZOOM, MIN_ZOOM, Viewport } from "./components/Viewport";
 import { TemplateStage } from "./components/TemplateStage";
 import { LayoutStage, type InstanceInfo, type InstanceSelection } from "./components/LayoutStage";
+import { usePageDesigns } from "./hooks/usePageDesigns";
+import { useCards } from "./hooks/useCards";
+import { usePictureActions } from "./hooks/usePictureActions";
+import { useDataActions } from "./hooks/useDataActions";
+import { useDataImport } from "./hooks/useDataImport";
+import { useSelectionOps } from "./hooks/useSelectionOps";
 import { itemFrame } from "./components/ItemShape";
 import { DataTable } from "./components/DataTable";
 import { ID, addColumn, blankRow, columnsOf, duplicateRows, isIncluded, keepOneRow, pasteGrid, removeColumn, renameColumn, reorderColumns, setCell, setIncluded, sortRows, toCsv, withIds } from "./lib/records";
@@ -141,12 +147,10 @@ function App() {
   const [multiMode, setMultiMode] = useState(false);
   /** The picture being cropped on the canvas (its edges move while the picture stays put). */
   const [cropId, setCropId] = useState<string | null>(null);
-  const [clipboard, setClipboard] = useState<DesignItem[]>([]);
   /** `grab` is where on the chip it was picked up, so it keeps that exact place under the finger as it travels (null for a table cell, which is shown as a small chip at the pointer). */
   /** The existing text object a dragged field would link to if dropped now. */
   // A freshly imported file waiting for the person to confirm how its columns map onto the template.
   const drawers = useDrawerGestures((side, open) => (side === "left" ? setDataOpen(open) : setInspectorOpen(open)));
-  const [pendingImport, setPendingImport] = useState<{ records: RecordRow[]; fileName: string; stage: "choose" | "map" } | null>(null);
   const [dataOpen, setDataOpen] = useState(() => window.matchMedia(WIDE_QUERY).matches);
   const [inspectorOpen, setInspectorOpen] = useState(() => window.matchMedia(WIDE_QUERY).matches);
   const [showGrid, setShowGrid] = useState(false);
@@ -208,7 +212,35 @@ function App() {
   /** Override mode on the template page: every edit below is kept for the record being previewed, and only that record. */
   const recMode = workspace === "template" && instanceMode;
   const recOverride = recMode ? instanceOverrides[currentRecord[ID]] : undefined;
-  const liveItems = useMemo(() => (recMode ? applyOverride(items, recOverride) : items), [recMode, items, recOverride]);
+  /** Looking at the original while overriding: a view only, so the override is not touched. Any key press or leaving override mode ends it. */
+  const [peekOriginal, setPeekOriginal] = useState(false);
+  const peeking = recMode && peekOriginal;
+  useEffect(() => {
+    if (!peeking) return;
+    const end = () => setPeekOriginal(false);
+    window.addEventListener("keydown", end);
+    return () => window.removeEventListener("keydown", end);
+  }, [peeking]);
+  /**
+   * Override mode belongs to one record. Moving to another record leaves it (your changes are already kept, there is nothing to save),
+   * and a short note says so before it fades.
+   */
+  const overrideRecord = useRef<{ id: string | undefined; active: boolean }>({ id: undefined, active: false });
+  const [exitNote, setExitNote] = useState<string | null>(null);
+  useEffect(() => {
+    const before = overrideRecord.current, id = currentRecord[ID];
+    overrideRecord.current = { id, active: recMode };
+    if (before.active && recMode && before.id !== id) {
+      setInstanceMode(false); setInstanceSel(null); setEditingText(null); setPeekOriginal(false);
+      setExitNote("Back to editing the template · your override is kept");
+    }
+  });
+  useEffect(() => {
+    if (!exitNote) return;
+    const timer = window.setTimeout(() => setExitNote(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [exitNote]);
+  const liveItems = useMemo(() => (recMode && !peekOriginal ? applyOverride(items, recOverride) : items), [recMode, peekOriginal, items, recOverride]);
   const selectedItems = useMemo(() => liveItems.filter((item) => selectedIds.includes(item.id)), [liveItems, selectedIds]);
   const selected = selectedItems.length === 1 ? selectedItems[0] : null;
   // The cards on a page come from the grid settings or, on a hand-arranged page, from `sheet.placements`.
@@ -227,92 +259,22 @@ function App() {
     setTemplate((t) => ({ ...t, bleed }));
     if (bleed && !standardStock && !bleedHeld && !bleed.auto && bleed.policy === "grow") setSheet((s) => ({ ...s, ...gapsFor(s, bleed.amount) }));
   };
-  // ── Page layout: the cards on a sheet ──────────────────────────────────
-  const [cardSel, setCardSel] = useState<{ page: string; id: string } | null>(null);
-  const [showOrder, setShowOrder] = useState(false);
-  /** Hand-arranging the page: pick, drag, add and delete cards. (Override mode is the other thing you can do on a sheet.) */
-  const arranging = workspace === "layout" && !instanceMode && !away;
-  const selectedCard = cardSel ? placementsOf(D.sheets[cardSel.page] ?? sheet, template.width, template.height).find((c) => c.id === cardSel.id) ?? null : null;
-  const cardPage = cardSel?.page ?? activeId;
-  /** Any change to the cards turns that page into a hand-arranged one (starting from what the grid gave). */
-  const editCards = (pageId: string, change: (list: Placement[]) => Placement[], coalesce?: string) =>
-    setSheetOf(pageId)((s) => ({ ...s, placements: change(s.placements ?? gridPlacements(s, template.width, template.height)) }), { coalesce: coalesce ? `${pageId}:${coalesce}` : undefined });
-  const card = { w: template.width, h: template.height };
-  const moveCard = (pageId: string, id: string, x: number, y: number) => editCards(pageId, (list) => moveCardIn(list, id, x, y), `card-move:${id}`);
-  const numberCard = (pageId: string, id: string, number: number) => editCards(pageId, (list) => numberCardIn(list, id, number), `card-number:${id}`);
-  const rotateCard = (pageId: string, id: string, turn: number | "next") => editCards(pageId, (list) => rotateCardIn(list, id, turn, card, D.sheets[pageId] ?? sheet));
-  const cardVariant = (pageId: string, id: string, variantId: string | undefined) => editCards(pageId, (list) => templateOfCardIn(list, id, variantId));
-  const addCard = (variantId?: string, at?: { x: number; y: number }, pageId = activeId) => {
-    const id = uid();
-    editCards(pageId, (cards) => addCardTo(cards, card, D.sheets[pageId] ?? sheet, id, variantId, at));
-    setCardSel({ page: pageId, id }); setInstanceMode(false); setInstanceSel(null); setInspectorOpen(true);
-  };
-  const duplicateCard = (pageId: string, id: string) => {
-    const copy = uid();
-    editCards(pageId, (list) => duplicateCardIn(list, id, copy));
-    setCardSel({ page: pageId, id: copy });
-  };
-  const deleteCard = (pageId: string, id: string) => {
-    if (placementsOf(D.sheets[pageId] ?? sheet, template.width, template.height).length > 1) { editCards(pageId, (list) => removeCardFrom(list, id)); setCardSel(null); }
-  };
-  const resetToGrid = (pageId = activeId) => { setSheetOf(pageId)((s) => ({ ...s, placements: undefined })); setCardSel(null); };
-  const numberAll = (mode: "same" | "each") => {
-    if (sheet.placements) editCards(activeId, (list) => renumber(list, mode));
-    else setSheet((s) => ({ ...s, repeatMode: mode === "same" ? "same" : "next" }));
-  };
-  /** Pick a card. In a stack of sheets this also brings that sheet's page design into the editor. */
-  const selectCard = (pageId: string, id: string | null, sheetIdx?: number) => {
-    setCardSel(id ? { page: pageId, id } : null);
-    if (id && sheetIdx !== undefined) { setSheetIndex(sheetIdx); setRecordIndex(Math.min(seq[sheetIdx]?.base ?? 0, Math.max(0, activeRecords.length - 1))); }
-  };
-  /** A template dropped from the Templates drawer: place a card where it landed (centered on the pointer). */
-  const dropTemplate = (variantId: string, clientX: number, clientY: number) => {
-    const el = document.elementsFromPoint(clientX, clientY).find((e) => e.classList.contains("layout-page"));
-    if (!el) return;
-    const pageId = el.getAttribute("data-page-id") ?? activeId, page = D.sheets[pageId] ?? sheet;
-    const rect = el.getBoundingClientRect();
-    const scale = PX_PER_IN * view.zoom;
-    const x = clamp((clientX - rect.left) / scale - template.width / 2, 0, Math.max(0, page.pageWidth - template.width));
-    const y = clamp((clientY - rect.top) / scale - template.height / 2, 0, Math.max(0, page.pageHeight - template.height));
-    addCard(variantId, { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) }, pageId);
-  };
+  const { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, cardVariant, addCard, duplicateCard, deleteCard, resetToGrid, numberAll, selectCard, dropTemplate } = useCards({
+    D, template, sheet, activeId, workspace, instanceMode, away, zoom: view.zoom, seq, activeRecordCount: activeRecords.length,
+    setSheetOf, setSheet, setSheetIndex, setRecordIndex, setInstanceMode, setInstanceSel, setInspectorOpen,
+  });
 
-  // ── Page designs and the print plan ─────────────────────────────────────
-  const goToPage = (pageId: string) => {
-    const K = Math.max(0, seq.findIndex((r) => r.pageId === pageId));
-    setSheetIndex(K); setRecordIndex(Math.min(seq[K]?.base ?? 0, Math.max(0, activeRecords.length - 1))); setCardSel(null);
-  };
-  /** After adding a page, show it as soon as the print run includes it. */
-  const [wantPage, setWantPage] = useState<string | null>(null);
-  useEffect(() => { if (wantPage && seq.some((r) => r.pageId === wantPage)) { goToPage(wantPage); setWantPage(null); } });
-  const setPaperSize = (pageWidth: number, pageHeight: number) => doc.set((d) => withPaperSize(d, pageWidth, pageHeight), { coalesce: "paper-size" });
-  /** Adds a page design (a copy of this one's settings, with an empty grid when `blank`) and makes it print after the others. */
-  const addPage = (options: { name?: string; from?: Sheet; step?: boolean } = {}) => {
-    const id = newPageId();
-    doc.set((d) => withPage(d, { id, name: options.name ?? nextPageName(d.pages.map((p) => p.name), "Page"), from: options.from ?? { ...sheet, placements: undefined }, step: options.step }));
-    setWantPage(id);
-    return id;
-  };
-  const renamePage = (id: string, name: string) => doc.set((d) => withPageName(d, id, name), { coalesce: `page-name:${id}` });
-  const deletePage = (id: string) => {
-    if (D.pages.length < 2 || D.pages[0].id === id) return;
-    doc.set((d) => withoutPage(d, id));
-    setCardSel(null); setRecordIndex(0); setSheetIndex(0);
-  };
-  const addBackSide = (id: string) => doc.set((d) => withBackSide(d, id, newPageId()));
+  const { goToPage, setPaperSize, addPage, renamePage, deletePage, addBackSide } = usePageDesigns({
+    doc, D, sheet, seq, activeRecordCount: activeRecords.length, setSheetIndex, setRecordIndex, setCardSel,
+  });
   // "Repeat same record" prints one full sheet per record; "next record" fills each sheet with the following records.
   const overflow = placements.some((p) => { const f = footprint(p, template.width, template.height); return p.x + f.w > sheet.pageWidth + 0.005 || p.y + f.h > sheet.pageHeight + 0.005 || p.x < -0.005 || p.y < -0.005; });
   const pagedNav = workspace === "layout"; // in page view the arrows turn pages
 
   // ── Alternating templates + per-record edits ────────────────────────────
   /** The items one record renders: its template (chosen by the rules) with that record's hand edits applied. */
-  const instanceFor = (record: RecordRow, index: number, slot: number, variantOverride?: string): InstanceInfo => {
-    const id = variantOverride && variants.some((v) => v.id === variantOverride) ? variantOverride : pickVariant(rules, variants, record, index, slot, sheet.variantBasis ?? "record");
-    const base = itemsDoc.value[id] ?? itemsDoc.value[variants[0].id] ?? [];
-    const override = instanceOverrides[record[ID]];
-    // Order: the template, then conditional rules for this record, then this record's hand edits (which win).
-    return { variantId: id, items: applyOverride(applyConditions(base, record, metaFor(index)), override), override };
-  };
+  const instanceFor = (record: RecordRow, index: number, slot: number, variantOverride?: string): InstanceInfo =>
+    resolveInstance({ items: itemsDoc.value, variants, rules, overrides: instanceOverrides, basis: sheet.variantBasis ?? "record" }, record, index, slot, metaFor(index), variantOverride);
   const metaFor = (index: number) => ({ recordNumber: index + 1, pageNumber: sheetOf(index) + 1, recordCount: activeRecords.length, pageCount });
   const indexOfRecord = (recordId: string) => activeRecords.findIndex((r) => r[ID] === recordId);
 
@@ -330,10 +292,8 @@ function App() {
     if (next === base) return;
     const { patches, structural } = diffToPatches(base, next);
     for (const { id, patch } of patches) setInstanceItem(recordId, id, patch, options?.coalesce);
-    if (structural) setStatus({ text: "Override mode changes one record only. To add, delete, group or reorder objects, turn Override off.", kind: "warn" });
+    if (structural) setStatus({ text: "Override mode changes one record only. To add, delete, group or reorder objects, go back to the template.", kind: "warn" });
   }
-  const revertInstanceItem = (recordId: string, itemId: string) => updateInstance(recordId, (o) => withoutItemEdit(o, itemId));
-  const toggleInstanceOff = (recordId: string) => updateInstance(recordId, withOffToggled);
   const resetInstance = (recordId: string) => updateInstance(recordId, () => null);
 
   const instRecord = instanceSel ? activeRecords.find((r) => r[ID] === instanceSel.recordId) : undefined;
@@ -343,51 +303,9 @@ function App() {
   const instOverride = instRecord ? instanceOverrides[instRecord[ID]] : undefined;
   const inLayoutEdit = workspace === "layout" && !!instItem && !away;
 
-  // ── Text-fit audit ──────────────────────────────────────────────────────
-  const computeIssues = (indices: number[]): Issue[] => {
-    const out: Issue[] = [];
-    for (const index of indices) {
-      const record = activeRecords[index];
-      if (!record) continue;
-      for (const { item, kind, atMin } of instanceIssues(instanceFor(record, index, index % slots).items, record, metaFor(index), { w: template.width, h: template.height }))
-        out.push({ recordId: record[ID], recordIndex: index, recordLabel: recordLabel(record), itemId: item.id, itemLabel: itemLabel(item), kind, atMin });
-    }
-    return out;
-  };
-  const allIndices = () => activeRecords.map((_, i) => i);
-  const issues = useMemo(() => (auditDialog ? computeIssues(allIndices()) : []), [auditDialog, items, itemsDoc.value, instanceOverrides, activeRecords, rules, variants, sheet]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sheetIssueCount = workspace === "layout" && !preview
-    ? computeIssues(Array.from({ length: perSheet }, (_, k) => (seq[currentPage]?.base ?? 0) + k).filter((i) => i < Math.min(activeRecords.length, seq[currentPage]?.limit ?? 0))).length : 0;
-  /**
-   * For every text in the template being edited: the records (of those that use this template) where it will cause trouble, meaning
-   * it is cut off, runs off the card, or spills out of a visible box. Drives the warning icons on the canvas and the note in Properties.
-   */
-  const cardSize = { w: template.width, h: template.height };
-  // The text-fit check lays out every record, so it waits until you pause rather than running on every keystroke.
-  const settledItems = useSettled(items, 450);
-  const textTrouble = useMemo(() => {
-    const byItem = new Map<string, { index: number; kind: TextProblemKind }[]>();
-    let total = 0;
-    if (workspace !== "template" || preview) return { byItem, total };
-    const texts = settledItems.filter((i) => i.type === "text" && i.visible !== false && !i.reference);
-    for (let i = 0; i < Math.min(activeRecords.length, 600); i++) {
-      if (pickVariant(rules, variants, activeRecords[i], i, i % slots, sheet.variantBasis ?? "record") !== variantId) continue;
-      total++;
-      const meta = metaFor(i);
-      for (const item of texts) {
-        const problem = textProblem(item, activeRecords[i], meta, cardSize);
-        if (problem) { const list = byItem.get(item.id) ?? []; list.push({ index: i, kind: problem.kind }); byItem.set(item.id, list); }
-      }
-    }
-    return { byItem, total };
-  }, [settledItems, activeRecords, rules, variants, variantId, sheet, template, workspace, preview]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fitNote = (() => {
-    if (!selected || selected.type !== "text" || workspace !== "template" || !textTrouble.total) return null;
-    const bad = textTrouble.byItem.get(selected.id)?.length ?? 0;
-    return { bad: bad > 0, text: bad ? `${bad} of ${textTrouble.total} record${textTrouble.total === 1 ? "" : "s"} ${bad === 1 ? "has" : "have"} text that is cut off or runs off the card.` : `All ${textTrouble.total} record${textTrouble.total === 1 ? "" : "s"} fit.` };
-  })();
-  /** The warning icon's popup: which records have trouble in this text. */
-  const [warnPopup, setWarnPopup] = useState<{ itemId: string; x: number; y: number } | null>(null);
+  const { computeIssues, allIndices, issues, sheetIssueCount, cardSize, textTrouble, fitNote, warnPopup, setWarnPopup } = useTextAudit({
+    activeRecords, instanceFor, metaFor, slots, perSheet, template, auditDialog, items, allItems: itemsDoc.value, instanceOverrides, rules, variants, variantId, sheet, workspace, preview, seq, currentPage, selected,
+  });
 
   // ── View: per-workspace zoom / pan / fit ───────────────────────────────
   // ── Page view: one sheet, or every sheet in a scrolling column or a grid ──
@@ -480,95 +398,20 @@ function App() {
   const addLine = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, visible: true });
   const addShape = () => addItem({ id: uid(), type: "rect", x: 0.35, y: 0.35, w: 1.1, h: 0.65, fill: "#e9eee9", stroke: "#cbd5cc", visible: true });
 
-  const deleteSelected = () => {
-    if (!selectedIds.length) return;
-    history.set((list) => removeItems(list, selectedIds));
-    setSelectedIds([]);
-  };
-  const copySelected = () => { if (selectedItems.length) setClipboard(selectedItems.map((item) => ({ ...item }))); };
-  const cutSelected = () => { copySelected(); deleteSelected(); };
-  const cloneOffset = (list: DesignItem[]) => cloneItems(list, 0.12, 0.12); // each copied group becomes its own new group
-  const pasteItems = () => {
-    if (!clipboard.length) return;
-    const pasted = cloneOffset(clipboard);
-    setClipboard(pasted); // successive pastes cascade
-    addItems(pasted);
-    setWorkspace("template");
-  };
-  const duplicateSelected = () => { if (selectedItems.length) addItems(cloneOffset(selectedItems)); };
-
   const moveMany = (updates: { id: string; x: number; y: number }[]) => history.set((list) => moveItems(list, updates), { coalesce: "drag" });
-  // ── Groups ──────────────────────────────────────────────────────────────
-  const selectedGroupIds = [...new Set(selectedItems.flatMap((i) => (i.groupId ? [i.groupId] : [])))];
-  /** The selection is exactly one whole group. */
-  const wholeGroup = selectedGroupIds.length === 1 && selectedItems.length > 1 && items.filter((i) => i.groupId === selectedGroupIds[0]).length === selectedItems.length;
-  const canGroup = selectedItems.length > 1 && !wholeGroup;
-  const canUngroup = selectedGroupIds.length > 0;
-  const groupSelected = () => { if (selectedItems.length > 1) history.set((list) => groupItems(list, selectedIds, nextGroupName(list))); };
-  const ungroupSelected = () => history.set((list) => ungroupItems(list, selectedIds));
-  const renameGroup = (groupId: string, name: string) => history.set((list) => renameGroupIn(list, groupId, name), { coalesce: `rename-group:${groupId}` });
   const updateMany = (ids: string[], patch: Partial<DesignItem>, coalesce?: string) => {
     if (!recMode && items.some((i) => ids.includes(i.id) && i.type === "text")) rememberTextStyle(patch);
     return history.set((list) => patchItems(list, ids, patch), coalesce ? { coalesce } : undefined);
   };
-  const selectGroupOf = (id: string) => { const item = items.find((i) => i.id === id); if (item) setSelectedIds(item.groupId ? items.filter((i) => i.groupId === item.groupId).map((i) => i.id) : [id]); };
   const scaleGroup = (updates: { id: string; x: number; y: number; w: number; h: number; fontSize?: number }[]) => history.set((list) => scaleItems(list, updates), { coalesce: "scale-group" });
 
   const resizeItem = (id: string, box: { x: number; y: number; w: number; h: number }) => updateItem(id, box, `resize:${id}`);
-  const applyTransforms = (updates: Transform[], coalesce: string) => history.set((list) => transformItems(list, updates), { coalesce });
-  const rotateGroup = (updates: Transform[]) => applyTransforms(updates, "rotate-group");
-  const rotateSelectionBy = (delta: number) => {
-    const members = framed(selectedItems);
-    const movable = members.filter((item) => !item.locked);
-    if (movable.length) applyTransforms(rotateAbout(movable, delta, centerOf(boundsOf(members))), `rotate-by:${Date.now()}`);
-  };
   const rotateItem = (id: string, rotation: number) => updateItem(id, { rotation }, `rotate:${id}`);
-
-  // Alignment, distribution, box-select and group rotation all work on each item's drawn frame (wrapped text can
-  // be taller than its box), so they agree with the outlines on screen. Only positions are written back.
-  const framed = (list: DesignItem[]) => list.map((item) => (item.type === "text" ? { ...item, h: itemFrame(item, currentRecord, meta).h / PX_PER_IN } : item));
-  const keepPositions = (original: DesignItem[], moved: DesignItem[]) =>
-    original.map((item, i) => (moved[i].x === item.x && moved[i].y === item.y ? item : { ...item, x: moved[i].x, y: moved[i].y }));
-
-  /**
-   * Alignment and distribution work on units: a group is one box, every other object its own. A single unit
-   * aligns to the template; several align to each other. Only positions change.
-   */
-  const alignUnits = (arrange: (boxes: DesignItem[], keys: string[]) => DesignItem[], boxesWithin: "selection" | "template") => {
-    history.set((list) => {
-      const framedList = framed(list);
-      const units = unitsOf(framedList, selectedIds);
-      if (!units.length) return list;
-      const boxes: DesignItem[] = units.map((u) => { const b = boundsOf(u.members); return { id: u.key, type: "rect", x: b.x, y: b.y, w: b.w, h: b.h, locked: u.members.every((m) => m.locked) } as DesignItem; });
-      void boxesWithin;
-      const moved = arrange(boxes, units.map((u) => u.key));
-      const shift = new Map(units.map((u, i) => [u.key, { dx: moved[i].x - boxes[i].x, dy: moved[i].y - boxes[i].y }]));
-      return list.map((item) => { const d = shift.get(item.groupId ?? item.id); return d && !item.locked && (d.dx || d.dy) ? { ...item, x: Number((item.x + d.dx).toFixed(3)), y: Number((item.y + d.dy).toFixed(3)) } : item; });
-    });
-  };
-  const align = (mode: AlignMode) => {
-    const unitCount = unitsOf(items, selectedIds).length;
-    const within = unitCount > 1 ? boundsOf(framed(selectedItems)) : { x: 0, y: 0, w: template.width, h: template.height };
-    alignUnits((boxes, keys) => alignItems(boxes, keys, mode, within), "selection");
-  };
-  const distribute = (axis: "x" | "y") => alignUnits((boxes, keys) => distributeItems(boxes, keys, axis), "selection");
-
-  const onMarquee = (box: { x: number; y: number; w: number; h: number }, additive: boolean) => {
-    const hits = framed(items)
-      .filter((item) => item.visible !== false)
-      .filter((item) => { const b = aabb(item); return b.x < box.x + box.w && b.x + b.w > box.x && b.y < box.y + box.h && b.y + b.h > box.y; })
-      .map((item) => item.id);
-    const withGroups = expandToGroups(items, hits);
-    setSelectedIds((current) => (additive ? [...new Set([...current, ...withGroups])] : withGroups));
-  };
 
   // ── Editing a text object in place ──
   const { inlineEdit, setInlineEdit, textSel, setTextSel, styleChars, setTextAndRuns, startInlineEdit, finishInlineEdit } = useTextEditing({
     items: liveItems, selectedIds, knownFields: [...fields, ...specialFields.map((f) => f.key)], onTemplate: workspace === "template", updateItem,
   });
-  const arrange = (mode: ArrangeMode) => history.set((list) => reorderSelection(list, selectedIds, mode));
-  const reorderLayer = (id: string, targetId: string, above: boolean, asGroup: boolean) => history.set((list) => moveLayerTo(list, id, targetId, above, asGroup));
-
   const bindField = (field: string) => {
     if (justDragged.current) return;
     if (selected?.type === "text") updateItem(selected.id, { field, text: fieldDisplayName(field) });
@@ -576,95 +419,14 @@ function App() {
     if (!window.matchMedia(WIDE_QUERY).matches) setDataOpen(false); // overlay drawer: reveal the result
   };
 
-  // ── Data import ─────────────────────────────────────────────────────────
-  const adoptData = (next: RecordRow[], name: string, mapping?: Record<string, string | null>) => {
-    doc.set((d) => ({ ...d, records: withIds(next), fileName: name, items: mapping ? mapAllTemplates(d.items, mapping) : d.items }));
-    setRecordIndex(0);
-    setPendingImport(null);
-  };
+  const { pendingImport, setPendingImport, adoptData, replaceWithImport, combineImport, importRecords, importData } = useDataImport({
+    doc, recordHistory, records, items, setRecordIndex, closeSourceDialogs: () => { dialogs.set("paste", false); dialogs.set("sheets", false); },
+  });
 
-  /** Use the new records in place of the current ones, matching the template's links first if it needs columns they lack. */
-  const replaceWith = (incoming: { records: RecordRow[]; fileName: string }) => {
-    if (needsFieldMatching(items, incoming.records)) setPendingImport({ ...incoming, stage: "map" });
-    else adoptData(incoming.records, incoming.fileName);
-  };
-  const replaceWithImport = () => { if (pendingImport) replaceWith(pendingImport); };
-  /**
-   * New records are coming in. If the current ones are only the built-in sample (or nothing has been typed), there is nothing to
-   * replace or merge with, so they simply arrive; the untouched sample card adapts to the new columns, or gives way to a blank design.
-   */
-  const beginImport = (incoming: RecordRow[], name: string) => {
-    const decision = decideIncoming({ records, items });
-    if (decision === "choose") { setPendingImport({ records: incoming, fileName: name, stage: "choose" }); return; }
-    if (decision === "replace") { replaceWith({ records: incoming, fileName: name }); return; }
-    doc.set((d) => ({ ...d, records: withIds(incoming), fileName: name, items: adaptSampleDesign(d.items, incoming) }));
-    setRecordIndex(0);
-  };
-  /** "Add" or "Merge": the finished list, as one undo step. */
-  const combineImport = (rows: RecordRow[]) => { recordHistory.set(() => rows); setPendingImport(null); };
-  /** Records that came from somewhere other than a file (pasted cells, a Google Sheet): ask replace, add or merge. */
-  const importRecords = (records: RecordRow[], name: string) => {
-    dialogs.set("paste", false); dialogs.set("sheets", false);
-    if (!records.length) { window.alert("No records were found."); return; }
-    beginImport(records, name);
-  };
-  const importData = (file: File) => {
-    Papa.parse<RecordRow>(file, {
-      header: true, skipEmptyLines: true,
-      complete: (result) => {
-        const cleaned = result.data.filter((row) => Object.values(row).some((v) => String(v ?? "").trim()));
-        if (!cleaned.length) { window.alert("No records were found in that file."); return; }
-        beginImport(cleaned, file.name); // ask replace, add or merge, unless there is only sample data to replace
-      },
-      error: () => window.alert("That file could not be read."),
-    });
-  };
-
-  // ── Pictures ────────────────────────────────────────────────────────────
-  const insertPicture = (asset: Asset) => {
-    if (libraryDialog?.kind === "insert" && libraryDialog.reference) {
-      const item = referenceItem(asset, template);
-      history.set((list) => [item, ...list]);
-      setSelectedIds([item.id]); setWorkspace("template"); setPreview(false); setLibraryDialog(null);
-      return;
-    }
-    addItem(pictureItem(asset));
-    setLibraryDialog(null);
-  };
-  const insertDataDriven = () => { addItem(dataDrivenPictureItem(fields)); setLibraryDialog(null); };
-  const choosePicture = (itemId: string, target: "asset" | "fallback", asset: Asset) => {
-    if (inLayoutEdit && instRecord) {
-      setInstanceItem(instRecord[ID], itemId, target === "fallback" ? { fallbackAssetId: asset.id } : { assetId: asset.id, assetName: asset.name, imageSource: null, src: null });
-      setLibraryDialog(null);
-      return;
-    }
-    const item = items.find((i) => i.id === itemId);
-    if (!item) return;
-    updateItem(itemId, chosenPicturePatch(item, target, asset));
-    setLibraryDialog(null);
-  };
-  const setOverrides = (itemId: string, changes: Record<string, string | null>) =>
-    history.set((list) => list.map((item) => (item.id === itemId ? withPictureOverrides(item, changes) : item)));
-  const webUrls = (item: DesignItem) => webUrlsFor(item, activeRecords, library.resolver);
-  const cacheWebPictures = async (itemId: string) => {
-    const item = items.find((i) => i.id === itemId);
-    if (!item) return;
-    const urls = webUrls(item);
-    if (!urls.length) { setStatus({ text: "Everything from the web is already saved in the library.", kind: "ok" }); return; }
-    setStatus(savingMessage(urls.length));
-    const result = await library.addRemote(urls, (done, total) => setStatus({ text: `Saving web pictures… ${done} of ${total}`, kind: "info", busy: true }));
-    setStatus(savedMessage(result.added, urls.length, result.failed));
-  };
-  const checkWebPictures = async (itemId: string) => {
-    const item = items.find((i) => i.id === itemId);
-    if (!item) return;
-    const urls = webUrls(item);
-    if (!urls.length) { setStatus({ text: "No web pictures to check (they’re all saved in the library or the rule has none).", kind: "ok" }); return; }
-    setStatus({ text: `Checking ${urls.length} web address${urls.length === 1 ? "" : "es"}…`, kind: "info", busy: true });
-    const result = await checkImageUrls(urls, (done, total) => setStatus({ text: `Checking web pictures… ${done} of ${total}`, kind: "info", busy: true }));
-    setStatus(checkedMessage(result.loaded.size, [...result.failed]));
-  };
-  const imageTools = { webCount: (item: DesignItem) => webUrls(item).length, onCacheWeb: cacheWebPictures, onCheckWeb: checkWebPictures, library, columns: fields, record: currentRecord, records: activeRecords, onChoose: (itemId: string, target: "asset" | "fallback") => setLibraryDialog({ kind: "pick", itemId, target }), onReview: (itemId: string) => setReviewItemId(itemId) };
+  const { insertPicture, insertDataDriven, choosePicture, setOverrides, imageTools } = usePictureActions({
+    library, libraryDialog, setLibraryDialog, setReviewItemId, setStatus, template, items, fields, currentRecord, activeRecords, history, addItem, updateItem,
+    setSelectedIds, setWorkspace, setPreview, instanceEdit: inLayoutEdit && instRecord ? { recordId: instRecord[ID] } : null, setInstanceItem,
+  });
 
   // ── Template / page setup ───────────────────────────────────────────────
   const applyPreset = (preset: LabelPreset) => {
@@ -731,46 +493,7 @@ function App() {
   };
   const saveToFile = () => { if (library.assets.length) dialogs.set("save", true); else void writeFile({ pictures: false, shrink: false }); };
 
-  // ── Data table edits (all undoable with the Data view's own undo) ──
-  const idSet = (ids: string[]) => new Set(ids);
-  const dataActions = {
-    onCell: (id: string, column: string, value: string) => editRecords((rows) => setCell(rows, id, column, value), `cell:${id}:${column}`),
-    onInclude: (ids: string[], included: boolean) => editRecords((rows) => setIncluded(rows, idSet(ids), included)),
-    onOnly: (ids: string[]) => editRecords((rows) => {
-      const keep = idSet(ids);
-      return setIncluded(setIncluded(rows, new Set(rows.filter((r) => !keep.has(r[ID])).map((r) => r[ID])), false), keep, true);
-    }),
-    onAddRow: () => editRecords((rows) => [...rows, blankRow(columnsOf(rows))]),
-    onDuplicate: (ids: string[]) => editRecords((rows) => duplicateRows(rows, idSet(ids))),
-    onDelete: (ids: string[]) => editRecords((rows) => keepOneRow(rows.filter((row) => !ids.includes(row[ID])), columnsOf(rows))),
-    onAddColumn: () => {
-      const name = window.prompt("New column name")?.trim();
-      if (!name) return;
-      if (fields.includes(name)) { window.alert(`There’s already a column called “${name}”.`); return; }
-      editRecords((rows) => addColumn(rows, name));
-    },
-    onRenameColumn: (column: string) => {
-      const name = window.prompt("Rename column", column)?.trim();
-      if (!name || name === column) return;
-      if (fields.includes(name)) { window.alert(`There’s already a column called “${name}”.`); return; }
-      // One undo step: the column and everything linked to it in every template.
-      doc.set((d) => ({ ...d, records: renameColumn(d.records, column, name), items: mapAllTemplates(d.items, { [column]: name }) }));
-    },
-    onDeleteColumn: (column: string) => {
-      const used = items.some((item) => item.field === column);
-      if (window.confirm(`Delete the “${column}” column?${used ? " Text linked to it will show “—”." : ""}`)) editRecords((rows) => removeColumn(rows, column));
-    },
-    onSort: (column: string, direction: 1 | -1) => { editRecords((rows) => sortRows(rows, column, direction)); setDataSort({ column, dir: direction }); },
-    onReorderColumn: (column: string, target: string, after: boolean) => editRecords((rows) => reorderColumns(rows, column, target, after)),
-    onPaste: (id: string, column: string, grid: string[][]) => editRecords((rows) => pasteGrid(rows, fields, id, column, grid)),
-    onExport: () => {
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([toCsv(records, fields)], { type: "text/csv" }));
-      link.download = fileName.replace(/\.[^.]+$/, "") + "-edited.csv";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    },
-  };
+  const dataActions = useDataActions({ doc, editRecords, records, fields, items, fileName, setDataSort });
 
   // ── Page layout: editing one record's copy ──────────────────────────────
   const commitInstanceText = (value: string) => {
@@ -780,8 +503,7 @@ function App() {
   const dropPictureOnSlot = async (recordId: string, itemId: string | null, files: Parameters<typeof library.addFiles>[0]) => {
     const index = indexOfRecord(recordId);
     const list = index >= 0 ? instanceFor(activeRecords[index], index, index % slots).items : [];
-    let target = list.find((i) => i.id === itemId && i.type === "image");
-    if (!target) { const pictures = list.filter((i) => i.type === "image" && i.visible !== false); if (pictures.length === 1) target = pictures[0]; }
+    const target = pictureTargetIn(list, itemId);
     if (!target) { setStatus({ text: "Drop the picture onto a picture box.", kind: "warn" }); return; }
     const result = await library.addFiles(files);
     const asset = result.assets[0];
@@ -800,30 +522,26 @@ function App() {
     const index = indexOfRecord(recordId);
     if (index >= 0) { setRecordIndex(index); setInstanceMode(true); setInstanceSel(null); }
   };
-  const editedList = Object.entries(instanceOverrides).filter(([, o]) => hasEdits(o)).flatMap(([recordId, o]) => {
-    const record = activeRecords.find((r) => r[ID] === recordId);
-    return record ? [{ recordId, label: recordLabel(record), off: !!o.off }] : [];
-  });
+  const editedList = overriddenRecords(instanceOverrides, activeRecords, recordLabel);
+  const discardAllOverrides = () => {
+    if (!editedList.length || !window.confirm(`Discard the overrides on ${editedList.length} record${editedList.length === 1 ? "" : "s"}? Their text, pictures and styles go back to the template.`)) return;
+    overrideDoc.set(() => ({}));
+    setInstanceSel(null);
+  };
   const instanceBanner = inLayoutEdit && instRecord && instanceSel ? {
     recordLabel: recordLabel(instRecord),
-    itemEdited: !!instOverride?.items[instanceSel.itemId],
-    off: !!instOverride?.off,
-    onRevertItem: () => revertInstanceItem(instRecord[ID], instanceSel.itemId),
-    onToggleOff: () => toggleInstanceOff(instRecord[ID]),
     onResetInstance: () => { resetInstance(instRecord[ID]); setInstanceSel(null); },
   } : null;
 
   /** Starts or ends editing a single record's copy. Shown only where it applies: beside a selected variable object, in Properties, and while active. */
-  function toggleOverride() { setInstanceMode((v) => !v); setInstanceSel(null); setEditingText(null); }
+  function toggleOverride() { setInstanceMode((v) => !v); setInstanceSel(null); setEditingText(null); setPeekOriginal(false); }
   const overrideAction = workspace === "template" && selected && selectedItems.length === 1 && currentRecord[ID] && (recMode || isVariable(selected)) ? { active: recMode, onToggle: toggleOverride, recordLabel: recordLabel(currentRecord) } : null;
 
   const recBanner = recMode && selected && currentRecord[ID] ? {
     recordLabel: recordLabel(currentRecord),
-    itemEdited: !!recOverride?.items[selected.id],
-    off: !!recOverride?.off,
-    onRevertItem: () => revertInstanceItem(currentRecord[ID], selected.id),
-    onToggleOff: () => toggleInstanceOff(currentRecord[ID]),
     onResetInstance: () => resetInstance(currentRecord[ID]),
+    editedCount: overriddenObjectIds(recOverride, items).length,
+    onShowOverrides: () => setSelectedIds(overriddenObjectIds(recOverride, items)),
   } : null;
 
   // ── Records ─────────────────────────────────────────────────────────────
@@ -845,11 +563,15 @@ function App() {
     card: { w: template.width, h: template.height }, resolver: library.resolver,
   });
 
+  const meta = { recordNumber: recordIndex + 1, pageNumber: currentPage + 1, recordCount: activeRecords.length, pageCount };
+  const { deleteSelected, copySelected, cutSelected, pasteItems, duplicateSelected, wholeGroup, canGroup, canUngroup, groupSelected, ungroupSelected, renameGroup, selectGroupOf, rotateSelectionBy, align, distribute, onMarquee, arrange, reorderLayer, framed, rotateGroup, clipboard } = useSelectionOps({
+    history, items, selectedItems, selectedIds, setSelectedIds, setWorkspace, template, currentRecord, meta, addItems,
+  });
+
   // ── Keyboard shortcuts ──────────────────────────────────────────────────
   useShortcuts({ selectedItems, doc, workspace, away, setInstanceSel, setEditingText, setCardSel, arranging, selectedCard, deleteCard, cardPage, rotateCard, moveCard, items, setSelectedIds, copySelected, cutSelected, clipboard, pasteItems, duplicateSelected, arrange, ungroupSelected, groupSelected, deleteSelected, cropId, setCropId, snap, moveMany });
 
   // ── Render ──────────────────────────────────────────────────────────────
-  const meta = { recordNumber: recordIndex + 1, pageNumber: currentPage + 1, recordCount: activeRecords.length, pageCount };
   /** The template as the previewed record sees it: conditional rules applied, rule-hidden objects kept (faded) so they stay selectable. */
   const displayItems = applyConditions(liveItems, currentRecord, meta, !preview);
   const toolDefs = workspace === "template" ? [
@@ -899,7 +621,7 @@ function App() {
                     onSelect={(sel) => { setInstanceSel(sel); setEditingText(null); if (sel) setInspectorOpen(true); }}
                     onStartEdit={(sel) => { const item = instanceFor(activeRecords[indexOfRecord(sel.recordId)], indexOfRecord(sel.recordId), 0).items.find((i) => i.id === sel.itemId); if (item?.type === "text") { setInstanceSel(sel); setEditingText(sel); } else if (item?.type === "image") { setInstanceSel(sel); setLibraryDialog({ kind: "pick", itemId: sel.itemId, target: "asset" }); } }}
                     onCommitText={commitInstanceText} onCancelEdit={() => setEditingText(null)}
-                    onDropFiles={dropPictureOnSlot} onToggleOff={toggleInstanceOff} onResetInstance={(id) => { resetInstance(id); if (instanceSel?.recordId === id) setInstanceSel(null); }}
+                    onDropFiles={dropPictureOnSlot} onResetInstance={(id) => { resetInstance(id); if (instanceSel?.recordId === id) setInstanceSel(null); }}
                   />
     );
   };
@@ -948,10 +670,11 @@ function App() {
           </div>
 
           <div className="editor-content">
-            <div className="canvas-frame">
+            <div className={peeking ? "canvas-frame peeking" : "canvas-frame"}>
               {cropId && workspace === "template" && <div className="override-chip crop-chip" role="status">Cropping · drag an edge to trim, drag the picture to slide it <button type="button" onClick={() => setCropId(null)}>Done</button></div>}
-              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> Editing only <strong>{recordLabel(currentRecord)}</strong> <button type="button" onClick={toggleOverride}>Done</button></div>}
-              {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><PencilLine size={13} /> Editing a record’s copy · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
+              {exitNote && !recMode && <div className="override-chip exit-note" role="status"><LayoutTemplate size={13} /> {exitNote}</div>}
+              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> <strong>{peeking ? "Previewing the original" : "Override mode"}</strong> <span className="chip-note">{peeking ? "view only" : "this record only"}</span> <button type="button" onClick={toggleOverride} title="Leave override mode and go back to editing the template. Your changes to this record are kept.">Exit</button></div>}
+              {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><PencilLine size={13} /> Overriding a record · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
               <Viewport
                 containerRef={viewportRef}
                 minZoom={minZoom}
@@ -972,7 +695,7 @@ function App() {
                 {workspace === "template" ? (
                   <TemplateStage
                     items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={template.width} height={template.height} zoom={view.zoom}
-                    selectedIds={selectedIds} override={{ active: recMode, onToggle: toggleOverride }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
+                    selectedIds={selectedIds} override={{ active: recMode, peek: peeking, onToggle: toggleOverride, onPeek: setPeekOriginal }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
                     cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit}
                   />
                 ) : (
@@ -1050,7 +773,7 @@ function App() {
               }} templateMargins={template.margins} onTemplateMargins={(margins) => setTemplate((t) => ({ ...t, margins }))} onPreset={applyPreset}
               sheet={sheet} onSheet={(patch) => ("pageWidth" in patch || "pageHeight" in patch ? setPaperSize(patch.pageWidth ?? sheet.pageWidth, patch.pageHeight ?? sheet.pageHeight) : setSheet((s) => ({ ...s, ...patch })))} pageCount={pageCount} overflow={overflow}
               printer={printer} onCalibrationSheet={printCalibration}
-              fields={fields} editedList={editedList} onJumpInstance={jumpToInstance} onResetInstanceById={(id) => { resetInstance(id); if (instanceSel?.recordId === id) setInstanceSel(null); }}
+              fields={fields} editedList={editedList} onDiscardAllOverrides={discardAllOverrides} onJumpInstance={jumpToInstance} onResetInstanceById={(id) => { resetInstance(id); if (instanceSel?.recordId === id) setInstanceSel(null); }}
               onAudit={(itemId) => setAuditDialog({ itemId })} auditCount={sheetIssueCount}
               variants={{
                 variants, activeId: variantId, rules, fields, records: activeRecords, basis: sheet.variantBasis ?? "record",
@@ -1079,6 +802,7 @@ function App() {
           total={pagedNav ? pageCount : activeRecords.length}
           preview={fields.map((f) => (currentRecord[f] ?? "").trim()).filter(Boolean).join(" · ")}
           onStep={stepRecord}
+          override={workspace === "template" && currentRecord[ID] && (recMode || hasEdits(instanceOverrides[currentRecord[ID]])) ? { editing: recMode, peeking: recMode && peekOriginal } : null}
           drawerOpen={dialogs.records} onToggleDrawer={() => dialogs.set("records", !dialogs.records)}
           showNames={showFieldNames} onToggleNames={workspace === "template" ? () => setShowFieldNames((v) => !v) : undefined}
         />

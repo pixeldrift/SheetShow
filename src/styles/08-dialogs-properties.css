@@ -16,9 +16,6 @@
 .help-body hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 kbd,.help-body kbd{font:600 11px ui-monospace,Menlo,monospace;background:#f3f1ec;border:1px solid #e1ded6;border-bottom-width:2px;border-radius:4px;padding:1px 5px}
 @media(max-width:620px){.help-toc{display:none}.help-body{padding:6px 16px 24px}}
-
-/* ── Project pill (a menu) vs. view tabs (modes) ───────────────────────── */
-.document-title{display:none}
 .project-pill{position:relative;display:flex;align-items:center;gap:2px;height:36px;padding:0 4px;border:1px solid #dcded6;border-radius:9px;background:#faf9f6;flex:none}
 .pill-button{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:#77827b;display:grid;place-items:center;padding:0}
 .pill-button.caret{width:24px}
@@ -138,9 +135,8 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .panel-heading.clickable{cursor:pointer;border:0;background:transparent;width:100%;text-align:left}
 .panel-heading.clickable:active{background:#f8f3ed}
 .heading-chevron{color:#77827b;flex:none}
-.toggle-arrow{margin-left:-2px;opacity:.8;flex:none}
-.ref-tag{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#7c5cdb;background:#efeafb;border-radius:4px;padding:1px 5px;margin-left:6px}
-@media(max-width:620px){.drawer-toggle{width:auto;padding:0 6px}.drawer-toggle .toggle-arrow{margin:0}}
+.ref-tag{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#2f7f78;background:#e6f2f0;border-radius:4px;padding:1px 5px;margin-left:6px}
+@media(max-width:620px){.drawer-toggle{width:auto;padding:0 6px}}
 .convert-row .button{height:auto;min-height:34px;padding:5px 6px;white-space:normal;line-height:1.15;text-align:left;justify-content:flex-start}
 .convert-row .button svg{flex:none}
 .convert-row{margin:2px 0 8px}
@@ -193,17 +189,12 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .snap-menu .snap-master{border-bottom:1px solid var(--line-2);border-radius:0;margin-bottom:4px;padding-bottom:9px;font-weight:700}
 .snap-menu .dim{opacity:.5}
 
-/* Opacity: a number you can scrub, with a full-width slider under it */
-.opacity-block{display:flex;flex-direction:column;gap:8px}
-.opacity-block input[type=range]{width:100%;accent-color:var(--accent);height:22px;margin:0}
-
 /* Field chips: raised, rounded, with the grab handle on the right (the left edge is where the browser's back gesture lives) */
 .field-list{gap:6px}
 .field-row{min-height:36px;padding:0 6px 0 7px;border:1px solid #e3e5de;border-radius:10px;background:#fff;box-shadow:0 1px 0 #26372d0d;cursor:grab}
 .field-row.special{background:#fffaf5;border-color:#f0dcc8}
 .field-row .field-grip{margin-left:auto;display:grid;place-items:center;color:#b4bab1}
 .field-row:active{cursor:grabbing;box-shadow:0 3px 10px #26372d1f}
-.field-row .field-add{display:none}
 
 /* ── Palettes: tool groups that float on the canvas or dock into the top toolbar ── */
 .palette-grip{flex:none;width:18px;height:28px;display:grid;place-items:center;color:#b4bab1;cursor:grab;touch-action:none;margin-left:-3px}

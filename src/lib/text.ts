@@ -5,7 +5,12 @@ import { paddingsOf } from "./shape";
 import { fontStack } from "./fonts";
 
 let context: CanvasRenderingContext2D | null = null;
-const measure = () => (context ??= document.createElement("canvas").getContext("2d")!);
+/**
+ * Where text is measured. In a browser this is a canvas, so line breaks match what is drawn. With no document (server-side rendering,
+ * tests) there is no font to measure, so widths are estimated from the font size: close enough to draw a preview, not exact for wrapping.
+ */
+const estimator = { font: "", fontKerning: "auto", measureText(text: string) { const px = Number(/(\d+(?:\.\d+)?)px/.exec(this.font)?.[1] ?? 16); return { width: text.length * px * 0.55 }; } };
+const measure = () => (context ??= typeof document === "undefined" ? (estimator as unknown as CanvasRenderingContext2D) : document.createElement("canvas").getContext("2d")!);
 
 export const fontSizePx = (item: DesignItem) => (item.fontSize ?? 12) * PX_PER_IN / 72;
 /** Tracking in px for this item. */

@@ -1,4 +1,6 @@
-import type { DesignItem, InstanceOverride, ItemPatch, RecordRow, Variant, VariantRule } from "../types";
+import type { DesignItem, InstanceOverride, ItemPatch, RecordMeta, RecordRow, Variant, VariantRule } from "../types";
+import { applyConditions } from "./conditions";
+import { ID } from "./records";
 
 /** Which template a record uses. Rules are checked in order; nothing matching means the first template. */
 export function pickVariant(rules: VariantRule[], variants: Variant[], record: RecordRow, index: number, slot: number, basis: "record" | "slot"): string {
@@ -19,9 +21,9 @@ const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][(n % 100 >= 11 &&
 
 export const hasEdits = (override?: InstanceOverride) => !!override && Object.keys(override.items).length > 0;
 
-/** The template's items with one record's hand edits applied (unless they're switched off). */
+/** The template's items with one record's hand edits applied. */
 export function applyOverride(items: DesignItem[], override?: InstanceOverride): DesignItem[] {
-  if (!override || override.off || !hasEdits(override)) return items;
+  if (!override || !hasEdits(override)) return items;
   return items.map((item) => {
     const patch = override.items[item.id];
     return patch ? applyPatch(item, patch) : item;
@@ -53,18 +55,10 @@ export function changeOverride(map: Overrides, recordId: string, change: (curren
   return { ...map, [recordId]: next };
 }
 
-/** One object's edit on one record's copy. Editing while "off" switches the edits back on. */
+/** One object's edit on one record's copy. */
 export const withItemPatch = (current: InstanceOverride, itemId: string, patch: ItemPatch): InstanceOverride =>
   ({ items: { ...current.items, [itemId]: { ...(current.items[itemId] ?? {}), ...patch } } });
 
-/** Drops one object's edit, so that object follows the template again. */
-export const withoutItemEdit = (current: InstanceOverride, itemId: string): InstanceOverride => {
-  const { [itemId]: _gone, ...rest } = current.items;
-  return { ...current, items: rest };
-};
-
-/** Shows the template version instead of the hand edits, or turns the edits back on. */
-export const withOffToggled = (current: InstanceOverride): InstanceOverride => (current.off ? { items: current.items } : { ...current, off: true });
 
 /**
  * What a template-editor change means for one record: the template editor works on a list of objects, and in override mode the
@@ -87,4 +81,50 @@ export function diffToPatches(base: DesignItem[], next: DesignItem[]): { patches
     if (Object.keys(patch).length) patches.push({ id: n.id, patch });
   }
   return { patches, structural };
+}
+
+/** The records that have an override, in the order of the override map, as ids with display labels. Records that are no longer in the data are left out. */
+export function overriddenRecords(overrides: Record<string, InstanceOverride>, records: RecordRow[], labelOf: (record: RecordRow) => string): { recordId: string; label: string }[] {
+  return Object.entries(overrides).filter(([, o]) => hasEdits(o)).flatMap(([recordId]) => {
+    const record = records.find((r) => r[ID] === recordId);
+    return record ? [{ recordId, label: labelOf(record) }] : [];
+  });
+}
+
+/** The objects an override changes, limited to ones the template still has. */
+export const overriddenObjectIds = (override: InstanceOverride | undefined, items: DesignItem[]): string[] =>
+  Object.keys(override?.items ?? {}).filter((id) => items.some((item) => item.id === id));
+
+/**
+ * The picture box a dropped file belongs to on one record's copy: the one dropped on, or the only visible picture there is.
+ * `null` when it is ambiguous or there is none.
+ */
+export function pictureTargetIn(list: DesignItem[], itemId: string | null): DesignItem | null {
+  const hit = list.find((item) => item.id === itemId && item.type === "image");
+  if (hit) return hit;
+  const pictures = list.filter((item) => item.type === "image" && item.visible !== false);
+  return pictures.length === 1 ? pictures[0] : null;
+}
+
+/** What one record renders from. */
+export type InstanceSource = {
+  /** Every template's objects, by template id. */
+  items: Record<string, DesignItem[]>;
+  variants: Variant[];
+  rules: VariantRule[];
+  overrides: Record<string, InstanceOverride>;
+  /** Whether "every Nth" rules count records or card positions on the sheet. */
+  basis?: "record" | "slot";
+};
+
+/**
+ * The objects one record renders: its template (chosen by the template rules, or `variantOverride` when a card names one), then the
+ * conditional rules for this record, then this record's own override, which wins.
+ */
+export function resolveInstance(source: InstanceSource, record: RecordRow, index: number, slot: number, meta: RecordMeta, variantOverride?: string): { variantId: string; items: DesignItem[]; override?: InstanceOverride } {
+  const { items, variants, rules, overrides, basis = "record" } = source;
+  const variantId = variantOverride && variants.some((v) => v.id === variantOverride) ? variantOverride : pickVariant(rules, variants, record, index, slot, basis);
+  const base = items[variantId] ?? items[variants[0]?.id] ?? [];
+  const override = overrides[record[ID]];
+  return { variantId, items: applyOverride(applyConditions(base, record, meta), override), override };
 }

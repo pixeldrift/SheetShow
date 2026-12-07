@@ -23,7 +23,7 @@
 .check-row.tight{margin-top:0;min-width:104px}
 .rule-actions{display:flex;flex-wrap:wrap;gap:6px}
 .rule-actions .button{height:30px;font-size:11px;padding:0 10px}
-.layer-rules{margin-left:6px;color:#7c5cdb;vertical-align:-1px}
+.layer-rules{margin-left:6px;color:#2f7f78;vertical-align:-1px}
 
 /* ── Groups ────────────────────────────────────────────────────────────── */
 .layer-row.group{background:#f4f6f2;font-weight:600}
@@ -45,19 +45,11 @@
 .scrub-label,.scrub-unit{cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none}
 .scrub-unit{padding:2px 2px}
 body.scrubbing,body.scrubbing *{cursor:ew-resize!important;user-select:none!important}
-
-/* ── Radius, frame row ─────────────────────────────────────────────────── */
-.radius-head{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:11px;color:#778279}
 .seg-mini{display:flex;padding:2px;gap:1px;background:#f1f1ec;border-radius:7px}
 .seg-mini button{height:22px;min-width:30px;padding:0 8px;border:0;border-radius:5px;background:transparent;color:#78847a;font-size:11px;font-weight:700}
 .seg-mini button.active{background:#fff;color:#b86e46;box-shadow:0 1px 2px #28382d1f}
-.radius-row{display:grid;grid-template-columns:1fr 86px;gap:8px;align-items:center;margin-top:7px}
-.radius-row input[type=range]{width:100%;accent-color:var(--accent)}
 .twirl{display:flex;align-items:center;gap:4px;margin:8px 0 2px;padding:3px 2px;border:0;background:transparent;color:#78847a;font-size:11px;font-weight:600}
 .corner-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
-.frame-row{display:grid;grid-template-columns:auto 34px 1fr auto;align-items:center;gap:8px;margin-top:12px;font-size:11px;color:#778279}
-.frame-row input[type=color]{width:34px;height:30px;border:1px solid #e5e5df;border-radius:6px;padding:2px;background:#fff}
-.frame-none{color:#a5aaa1;font-size:11px}
 .panel-body{padding-left:13px;padding-right:13px}
 
 /* ── Align bar (an action, so it lives on the canvas) ──────────────────── */
@@ -110,11 +102,9 @@ button.preset-option:hover{background:#f8f5ef}
 
 /* Toggles have exactly two persistent looks: on and off. */
 .tool-button[aria-pressed="true"],.tool-button.active{background:var(--accent-soft);color:#bd7147}
-.mode-button[aria-pressed="true"]{background:#f1edfb;border-color:#cfc3f0;color:#5a45a8}
 button{-webkit-tap-highlight-color:transparent}
 
 /* Drawer buttons: icon + label, two clear states */
 .drawer-toggle{display:flex;align-items:center;justify-content:center}
 .drawer-toggle[aria-pressed="true"]{color:#bd7147;background:#fffaf6;border-color:#efd6c5}
-.heading-icon{color:#bd7953;margin-right:4px;vertical-align:-2px}
 @media(max-width:620px){.drawer-toggle{padding:0;width:32px}.drawer-toggle span{display:none}}

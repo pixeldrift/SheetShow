@@ -75,14 +75,14 @@ function PagesSection({ pages }: { pages: Props["pages"] }) {
   );
 }
 
-export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templateWidth, templateHeight, onPreset, sheet, onSheet, pageCount, overflow, fields, onAudit, auditCount, editedList, onJumpInstance, onResetInstanceById, printer, onCalibrationSheet }: Props) {
+export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templateWidth, templateHeight, onPreset, sheet, onSheet, pageCount, overflow, fields, onAudit, auditCount, editedList, onDiscardAllOverrides, onJumpInstance, onResetInstanceById, printer, onCalibrationSheet }: Props) {
   const size = sheet.pageWidth === 8.5 && sheet.pageHeight === 11 ? "letter" : sheet.pageWidth === 8.27 && sheet.pageHeight === 11.69 ? "a4" : "custom";
   const card = cards.selected;
   return (
     <>
       {card && (
         <Section title="SELECTED CARD">
-          {onEditCopies && <button type="button" className="button wide" onClick={onEditCopies}><PencilLine size={14} /> Edit this record’s copy</button>}
+          {onEditCopies && <button type="button" className="button wide" onClick={onEditCopies}><PencilLine size={14} /> Override this record</button>}
           <Pair label="Record on this sheet">
             <NumberField value={card.number} min={1} max={99} step={1} places={0} onChange={(n) => cards.onNumber(n)} />
           </Pair>
@@ -177,14 +177,15 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
         <p className="hint">{auditCount ? `${auditCount} text${auditCount === 1 ? "" : "s"} on this sheet ${auditCount === 1 ? "doesn’t" : "don’t"} fit — look for the orange badges.` : "Nothing on this sheet is too long for its box."}</p>
       </Section>
       <Section title="OVERRIDDEN RECORDS" defaultOpen={editedList.length > 0} unit={editedList.length ? String(editedList.length) : undefined}>
-        {editedList.length === 0 ? <p className="hint first">Turn on <strong>Override</strong> in the toolbar, then click or double-click anything on a sheet to change just that record — a name, a photo, a color.</p> : (
+        {editedList.length === 0 ? <p className="hint first">Nothing is overridden. Select a card and choose <strong>Override this record</strong>, then click or double-click anything on a sheet to change just that record: a name, a photo, a color.</p> : (
           <div className="edited-list">
             {editedList.slice(0, 40).map((e) => (
               <div key={e.recordId} className="edited-row">
-                <button className="edited-jump" onClick={() => onJumpInstance(e.recordId)} title="Show on the sheet">{e.label}{e.off && <em> · switched off</em>}</button>
-                <button className="mini-button" aria-label={`Discard edits for ${e.label}`} title="Discard these edits" onClick={() => onResetInstanceById(e.recordId)}><X size={13} /></button>
+                <button className="edited-jump" onClick={() => onJumpInstance(e.recordId)} title="Show on the sheet">{e.label}</button>
+                <button className="mini-button" aria-label={`Discard override for ${e.label}`} title="Discard override" onClick={() => onResetInstanceById(e.recordId)}><X size={13} /></button>
               </div>
             ))}
+            <button type="button" className="button wide danger" onClick={onDiscardAllOverrides}>Discard all overrides ({editedList.length})</button>
           </div>
         )}
       </Section>

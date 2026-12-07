@@ -3,7 +3,7 @@ import { isVariable } from "../lib/instances";
 import type { DesignItem, Guide, RecordMeta, RecordRow } from "../types";
 import { PX_PER_IN, round } from "../lib/data";
 import { aabb, boundsOf, centerOf, rotateAbout, type Box, type Transform } from "../lib/align";
-import { ItemShape, itemFrame } from "./ItemShape";
+import { ItemShape, OVERRIDE, itemFrame } from "./ItemShape";
 import { linePoints, lineFromPoints, type Pt } from "../lib/line";
 import { drawnSize, panCrop, reframe, visibleCrop, type Crop, type Size } from "../lib/crop";
 import { smartSnap, type SnapLine, type SnapOptions } from "../lib/smartSnap";
@@ -24,7 +24,7 @@ type Props = {
   zoom: number;
   selectedIds: string[];
   /** Override editing: a small control beside the selected object (only for objects fed by the data), or the way out while editing. */
-  override?: { active: boolean; onToggle: () => void } | null;
+  override?: { active: boolean; /** Looking at the original while overriding (view only). */ peek?: boolean; onToggle: () => void; onPeek?: (on: boolean) => void } | null;
   showGrid: boolean;
   /** Inner safe area in inches: drawn as a dashed guide, never printed. */
   margins?: { top: number; right: number; bottom: number; left: number };
@@ -353,6 +353,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
 
   // Handles stay a constant on-screen size (and finger-sized hit area) at any zoom.
   const visual = 9 / zoom, hit = 26 / zoom;
+  const sel = override?.active ? OVERRIDE : "#d77d4e"; // the selection box turns teal while editing one record only
   // Group bounds use each item's drawn frame (see itemFrame), so the group outline wraps the member outlines exactly.
   const group = items.filter((item) => selectedIds.includes(item.id) && item.visible !== false && !item.locked)
     .map((item) => (item.type === "text" ? { ...item, h: itemFrame(item, record, meta, rawFields).h / PX_PER_IN } : item));
@@ -377,13 +378,13 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
       )}
       {!preview && margins && (margins.top || margins.right || margins.bottom || margins.left) ? (
         <rect x={margins.left * PX_PER_IN} y={margins.top * PX_PER_IN} width={Math.max(0, width - margins.left - margins.right) * PX_PER_IN} height={Math.max(0, height - margins.top - margins.bottom) * PX_PER_IN}
-          fill="none" stroke="#7c5cdb" strokeWidth="1" strokeDasharray="5 4" opacity="0.7" pointerEvents="none" />
+          fill="none" stroke="#2f7f78" strokeWidth="1" strokeDasharray="5 4" opacity="0.7" pointerEvents="none" />
       ) : null}
       {/* Print preview: artwork past the edge of the card is hidden, and only what is selected still shows its editing marks. You can keep selecting and editing. */}
       {preview && <defs><clipPath id="previewClip"><rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} /></clipPath></defs>}
       <g clipPath={preview ? "url(#previewClip)" : undefined}>
         {items.filter((item) => item.visible !== false && !(preview && item.reference)).map((item) => (
-          <ItemShape key={item.id} item={item} record={record} meta={meta} outline={selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge cropMode={cropId === item.id} quiet={preview} onPointerDown={(event) => startMove(event, item)} />
+          <ItemShape key={item.id} item={item} record={record} meta={meta} overrideMode={!!override?.active} outline={selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge cropMode={cropId === item.id} quiet={preview} onPointerDown={(event) => startMove(event, item)} />
         ))}
       </g>
       {!preview && bleed > 0 && (
@@ -397,18 +398,28 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         const target = items.find((i) => i.id === selectedIds[0]);
         if (!target || target.visible === false || (!override.active && !isVariable(target))) return null;
         const { w, h } = itemFrame(target, record, meta, rawFields);
-        // Anchored just under the object's bottom-left corner, following its rotation, at a constant on-screen size.
-        const rad = ((target.rotation ?? 0) * Math.PI) / 180, cx = w / 2, cy = h / 2, ax = 0 - cx, ay = h + 10 / zoom - cy;
+        // A two-way switch on the object's top-right corner (following its rotation) at a constant on-screen size:
+        // the template on the left, this record's own copy (teal) on the right.
+        const rad = ((target.rotation ?? 0) * Math.PI) / 180, cx = w / 2, cy = h / 2, ax = w - cx, ay = -cy;
         const px = target.x * PX_PER_IN + cx + ax * Math.cos(rad) - ay * Math.sin(rad), py = target.y * PX_PER_IN + cy + ax * Math.sin(rad) + ay * Math.cos(rad);
-        const label = override.active ? "Back to template" : "This record only";
-        const bw = (override.active ? 128 : 116) / zoom, bh = 28 / zoom;
+        const u = 1 / zoom, sw = 26 * u, sh = 22 * u;
+        // Outside override mode the right side starts one. Inside it the two sides only change what you see: your override, or the original.
+        const choose = (record: boolean) => (event: React.PointerEvent | React.MouseEvent) => { event.stopPropagation(); if (!override.active) { if (record) override.onToggle(); } else override.onPeek?.(!record); };
+        const showsOverride = override.active && !override.peek, showsOriginal = !showsOverride;
         return (
-          <g className="override-handle" data-no-pan transform={`translate(${px} ${py})`} role="button" aria-label={override.active ? "Stop editing this record only" : "Edit this record only"}
-            onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); override.onToggle(); }} style={{ cursor: "pointer" }}>
-            <rect x={-4 / zoom} y={-8 / zoom} width={bw + 8 / zoom} height={44 / zoom} fill="transparent" />
-            <rect width={bw} height={bh} rx={bh / 2} fill={override.active ? "#7c5cdb" : "#fff"} stroke="#7c5cdb" strokeWidth={1.5 / zoom} />
-            <g transform={`translate(${8 / zoom} ${6 / zoom}) scale(${16 / zoom / 24})`} fill="none" stroke={override.active ? "#fff" : "#7c5cdb"} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></g>
-            <text x={30 / zoom} y={bh / 2} dominantBaseline="central" fontSize={12 / zoom} fontFamily="DM Sans, sans-serif" fontWeight="600" fill={override.active ? "#fff" : "#7c5cdb"}>{label}</text>
+          <g className="override-handle" data-no-pan transform={`translate(${px - 2 * sw + 6 * u} ${py - sh - 6 * u})`} role="group" aria-label="Original or override for this record" style={{ cursor: "pointer" }}>
+            <rect x={-6 * u} y={-12 * u} width={2 * sw + 12 * u} height={sh + 24 * u} fill="transparent" onPointerDown={(e) => e.stopPropagation()} />
+            <rect width={2 * sw} height={sh} rx={sh / 2} fill="#fff" stroke={override.active ? OVERRIDE : "#d77d4e"} strokeWidth={1.5 * u} />
+            <g role="button" aria-label={override.active ? "Preview the original (view only)" : "Original: the template and your data"} aria-pressed={showsOriginal} onPointerDown={(e) => e.stopPropagation()} onClick={choose(false)}>
+              <rect width={sw} height={sh} fill="transparent" />
+              {showsOriginal && <rect x={2 * u} y={2 * u} width={sw - 2 * u} height={sh - 4 * u} rx={(sh - 4 * u) / 2} fill={override.active ? OVERRIDE : "#d77d4e"} />}
+              <g transform={`translate(${(sw - 14 * u) / 2 + u} ${(sh - 14 * u) / 2}) scale(${14 * u / 24})`} fill="none" stroke={showsOriginal ? "#fff" : "#8f968d"} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" /></g>
+            </g>
+            <g role="button" aria-label={override.active ? "Your override for this record" : "Override: change this record only"} aria-pressed={showsOverride} onPointerDown={(e) => e.stopPropagation()} onClick={choose(true)}>
+              <rect x={sw} width={sw} height={sh} fill="transparent" />
+              {showsOverride && <rect x={sw} y={2 * u} width={sw - 2 * u} height={sh - 4 * u} rx={(sh - 4 * u) / 2} fill={OVERRIDE} />}
+              <g transform={`translate(${sw + (sw - 14 * u) / 2 - u} ${(sh - 14 * u) / 2}) scale(${14 * u / 24})`} fill="none" stroke={showsOverride ? "#fff" : OVERRIDE} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></g>
+            </g>
           </g>
         );
       })()}
@@ -442,18 +453,18 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         const x = box.x * PX_PER_IN, y = box.y * PX_PER_IN, w = box.w * PX_PER_IN, h = box.h * PX_PER_IN;
         return (
           <g>
-            <rect x={x} y={y} width={w} height={h} fill="none" stroke="#d77d4e" strokeWidth={1.5 / zoom} pointerEvents="none" />
-            <line x1={x + w / 2} y1={y} x2={x + w / 2} y2={y - reach} stroke="#d77d4e" strokeWidth={1.2 / zoom} pointerEvents="none" />
+            <rect x={x} y={y} width={w} height={h} fill="none" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
+            <line x1={x + w / 2} y1={y} x2={x + w / 2} y2={y - reach} stroke={sel} strokeWidth={1.2 / zoom} pointerEvents="none" />
             <g onPointerDown={(event) => startRotateGroup(event, group)} style={{ cursor: "grab", touchAction: "none" }}>
               <circle cx={x + w / 2} cy={y - reach} r={hit / 2} fill="transparent" />
-              <circle cx={x + w / 2} cy={y - reach} r={visual * 0.62} fill="#fff" stroke="#d77d4e" strokeWidth={1.5 / zoom} pointerEvents="none" />
+              <circle cx={x + w / 2} cy={y - reach} r={visual * 0.62} fill="#fff" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
             </g>
             {HANDLES.map((handle) => {
               const hx = x + (handle.includes("w") ? 0 : handle.includes("e") ? w : w / 2), hy = y + (handle.includes("n") ? 0 : handle.includes("s") ? h : h / 2);
               return (
                 <g key={handle} onPointerDown={(event) => startScaleGroup(event, handle, box, group)} style={{ cursor: cursorFor(handle, 0), touchAction: "none" }}>
                   <rect x={hx - hit / 2} y={hy - hit / 2} width={hit} height={hit} fill="transparent" />
-                  <rect x={hx - visual / 2} y={hy - visual / 2} width={visual} height={visual} rx={visual * 0.2} fill="#fff" stroke="#d77d4e" strokeWidth={1.5 / zoom} pointerEvents="none" />
+                  <rect x={hx - visual / 2} y={hy - visual / 2} width={visual} height={visual} rx={visual * 0.2} fill="#fff" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
                 </g>
               );
             })}
@@ -467,7 +478,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
             {([["a", pts.a], ["b", pts.b]] as const).map(([which, pt]) => (
               <g key={which} onPointerDown={(event) => startLineEnd(event, single, which)} style={{ cursor: "move", touchAction: "none" }}>
                 <circle cx={pt.x * PX_PER_IN} cy={pt.y * PX_PER_IN} r={hit / 2} fill="transparent" />
-                <circle cx={pt.x * PX_PER_IN} cy={pt.y * PX_PER_IN} r={visual * 0.7} fill="#fff" stroke="#d77d4e" strokeWidth={1.5 / zoom} pointerEvents="none" />
+                <circle cx={pt.x * PX_PER_IN} cy={pt.y * PX_PER_IN} r={visual * 0.7} fill="#fff" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
               </g>
             ))}
           </g>
@@ -478,17 +489,17 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         const reach = 30 / zoom;
         return (
           <g transform={`translate(${single.x * PX_PER_IN} ${single.y * PX_PER_IN}) rotate(${rotation} ${w / 2} ${h / 2})`}>
-            <line x1={w / 2} y1={0} x2={w / 2} y2={-reach} stroke="#d77d4e" strokeWidth={1.2 / zoom} pointerEvents="none" />
+            <line x1={w / 2} y1={0} x2={w / 2} y2={-reach} stroke={sel} strokeWidth={1.2 / zoom} pointerEvents="none" />
             <g onPointerDown={(event) => startRotate(event, single)} style={{ cursor: "grab", touchAction: "none" }}>
               <circle cx={w / 2} cy={-reach} r={hit / 2} fill="transparent" />
-              <circle cx={w / 2} cy={-reach} r={visual * 0.62} fill="#fff" stroke="#d77d4e" strokeWidth={1.5 / zoom} pointerEvents="none" />
+              <circle cx={w / 2} cy={-reach} r={visual * 0.62} fill="#fff" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
             </g>
             {HANDLES.map((handle) => {
               const x = (handle.includes("w") ? 0 : handle.includes("e") ? w : w / 2), y = (handle.includes("n") ? 0 : handle.includes("s") ? h : h / 2);
               return (
                 <g key={handle} onPointerDown={(event) => startResize(event, single, handle)} style={{ cursor: cursorFor(handle, rotation), touchAction: "none" }}>
                   <rect x={x - hit / 2} y={y - hit / 2} width={hit} height={hit} fill="transparent" />
-                  <rect x={x - visual / 2} y={y - visual / 2} width={visual} height={visual} rx={visual * 0.2} fill="#fff" stroke="#d77d4e" strokeWidth={1.5 / zoom} pointerEvents="none" />
+                  <rect x={x - visual / 2} y={y - visual / 2} width={visual} height={visual} rx={visual * 0.2} fill="#fff" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
                 </g>
               );
             })}

@@ -15,6 +15,8 @@ type Props = {
   meta: RecordMeta;
   /** Editor only: how to draw the selection outline. "primary" = the single selected item, "member" = one of several. */
   outline?: "primary" | "member";
+  /** Editing one record only: selection outlines turn teal. */
+  overrideMode?: boolean;
   /** Editor zoom, so outlines keep a constant on-screen thickness. */
   zoom?: number;
   /** Page layout's edit mode: the item can be clicked (via its slot) even though it has no pointer handler. */
@@ -66,7 +68,7 @@ export const itemFrame = (item: DesignItem, record: RecordRow, meta: RecordMeta,
 };
 
 const ACCENT = "#d77d4e";
-export const OVERRIDE = "#7c5cdb"; // violet marks anything that has been hand-edited on one record
+export const OVERRIDE = "#2f7f78"; // teal marks anything that has been hand-edited on one record
 const PT = 96 / 72; // CSS px per point
 
 /** Tries each URL in turn (a web source can fail, leaving a library fallback). */
@@ -93,7 +95,7 @@ function ImageLayer({ urls, w, h, fit, editor, label, crop, itemId }: { urls: st
 }
 
 /** One design object as SVG, positioned in inches. Shared by the editor, page layout and print output. */
-export function ItemShape({ item: source, record, meta, outline, zoom = 1, interactive, overridden, raw, badge, cropMode, quiet, onPointerDown }: Props) {
+export function ItemShape({ item: source, record, meta, outline, overrideMode, zoom = 1, interactive, overridden, raw, badge, cropMode, quiet, onPointerDown }: Props) {
   const images = useImages();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const { item, w, boxH, h, fontSize, lines, rich } = layoutItem(source, record, meta, raw);
@@ -238,7 +240,7 @@ export function ItemShape({ item: source, record, meta, outline, zoom = 1, inter
       {editor && !outline && !quiet && <rect className="hover-outline" width={w} height={h} fill="none" stroke={ACCENT} strokeWidth={1 / zoom} pointerEvents="none" />}
       {source._ruleHidden && editor && !quiet && <rect width={w} height={h} fill="none" stroke="#8f968d" strokeWidth={1 / zoom} strokeDasharray={`${3 / zoom} ${3 / zoom}`} pointerEvents="none" />}
       {overridden && !outline && !quiet && <rect width={w} height={h} fill="none" stroke={OVERRIDE} strokeWidth={1.5 / zoom} strokeDasharray={`${4 / zoom} ${3 / zoom}`} pointerEvents="none" />}
-      {outline && <rect width={w} height={h} fill="none" stroke={outline === "primary" && overridden ? OVERRIDE : ACCENT} strokeWidth={(outline === "primary" ? 1.5 : 1) / zoom} strokeOpacity={outline === "primary" ? 1 : 0.7} pointerEvents="none" />}
+      {outline && <rect width={w} height={h} fill="none" stroke={overrideMode || (outline === "primary" && overridden) ? OVERRIDE : ACCENT} strokeWidth={(outline === "primary" ? 1.5 : 1) / zoom} strokeOpacity={outline === "primary" ? 1 : 0.7} pointerEvents="none" />}
     </g>
   );
 }

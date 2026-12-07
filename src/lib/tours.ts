@@ -25,7 +25,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
   ],
   layout: [
     { target: [".stock-browse", ".right-panel"], title: "Choose a sheet", text: "Pick an Avery sheet and the layout is done for you. Or set your own columns, rows, and margins." },
-    { target: [".layout-slot"], title: "Your cards on the sheet", text: "Drag a card to move it. The purple badge is its record number on this sheet; cards with the same number show the same record." },
+    { target: [".layout-slot"], title: "Your cards on the sheet", text: "Drag a card to move it. The teal badge is its record number on this sheet; cards with the same number show the same record." },
     { target: [".left-panel"], title: "Add cards", text: "Drag a template onto the sheet, or press Add, to put another copy on the page." },
     { target: [".topbar .button-primary", ".topbar button:last-child"], title: "Print", text: "When the sheets look right, print. SheetShow checks that names fit and pictures match first." },
   ],

@@ -46,7 +46,6 @@ type Props = {
   onCommitText?: (value: string) => void;
   onCancelEdit?: () => void;
   onDropFiles?: (recordId: string, itemId: string | null, files: Incoming[]) => void;
-  onToggleOff?: (recordId: string) => void;
   onResetInstance?: (recordId: string) => void;
   /** Arrange mode (page layout, not override): pick a card to move it, or change which record it shows. */
   arrange?: boolean;
@@ -109,16 +108,15 @@ export function LayoutStage(p: Props) {
         const info = record ? p.instanceFor(record, index, slot, card.variantId) : null;
         const id = record?.[ID] as string | undefined;
         const edited = !preview && hasEdits(info?.override);
-        const reverted = edited && !!info?.override?.off;
         const issues = !preview && info && record && meta ? instanceIssues(info.items, record, meta, { w: templateWidth, h: templateHeight }) : [];
-        const overriddenIds = edited && !reverted ? new Set(Object.keys(info!.override!.items)) : undefined;
+        const overriddenIds = edited ? new Set(Object.keys(info!.override!.items)) : undefined;
         const sel = p.selected && p.selected.recordId === id ? p.selected.itemId : null;
         const editingHere = p.editing && p.editing.recordId === id ? info?.items.find((i) => i.id === p.editing!.itemId) : undefined;
 
         const itemAt = (target: EventTarget | null) => (target as Element | null)?.closest?.("[data-item-id]")?.getAttribute("data-item-id") ?? null;
         const classes = ["layout-slot"];
         if (showOutline(p, preview)) classes.push("outlined");
-        if (edited) classes.push(reverted ? "reverted" : "edited");
+        if (edited) classes.push("edited");
         if (dropOver === id && id) classes.push("drop-target");
         if (p.arrange) classes.push("arrangeable");
         if (p.arrange && p.selectedCard === card.id) classes.push("card-selected");
@@ -168,18 +166,17 @@ export function LayoutStage(p: Props) {
 
             {edited && id && (
               <>
-                <button className={reverted ? "slot-badge reverted" : "slot-badge"} data-no-pan
-                  title={reverted ? "Overrides are switched off for this record — click for options" : "This record has overrides — click for options"}
+                <button className="slot-badge" data-no-pan
+                  title="This record has a manual override. Click to discard it."
                   onClick={(e) => { e.stopPropagation(); setMenuFor(menuFor === id ? null : id); }}>
-                  {reverted ? <Undo2 size={12} /> : <PencilLine size={12} />}
+                  <PencilLine size={12} />
                 </button>
                 {menuFor === id && (
                   <>
                     <div className="menu-scrim" onClick={(e) => { e.stopPropagation(); setMenuFor(null); }} />
                     <div className="menu slot-menu" role="menu" data-no-pan onClick={(e) => e.stopPropagation()}>
                       <strong>{recordLabel(record!)}</strong>
-                      <button role="menuitem" onClick={() => { p.onToggleOff?.(id); setMenuFor(null); }}>{reverted ? <><PencilLine size={14} /> Use my overrides again</> : <><Undo2 size={14} /> Show the template version</>}</button>
-                      <button role="menuitem" className="danger" onClick={() => { p.onResetInstance?.(id); setMenuFor(null); }}><RotateCcw size={14} /> Discard these overrides</button>
+                      <button role="menuitem" className="danger" onClick={() => { p.onResetInstance?.(id); setMenuFor(null); }}><RotateCcw size={14} /> Discard override</button>
                     </div>
                   </>
                 )}
@@ -233,7 +230,7 @@ function OrderArrows({ list, w, h, pageW, pageH, ox, oy }: { list: ReturnType<ty
   const order = sequence(list);
   return (
     <svg className="order-arrows" width={pageW * PX_PER_IN} height={pageH * PX_PER_IN} viewBox={`0 0 ${pageW} ${pageH}`} aria-hidden>
-      <defs><marker id="order-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" fill="none" stroke="#7c5cdb" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></marker></defs>
+      <defs><marker id="order-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" fill="none" stroke="#2f7f78" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></marker></defs>
       {order.slice(0, -1).map((a, i) => {
         const b = order[i + 1];
         const fa = footprint(a, w, h), fb = footprint(b, w, h);
@@ -242,7 +239,7 @@ function OrderArrows({ list, w, h, pageW, pageH, ox, oy }: { list: ReturnType<ty
         const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
         const trim = Math.min(0.18, len / 3); // keep the line off the badges at the card centers
         return <line key={a.id + b.id} x1={x1 + ux * trim} y1={y1 + uy * trim} x2={x2 - ux * trim} y2={y2 - uy * trim}
-          stroke="#7c5cdb" strokeOpacity="0.55" strokeWidth={0.014} strokeDasharray={a.number === b.number ? "0.03 0.03" : undefined} markerEnd="url(#order-head)" />;
+          stroke="#2f7f78" strokeOpacity="0.55" strokeWidth={0.014} strokeDasharray={a.number === b.number ? "0.03 0.03" : undefined} markerEnd="url(#order-head)" />;
       })}
     </svg>
   );

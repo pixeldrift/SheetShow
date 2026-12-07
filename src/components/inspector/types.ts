@@ -26,8 +26,10 @@ export type Props = {
   override?: { active: boolean; onToggle: () => void; recordLabel: string } | null;
   /** Page layout: start editing a record's copy by clicking on a sheet. */
   onEditCopies?: () => void;
-  instance?: { recordLabel: string; itemEdited: boolean; off: boolean; onRevertItem: () => void; onToggleOff: () => void; onResetInstance: () => void } | null;
-  editedList: { recordId: string; label: string; off: boolean }[];
+  instance?: { recordLabel: string; onResetInstance: () => void; onShowOverrides?: () => void; editedCount?: number } | null;
+  /** Page layout: discard every record's overrides at once. */
+  onDiscardAllOverrides: () => void;
+  editedList: { recordId: string; label: string }[];
   onJumpInstance: (recordId: string) => void;
   onResetInstanceById: (recordId: string) => void;
   onAudit: (itemId?: string | null) => void;
