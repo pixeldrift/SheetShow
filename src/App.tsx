@@ -220,6 +220,25 @@ function App() {
     window.addEventListener("keydown", end);
     return () => window.removeEventListener("keydown", end);
   }, [peeking]);
+  /**
+   * Override mode belongs to one record. Moving to another record leaves it (your changes are already kept, there is nothing to save),
+   * and a short note says so before it fades.
+   */
+  const overrideRecord = useRef<{ id: string | undefined; active: boolean }>({ id: undefined, active: false });
+  const [exitNote, setExitNote] = useState<string | null>(null);
+  useEffect(() => {
+    const before = overrideRecord.current, id = currentRecord[ID];
+    overrideRecord.current = { id, active: recMode };
+    if (before.active && recMode && before.id !== id) {
+      setInstanceMode(false); setInstanceSel(null); setEditingText(null); setPeekOriginal(false);
+      setExitNote("Back to editing the template · your override is kept");
+    }
+  });
+  useEffect(() => {
+    if (!exitNote) return;
+    const timer = window.setTimeout(() => setExitNote(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [exitNote]);
   const liveItems = useMemo(() => (recMode && !peekOriginal ? applyOverride(items, recOverride) : items), [recMode, peekOriginal, items, recOverride]);
   const selectedItems = useMemo(() => liveItems.filter((item) => selectedIds.includes(item.id)), [liveItems, selectedIds]);
   const selected = selectedItems.length === 1 ? selectedItems[0] : null;
@@ -703,7 +722,8 @@ function App() {
           <div className="editor-content">
             <div className={peeking ? "canvas-frame peeking" : "canvas-frame"}>
               {cropId && workspace === "template" && <div className="override-chip crop-chip" role="status">Cropping · drag an edge to trim, drag the picture to slide it <button type="button" onClick={() => setCropId(null)}>Done</button></div>}
-              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> <strong>{peeking ? "Previewing the original" : "Override mode"}</strong> <span className="chip-note">{peeking ? "view only" : "changes apply to this record only"}</span> <button type="button" onClick={toggleOverride} title="Leave override mode and go back to editing the template. Your changes to this record are kept.">Exit</button></div>}
+              {exitNote && !recMode && <div className="override-chip exit-note" role="status"><LayoutTemplate size={13} /> {exitNote}</div>}
+              {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> <strong>{peeking ? "Previewing the original" : "Override mode"}</strong> <span className="chip-note">{peeking ? "view only" : "this record only"}</span> <button type="button" onClick={toggleOverride} title="Leave override mode and go back to editing the template. Your changes to this record are kept.">Exit</button></div>}
               {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><PencilLine size={13} /> Overriding a record · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
               <Viewport
                 containerRef={viewportRef}
