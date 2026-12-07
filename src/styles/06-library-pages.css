@@ -66,7 +66,6 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .wide-icon.active{background:var(--accent-soft);border-color:#efd6c5;color:#b86e46}
 .icon-row .wide-icon{width:auto}
 .color-row.first{margin-top:0}
-.inline-controls{display:flex;align-items:center;gap:6px}
 
 /* Dialog footers wrap on narrow screens; icon+label buttons stay in a row */
 .icon-row .wide-icon{display:flex;flex-direction:row;width:auto;height:32px}
@@ -76,17 +75,14 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
   .dialog-foot .button{flex:1 1 auto;height:auto;min-height:36px;padding:6px 10px;white-space:normal;text-align:center;justify-content:center}
   .dialog-foot .button-primary{flex-basis:100%}
 }
-.outline-block{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line-2)}
 .swatch{width:12px;height:12px;border-radius:50%;border:1px solid #c9cdc5;display:inline-block}
 
 /* ── Page layout: per-record hand edits ────────────────────────────────── */
 .layout-slot{overflow:visible}
 .layout-slot .template-thumb{overflow:hidden}
 .layout-slot.edited{outline:2px solid #2f7f78;outline-offset:1px}
-.layout-slot.reverted{outline:2px dashed #b9b4cf;outline-offset:1px}
 .layout-slot.drop-target{outline:3px dashed #d77d4e;outline-offset:2px;background:#fff3e8}
 .slot-badge{position:absolute;z-index:4;top:-9px;left:-9px;width:22px;height:22px;border:2px solid #fff;border-radius:50%;background:#2f7f78;color:#fff;display:grid;place-items:center;box-shadow:0 1px 4px #0004;padding:0}
-.slot-badge.reverted{background:#a8a4bd}
 .slot-warning{position:absolute;z-index:4;top:-9px;right:-9px;height:22px;padding:0 7px;border:2px solid #fff;border-radius:11px;background:#e08a1e;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;gap:3px;box-shadow:0 1px 4px #0004}
 .slot-menu{top:16px;left:-4px;min-width:200px;z-index:95;display:flex;flex-direction:column;gap:2px}
 .slot-menu strong{font-size:11px;color:#6c796f;padding:6px 10px 4px}
@@ -128,11 +124,8 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .edited-row{display:flex;align-items:center;gap:4px;padding:2px 2px 2px 8px;border-radius:6px;background:#f6f3fc}
 .edited-jump{flex:1;min-width:0;text-align:left;border:0;background:transparent;font-size:11px;color:#1f5c57;padding:5px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .edited-jump em{font-style:normal;opacity:.7}
-.mode-button{height:32px;padding:0 12px;border-radius:8px;flex:none;font-size:12px}
-.mode-button.active{background:#e6f2f0;border-color:#b4d6d1;color:#1f5c57}
-.edit-hint{font-size:11px;color:#8f968d;padding:0 8px;white-space:nowrap}
 .web-block{margin-top:12px;padding:10px;border-radius:8px;background:#f6f8f3;border:1px solid #e4eadd}
-@media(max-width:620px){.edit-hint{display:none}.mode-button span{display:none}}
+
 
 /* ── Printer calibration ───────────────────────────────────────────────── */
 .nudge-pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,38px);gap:4px;justify-content:center;margin:6px 0 12px}

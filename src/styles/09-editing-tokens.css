@@ -22,7 +22,6 @@ th.drop-before::before{left:-1px}th.drop-after::after{right:-1px}
 .token-box{position:relative}
 .token-mode-toggle{position:absolute;top:4px;right:4px;width:22px;height:22px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#a0a79e;padding:0;z-index:2}
 .token-mode-toggle[aria-pressed="true"]{color:#b86e46;background:#f8f3ed}
-.inline-mode-toggle{z-index:41;width:24px;height:24px;border:1px solid #e5e6df;background:#fff;color:#78847a;box-shadow:0 2px 8px #27372d26}
 .token-editor .br{color:var(--tk-brace)}
 .token-editor .kw{color:var(--tk-cond);font-weight:500}
 .token-editor .op{font-weight:700}
@@ -134,7 +133,7 @@ html,body{touch-action:manipulation}
 .slider-row{display:flex;align-items:center;gap:8px;margin-top:10px}
 .slider-row>span{flex:0 0 auto;font-size:12px;color:var(--muted,inherit)}
 .slider-row input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:22px;margin:0}
-.slider-row .number-field,.slider-row>div:last-child{flex:0 0 88px}
+.slider-row>div:last-child{flex:0 0 88px}
 
 .section-toggle{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;width:100%;cursor:pointer;font:inherit;letter-spacing:inherit;color:inherit;text-transform:inherit}
 .section-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
@@ -146,7 +145,6 @@ html,body{touch-action:manipulation}
 
 /* Drawer buttons wear the drawer's own white and have no edge, so they read as part of the drawer strip */
 .drawer-toggle,.drawer-toggle[aria-pressed="true"]{background:#fff;border:0;box-shadow:none}
-.drawer-toggle .toggle-arrow{display:none}
 .override-chip{position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;max-width:calc(100% - 120px);padding:3px 10px;border-radius:999px;background:#e6f2f0;border:1px solid #b4d6d1;color:#1f5c57;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .override-chip strong{overflow:hidden;text-overflow:ellipsis}
 
@@ -166,7 +164,6 @@ html,body{touch-action:manipulation}
 .stock-dialog .dialog-body{padding-top:8px}
 .stock-dialog .preset-option.current-stock{background:#f7f7f2}
 .stock-dialog .dialog-foot{flex:none}
-.stock-foot-note{margin:0;font-size:10px;max-width:120px}
 .stock-dialog .dialog-foot{justify-content:flex-end}.stock-dialog .dialog-foot .button{white-space:nowrap}.stock-dialog .preset-option.selected{background:#fceee3}
 
 /* The unit sits right against the number; the stepper stays at the far edge */
