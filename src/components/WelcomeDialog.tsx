@@ -8,7 +8,7 @@ type Step = { icon: React.ReactNode; kicker: string; title: string; body: React.
 
 const STEPS: Step[] = [
   {
-    icon: <Logo size={64} />, kicker: "Welcome", title: "Welcome to SheetShow",
+    icon: <Logo size={64} />, kicker: "Welcome", title: "Welcome to the Sheet Show",
     body: <>
       <p>Turn the rows of a spreadsheet into designs that change from one record to the next: business cards, a batch of thank-you letters, conference badges, return-address stickers, and more.</p>
       <p>It takes a few steps. This guide walks through them, and you can open it again any time from <strong>Help</strong>.</p>
