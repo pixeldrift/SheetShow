@@ -7,7 +7,7 @@ import { updateGuide, useGuide } from "../lib/guide";
 import { TOUR_NAMES, type TourId } from "../lib/tours";
 
 /** The user guide: how to use SheetShow, plus who made it. Written in src/help/help.md. */
-export function HelpDialog({ onClose, onReplayWelcome, onStartTour }: { onClose: () => void; onReplayWelcome: () => void; onStartTour: (id: TourId) => void }) {
+export function HelpDialog({ topic, onClose, onReplayWelcome, onStartTour }: { topic?: string; onClose: () => void; onReplayWelcome: () => void; onStartTour: (id: TourId) => void }) {
   const guide = useGuide();
   const body = useRef<HTMLDivElement>(null);
   const content = useMemo(() => renderMarkdown(helpText), []);
@@ -18,6 +18,8 @@ export function HelpDialog({ onClose, onReplayWelcome, onStartTour }: { onClose:
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   const jump = (id: string) => body.current?.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  useEffect(() => { if (topic) window.setTimeout(() => body.current?.querySelector(`#${CSS.escape(topic)}`)?.scrollIntoView({ block: "start" }), 50); }, [topic]);
 
   return (
     <div className="dialog-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
