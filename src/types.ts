@@ -1,3 +1,4 @@
+import type { TextCurve } from "./lib/curve";
 export type RecordRow = Record<string, string>;
 export type Workspace = "template" | "layout";
 
@@ -49,6 +50,8 @@ export type DesignItem = {
   padding?: number;
   /** Individual paddings (top, right, bottom, left) in inches; overrides `padding`. */
   paddings?: [number, number, number, number];
+  /** Text set along a circle instead of straight (see lib/curve.ts). */
+  curve?: TextCurve;
   /** Outline around the letters, in points, drawn outside the fill so text stays readable on busy backgrounds. */
   textStroke?: { color: string; width: number };
   imageFit?: "cover" | "contain";

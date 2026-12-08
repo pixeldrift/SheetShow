@@ -1,5 +1,6 @@
-import { AlignCenter, AlignLeft, AlignRight, CaseUpper, Italic, Underline } from "lucide-react";
+import { Spline, AlignCenter, AlignLeft, AlignRight, CaseUpper, Italic, Underline } from "lucide-react";
 import type { DesignItem } from "../../types";
+import { curveAnchor, curveSide, toCurved, toStraight, type TextCurve } from "../../lib/curve";
 import { MixedDot, NumberField, Pair, Section } from "../Fields";
 import { FontPicker } from "../FontPicker";
 import type { ObjectCtx } from "./objectContext";
@@ -73,6 +74,32 @@ export function TypographySection({ c }: { c: ObjectCtx }) {
               <div className="two-col spaced"><Pair label="Never smaller than" prop="minFontSize"><NumberField value={item.minFontSize ?? 4} min={2} max={200} step={0.5} places={1} unit="pt" onChange={(n) => patch({ minFontSize: n })} /></Pair></div>
             )}
             {fitNote && <p className={`hint ${fitNote.bad ? "warn" : ""}`}>{fitNote.text}{fitNote.bad && !instanceMode && <> <button className="link-button" onClick={onFitReview}>Review…</button></>}</p>}
+          </Section>
+          <Section title="TEXT ON A CURVE" defaultOpen={!!item.curve} spark={{ id: "curve", title: "Text on a curve", text: "Bends the text around a circle that fits its box, for the rim of a button or badge. Make the box square and put it over the artwork." }}>
+            <button className="button wide" onClick={() => patch(item.curve ? { ...toStraight(item, item.curve), curve: undefined } : toCurved(item))}>
+              {item.curve ? <><Spline size={14} /> Convert to straight text</> : <><Spline size={14} /> Convert to curved text</>}
+            </button>
+            {!item.curve && <p className="hint">The box becomes a square and the text bends around the circle that fits it.</p>}
+            {item.curve && (() => {
+              const curve = item.curve, side = curveSide(curve), anchor = curveAnchor(curve);
+              const set = (change: Partial<TextCurve>) => patch({ curve: { ...curve, ...change } });
+              return (
+                <>
+                  <Pair label="Position around the circle"><NumberField value={curve.start} min={-360} max={360} step={5} places={0} unit="°" onChange={(n) => set({ start: n })} /></Pair>
+                  <p className="hint first">0° is the top, 90° the right, 180° the bottom. Alignment above says whether the text starts, centers or ends there.</p>
+                  <Pair label="Letters face">
+                    <div className="segmented" role="group" aria-label="Which way the letters face">
+                      {(["outside", "inside"] as const).map((v) => <button key={v} aria-pressed={side === v} className={side === v ? "active" : ""} onClick={() => set({ side: v, anchor: undefined })}>{v === "outside" ? "Outward" : "Inward"}</button>)}
+                    </div>
+                  </Pair>
+                  <Pair label="Hang from">
+                    <div className="segmented" role="group" aria-label="Which edge of the text touches the circle">
+                      {(["top", "bottom"] as const).map((v) => <button key={v} aria-pressed={anchor === v} className={anchor === v ? "active" : ""} onClick={() => set({ anchor: v })}>{v === "top" ? "Top of text" : "Bottom of text"}</button>)}
+                    </div>
+                  </Pair>
+                </>
+              );
+            })()}
           </Section>
     </>
   );
