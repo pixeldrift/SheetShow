@@ -181,3 +181,4 @@
   .override-chip:has(button) button::after{inset:-6px -4px}
   .override-chip .chip-note{display:inline}
 }
+@media (max-width:620px){.pdf-btn span{display:none}}

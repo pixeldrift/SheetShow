@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
-import { ChevronDown, CircleHelp, Download, FilePlus, FileText, Files, FolderOpen, LayoutTemplate, Printer, Table2 } from "lucide-react";
+import { FileDown, ChevronDown, CircleHelp, Download, FilePlus, FileText, Files, FolderOpen, LayoutTemplate, Printer, Table2 } from "lucide-react";
 import type { Workspace } from "../types";
 import { Logo } from "./Logo";
 
 type Tab = Workspace | "data" | "output";
 type Props = {
-  workspace: Tab; onWorkspace: (tab: Tab) => void; onPrint: () => void; onHelp: () => void;
+  workspace: Tab; onWorkspace: (tab: Tab) => void; onPrint: (asPdf?: boolean) => void; onHelp: () => void;
   name: string; onName: (name: string) => void; saveState: "saved" | "error";
   onNew: () => void; onGallery: () => void; onOpen: (file: File) => void; onSave: () => void;
 };
@@ -57,7 +57,8 @@ export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, 
       </div>
       <div className="top-actions">
         <button className="icon-button help-btn" title="Help: how to use SheetShow" aria-label="Help" onClick={onHelp}><CircleHelp size={17} /></button>
-        <button className="button button-primary" onClick={onPrint} title="Print all sheets"><Printer size={16} /><span>Print</span></button>
+        <button className="button pdf-btn" onClick={() => onPrint(true)} title="Save all sheets as a PDF (opens the print window; choose Save as PDF)"><FileDown size={16} /><span>PDF</span></button>
+        <button className="button button-primary" onClick={() => onPrint()} title="Print all sheets"><Printer size={16} /><span>Print</span></button>
       </div>
     </header>
   );

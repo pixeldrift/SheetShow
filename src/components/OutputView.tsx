@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Printer, Search } from "lucide-react";
+import { AlertTriangle, FileDown, Printer, Search } from "lucide-react";
 import type { PageMeta, Plan, RecordRow, Sheet } from "../types";
 import { PX_PER_IN } from "../lib/data";
 import { recordLabel } from "../lib/audit";
@@ -11,7 +11,7 @@ type Props = {
   records: RecordRow[]; templateWidth: number; templateHeight: number; bleed: number;
   instanceFor: (record: RecordRow, index: number, slot: number, variantId?: string) => InstanceInfo;
   textIssues: number; onReviewText: () => void;
-  onOpen: (sheetIndex: number) => void; onPrint: () => void;
+  onOpen: (sheetIndex: number) => void; onPrint: (asPdf?: boolean) => void;
 };
 
 /** A sheet's thumbnail, drawn only once it scrolls near the screen (a long run can be hundreds of sheets). */
@@ -119,7 +119,8 @@ export function OutputView(p: Props) {
       </div>
       <div className="out-foot">
         <span>{p.seq.length} {p.seq.length === 1 ? "sheet" : "sheets"} will print</span>
-        <button className="button button-primary" onClick={p.onPrint}><Printer size={15} /> Print</button>
+        <button className="button" onClick={() => p.onPrint(true)} title="Opens the print window; choose Save as PDF there"><FileDown size={15} /> Save as PDF</button>
+        <button className="button button-primary" onClick={() => p.onPrint()}><Printer size={15} /> Print</button>
       </div>
     </div>
   );

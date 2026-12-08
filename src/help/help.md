@@ -144,6 +144,7 @@ SheetShow saves automatically in this browser. Use **Save to file** in the Proje
 - <kbd>Ctrl/⌘</kbd> + <kbd>A</kbd> select all · <kbd>Delete</kbd> remove
 - Arrow keys nudge; <kbd>Shift</kbd> + arrows nudge further
 - Hold <kbd>Space</kbd> and drag to move the canvas, even when you start on an object
+- <kbd>?</kbd> opens this list from anywhere
 - Zoom: tap the percentage to flip between fit and 100%, double-tap to type a value, drag it to scrub
 
 ## About
