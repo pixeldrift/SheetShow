@@ -14,9 +14,10 @@ function artwork(size: PinSize): DesignItem[] {
   return [
     circle("back", -wrap, -wrap, cut, { fill: CREAM, stroke: "none" }),
     circle("ring", 0.25 * k, 0.25 * k, f - 0.5 * k, { fill: "none", stroke: BLUE, strokeWidth: 3 * k }),
-    text("vote", 0.45 * k, 0.5 * k, f - 0.9 * k, 0.4 * k, "VOTE FOR", { fontSize: 17 * k, color: BLUE, letterSpacing: 1 }),
-    text("name", 0.45 * k, 0.86 * k, f - 0.9 * k, 0.75 * k, "{{name}}", { fontSize: 44 * k, color: RED, autoFit: "width", minFontSize: 12, caps: true }),
-    text("stars", 0.45 * k, 1.58 * k, f - 0.9 * k, 0.3 * k, "★ ★ ★", { fontSize: 16 * k, color: BLUE }),
+    // The slogan and the stars curve around the ring (see lib/curve.ts): the box is the circle they follow.
+    text("vote", 0.33 * k, 0.33 * k, f - 0.66 * k, f - 0.66 * k, "VOTE FOR", { fontSize: 18 * k, color: BLUE, letterSpacing: 60, align: "center", curve: { start: 0 } }),
+    text("name", 0.45 * k, 0.78 * k, f - 0.9 * k, 0.75 * k, "{{name}}", { fontSize: 44 * k, color: RED, autoFit: "width", minFontSize: 12, caps: true }),
+    text("stars", 0.33 * k, 0.33 * k, f - 0.66 * k, f - 0.66 * k, "★  ★  ★", { fontSize: 14 * k, color: BLUE, align: "center", curve: { start: 180, side: "inside" } }),
   ];
 }
 
