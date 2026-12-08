@@ -42,7 +42,7 @@ export function describePlan(plan: Plan, pageName: (id: string) => string, sheet
   const sheets = `${sheetCount} ${sheetCount === 1 ? "sheet" : "sheets"}`;
   const people = `${recordCount} ${recordCount === 1 ? "record" : "records"}`;
   if (plan.steps.length === 1) return `Prints ${people} on ${sheets} · ${names[0]}`;
-  if (plan.group === 1) return `Each record gets ${plan.steps.length} pages (${names.join(", ")}) · ${sheets} in all`;
-  if (plan.group > 1) return `In sets of ${plan.group} records: ${names.join(", ")} · ${sheets} in all`;
+  if (plan.group === 1) return `Collated by record: ${names.join(", ")} for each record · ${sheets} in all`;
+  if (plan.group > 1) return `Collated in sets of ${plan.group} records: ${names.join(", ")} · ${sheets} in all`;
   return `${names.join(", then ")}, each for all ${people} · ${sheets} in all`;
 }

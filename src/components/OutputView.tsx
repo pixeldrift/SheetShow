@@ -56,7 +56,7 @@ const useWidth = () => {
   return w;
 };
 
-/** Everything that will come out of the printer, together: every sheet, grouped by packet, with a plain summary and a Print button. */
+/** Everything that will come out of the printer, together: every sheet, grouped by record, with a plain summary and a Print button. */
 export function OutputView(p: Props) {
   const width = useWidth();
   const [page, setPage] = useState("");
@@ -64,7 +64,7 @@ export function OutputView(p: Props) {
   const name = (id: string) => p.pages.find((x) => x.id === id)?.name ?? "Page";
   const q = query.trim().toLowerCase();
 
-  /** Sheets grouped by packet (or, when all records print together, by run of the same page template). */
+  /** Sheets grouped by record (or, when all records print together, by run of the same page template). */
   const groups = useMemo(() => {
     const out: { key: string; title: string; sub: string; items: number[] }[] = [];
     let lastPage = "", run = 0;

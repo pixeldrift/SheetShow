@@ -8,14 +8,12 @@ import type { Props, MultiInfo } from "./types";
 import { NO_MIXED } from "./types";
 import type { TextSel } from "./types";
 
-/** The page designs (letter, badge sheet, the back of a page…) and what prints for each packet of records. */
+/** The page designs (letter, badge sheet, the back of a page…) and what prints, and in what order. */
 function PagesSection({ pages }: { pages: Props["pages"] }) {
   const { list, activeId, plan } = pages;
   const name = (id: string) => list.find((p) => p.id === id)?.name ?? "Page";
   const setStep = (id: string, change: Partial<Plan["steps"][number]>) => pages.onPlan({ ...plan, steps: plan.steps.map((s) => (s.id === id ? { ...s, ...change } : s)) });
   const move = (i: number, by: number) => { const steps = [...plan.steps]; const j = i + by; if (j < 0 || j >= steps.length) return; [steps[i], steps[j]] = [steps[j], steps[i]]; pages.onPlan({ ...plan, steps }); };
-  const ruleValue = (s: Plan["steps"][number]) => (!s.when ? "all" : s.when.every === 2 && s.when.start === 1 ? "odd" : s.when.every === 2 && s.when.start === 2 ? "even" : "nth");
-  const groupMode = plan.group === 0 ? "all" : plan.group === 1 ? "one" : "set";
   return (
     <>
       <Section key={list.length > 1 ? "many" : "one"} title="PAGE TEMPLATES" defaultOpen={list.length > 1}>
@@ -35,40 +33,30 @@ function PagesSection({ pages }: { pages: Props["pages"] }) {
           <button className="button" title="Adds the same cards mirrored side to side, printed right after this page, for double-sided sheets" onClick={() => pages.onBack(activeId)}><RotateCcw size={14} /> Add back side</button>
         </div>
       </Section>
-      <Section key={list.length > 1 ? "many" : "one"} title="WHAT PRINTS" defaultOpen={list.length > 1} spark={{ id: "plan", title: "Packets and plans", text: "Print a letter, a thank-you, and a badge for every person, or all the badges first. Set the steps here." }}>
-        <Pair label="Records per packet">
-          <select className="select" value={groupMode} onChange={(e) => pages.onPlan({ ...plan, group: e.target.value === "all" ? 0 : e.target.value === "one" ? 1 : Math.max(2, plan.group || 2) })}>
-            <option value="all">All records together</option>
-            <option value="one">One record (a packet for each person)</option>
-            <option value="set">A set of records…</option>
-          </select>
-        </Pair>
-        {groupMode === "set" && <Pair label="Records in each packet"><NumberField value={plan.group} min={2} max={999} step={1} places={0} onChange={(n) => pages.onPlan({ ...plan, group: Math.max(2, Math.round(n)) })} /></Pair>}
+      <Section key={list.length > 1 ? "many" : "one"} title="WHAT PRINTS" defaultOpen={list.length > 1} spark={{ id: "plan", title: "Print order", text: "List the pages to print. Turn on Collate by record to print each record's pages together, such as a letter, a thank-you, and a badge for every person." }}>
+        <label className="check-row">
+          <input type="checkbox" checked={plan.group > 0} onChange={(e) => pages.onPlan({ ...plan, group: e.target.checked ? 1 : 0 })} />
+          <span>Collate by record</span>
+        </label>
         <div className="plan-steps">
           {plan.steps.map((s, i) => (
             <div key={s.id} className="plan-step">
               <span className="plan-num">{i + 1}</span>
-              <select className="select" value={s.pageId} aria-label={`Step ${i + 1} page`} onChange={(e) => setStep(s.id, { pageId: e.target.value })}>
+              <select className="select" value={s.pageId} aria-label={`Page ${i + 1}`} onChange={(e) => setStep(s.id, { pageId: e.target.value })}>
                 {list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-              <select className="select" value={ruleValue(s)} aria-label={`Step ${i + 1} applies to`} onChange={(e) => setStep(s.id, { when: e.target.value === "all" ? undefined : e.target.value === "odd" ? { every: 2, start: 1 } : e.target.value === "even" ? { every: 2, start: 2 } : { every: 3, start: 1 } })}>
-                <option value="all">Every packet</option>
-                <option value="odd">Odd packets</option>
-                <option value="even">Even packets</option>
-                {ruleValue(s) === "nth" && <option value="nth">Every {s.when?.every}th…</option>}
               </select>
               <span className="plan-move">
                 <button className="mini-button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ChevronDown size={12} style={{ transform: "rotate(180deg)" }} /></button>
                 <button className="mini-button" aria-label="Move down" disabled={i === plan.steps.length - 1} onClick={() => move(i, 1)}><ChevronDown size={12} /></button>
               </span>
-              <button className="mini-button" aria-label="Remove this step" disabled={plan.steps.length < 2} onClick={() => pages.onPlan({ ...plan, steps: plan.steps.filter((x) => x.id !== s.id) })}><X size={13} /></button>
+              <button className="mini-button" aria-label="Remove this page" disabled={plan.steps.length < 2} onClick={() => pages.onPlan({ ...plan, steps: plan.steps.filter((x) => x.id !== s.id) })}><X size={13} /></button>
             </div>
           ))}
         </div>
-        <button className="button wide" onClick={() => pages.onPlan({ ...plan, steps: [...plan.steps, { id: Math.random().toString(36).slice(2, 8), pageId: activeId }] })}><Plus size={14} /> Add a step</button>
+        <button className="button wide" onClick={() => pages.onPlan({ ...plan, steps: [...plan.steps, { id: Math.random().toString(36).slice(2, 8), pageId: activeId }] })}><Plus size={14} /> Add a page</button>
         <p className="hint">
-          {groupMode === "all" ? "Each step prints all the records before the next step starts." : "Each packet prints every step, in order, for its records, then the next packet."}
-          {" "}Steps in this plan: {plan.steps.map((s) => name(s.pageId)).join(" → ")}. <strong>{pages.sheetCount}</strong> {pages.sheetCount === 1 ? "sheet" : "sheets"} in all.
+          {plan.group > 0 ? "Collated: every page prints for one record, then the next record." : "Not collated: each page prints for all the records before the next page starts."}
+          {" "}Pages in this print: {plan.steps.map((s) => name(s.pageId)).join(" → ")}. <strong>{pages.sheetCount}</strong> {pages.sheetCount === 1 ? "sheet" : "sheets"} in all.
         </p>
       </Section>
     </>
