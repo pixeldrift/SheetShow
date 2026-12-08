@@ -15,6 +15,7 @@ import { layoutText } from "./lib/text";
 import { TextAuditDialog } from "./components/TextAuditDialog";
 import { usePrinterCalibration } from "./hooks/usePrinterCalibration";
 import { TemplateGalleryDialog } from "./components/TemplateGalleryDialog";
+import { CardShapeContext } from "./components/CardShape";
 import { HelpDialog } from "./components/HelpDialog";
 import { WelcomeDialog } from "./components/WelcomeDialog";
 import { TapTips } from "./components/TapTips";
@@ -253,8 +254,8 @@ function App() {
   const usedSheets = [...new Set(seq.map((r) => r.pageId))].map((id) => D.sheets[id]).filter(Boolean);
   const bleedHeld = usedSheets.some((s) => !!s.placements) || usedSheets.length > 1; // no "widen the gaps" on hand-arranged or multi-page documents
   const bleedIn = effectiveBleed(template, usedSheets, !!standardStock || bleedHeld);
-  const bleedMax = maxBleed(usedSheets, template.width, template.height);
-  const bleedLimit = bleedLimits(usedSheets, template.width, template.height);
+  const bleedMax = maxBleed(usedSheets, template.width, template.height, template.shape === "round");
+  const bleedLimit = bleedLimits(usedSheets, template.width, template.height, template.shape === "round");
   const changeBleed = (bleed: Project["template"]["bleed"]) => {
     setTemplate((t) => ({ ...t, bleed }));
     if (bleed && !standardStock && !bleedHeld && !bleed.auto && bleed.policy === "grow") setSheet((s) => ({ ...s, ...gapsFor(s, bleed.amount) }));
@@ -557,6 +558,7 @@ function App() {
   };
 
   // ── Print: mount every sheet, print, then unmount ───────────────────────
+  const [showBleed, setShowBleed] = useStoredState<boolean>("sheetshow.showBleed", true);
   const [helpTopic, setHelpTopic] = useState<string | undefined>();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -625,7 +627,7 @@ function App() {
   const renderSheet = (K: number) => {
     const ref = seq[K] ?? { pageId: mainId, base: 0, limit: 0, group: 0 };
     return (
-      <LayoutStage bleed={bleedIn} pageId={ref.pageId} base={ref.base} limit={ref.limit} arrange={arranging} selectedCard={cardSel?.page === ref.pageId ? cardSel.id : null} onSelectCard={(id) => selectCard(ref.pageId, id, K)} onMoveCard={(id, x, y) => moveCard(ref.pageId, id, x, y)} onNumberCard={(id, n) => numberCard(ref.pageId, id, n)} onRotateCard={(id) => rotateCard(ref.pageId, id, "next")} onCardDragEnd={doc.breakGroup} showOrder={showOrder}
+      <LayoutStage bleed={bleedIn} showBleed={showBleed} pageId={ref.pageId} base={ref.base} limit={ref.limit} arrange={arranging} selectedCard={cardSel?.page === ref.pageId ? cardSel.id : null} onSelectCard={(id) => selectCard(ref.pageId, id, K)} onMoveCard={(id, x, y) => moveCard(ref.pageId, id, x, y)} onNumberCard={(id, n) => numberCard(ref.pageId, id, n)} onRotateCard={(id) => rotateCard(ref.pageId, id, "next")} onCardDragEnd={doc.breakGroup} showOrder={showOrder}
                     sheet={D.sheets[ref.pageId] ?? sheet} templateWidth={template.width} templateHeight={template.height} records={activeRecords} instanceFor={instanceFor}
                     pageNumber={K + 1} pageCount={pageCount} showGrid={showGrid} preview={preview}
                     offset={printer} edit={instanceMode} zoom={view.zoom} selected={instanceSel} editing={editingText}
@@ -639,6 +641,7 @@ function App() {
 
   return (
     <ImageContext.Provider value={{ resolver: library.resolver, urlFor: library.urlFor }}>
+    <CardShapeContext.Provider value={template.shape}>
     <div className="app-shell">
       <Topbar workspace={showOutput ? "output" : showData ? "data" : workspace} onWorkspace={(tab) => { if (tab === "data") { setShowData(true); setShowOutput(false); setSelectedIds([]); } else if (tab === "output") { setShowOutput(true); setShowData(false); setSelectedIds([]); } else { setShowData(false); setShowOutput(false); switchWorkspace(tab); } }} onPrint={printNow} onHelp={() => dialogs.set("help", true)} name={docName} onName={setDocName} saveState={saveState} onNew={() => dialogs.set("newProject", true)} onGallery={() => dialogs.set("gallery", true)} onOpen={openProject} onSave={saveToFile} />
 
@@ -664,7 +667,7 @@ function App() {
           showGrid={showGrid} onGrid={() => setShowGrid((v) => !v)}
           showRulers={showRulers} onRulers={() => setShowRulers((v) => !v)}
           snap={snap} onSnap={() => setSnap((v) => !v)} snapOptions={snapOptions} onSnapOptions={changeSnapOptions}
-          preview={preview} onPreview={() => setPreview((v) => !v)}
+          preview={preview} onPreview={() => setPreview((v) => !v)} hasBleed={bleedIn > 0} showBleed={showBleed} onShowBleed={() => setShowBleed(!showBleed)}
           multi={multiMode} onMulti={() => setMultiMode((v) => !v)}
           zoom={view.zoom} minZoom={minZoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset} onFit={fitView}
           showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddArrow={addArrow} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
@@ -701,10 +704,10 @@ function App() {
                 onBackgroundClick={() => { setSelectedIds([]); setInstanceSel(null); setCardSel(null); }}
                 marqueeMode={multiMode && workspace === "template"}
                 onMarquee={workspace === "template" ? onMarquee : undefined}
-                paperClassName={`${preview && workspace === "layout" ? "preview" : ""}${stack ? " stack" : ""}`}
+                paperClassName={`${preview && workspace === "layout" ? "preview" : ""}${stack ? " stack" : ""}${workspace === "template" && template.shape === "round" ? " round" : ""}`}
               >
                 {workspace === "template" ? (
-                  <TemplateStage
+                  <TemplateStage showBleed={showBleed}
                     items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={template.width} height={template.height} zoom={view.zoom}
                     selectedIds={selectedIds} override={{ active: recMode, peek: peeking, onToggle: toggleOverride, onPeek: setPeekOriginal }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
                     cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit}
@@ -772,7 +775,7 @@ function App() {
               fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={imageTools}
               onDuplicate={duplicateSelected} onDelete={deleteSelected} onReorder={reorderLayer}
               groups={{ wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
-              templateWidth={template.width} templateHeight={template.height} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
+              templateWidth={template.width} templateHeight={template.height} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
                 list: D.pages, activeId, plan: D.plan, summary: describePlan(D.plan, (id) => D.pages.find((x) => x.id === id)?.name ?? "Page", seq.length, activeRecords.length), sheetCount: seq.length, perSheet: Object.fromEntries(Object.keys(D.sheets).map((id) => [id, perSheetFor(id)])),
                 onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.map((p) => p.name), D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,
                 onAdd: () => addPage(), onPlan: setPlan,
@@ -897,6 +900,7 @@ function App() {
         <PrintRun bleed={bleedIn} kind={printing} offset={printer} sheets={D.sheets} sequence={seq} firstPageId={mainId} records={activeRecords} templateWidth={template.width} templateHeight={template.height} instanceFor={instanceFor} />
       )}
     </div>
+    </CardShapeContext.Provider>
     </ImageContext.Provider>
   );
 }

@@ -187,3 +187,4 @@ const price: TemplatePreset = {
 };
 
 export const BUILT_IN_PRESETS: TemplatePreset[] = [card, address, badge, cage, price];
+// Button pins live in ./pins (they import the type from here, so they are added in ./index).

@@ -5,6 +5,7 @@ import { TEMPLATE_PRESETS } from "../templates";
 import type { TemplatePreset } from "../templates/presets";
 import { pickVariant } from "../lib/instances";
 import { TemplateThumbnail } from "./ItemShape";
+import { CardShapeContext } from "./CardShape";
 
 type Props = { onUse: (project: Project) => void; onClose: () => void };
 
@@ -46,10 +47,10 @@ export function TemplateGalleryDialog({ onUse, onClose }: Props) {
                   <div className="gallery-thumb">
                     {shots.map((shot) => (
                       <figure key={shot.key} className="gallery-shot" style={{ flexBasis: `${100 / shots.length}%`, maxWidth: shots.length === 1 ? "86%" : undefined }}>
-                        <div className="gallery-paper">
+                        <div className={project.template.shape === "round" ? "gallery-paper round" : "gallery-paper"}><CardShapeContext.Provider value={project.template.shape}>
                           <TemplateThumbnail items={shot.items} record={shot.record} width={project.template.width} height={project.template.height}
                             meta={{ recordNumber: shot.index + 1, pageNumber: 1, recordCount: project.records.length, pageCount: 1 }} />
-                        </div>
+                        </CardShapeContext.Provider></div>
                         {shot.label && <figcaption>{shot.label}</figcaption>}
                       </figure>
                     ))}

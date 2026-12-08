@@ -113,7 +113,8 @@ export type View = { zoom: number; pan: { x: number; y: number }; fitted: boolea
  * On a custom layout, `policy` says what gives when the amount doesn't fit: "limit" holds the bleed to what fits, "grow" widens the gaps.
  */
 export type Bleed = { amount: number; auto: boolean; policy: "limit" | "grow" };
-export type Template = { width: number; height: number; margins?: { top: number; right: number; bottom: number; left: number }; bleed?: Bleed };
+/** `shape: "round"` makes the template a circle (width = height): the trim, margin and bleed lines are all circles. */
+export type Template = { width: number; height: number; shape?: "round"; margins?: { top: number; right: number; bottom: number; left: number }; bleed?: Bleed };
 
 /**
  * One copy of the individual template on a page. `number` is its position among the records on this sheet: cards with the same

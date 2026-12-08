@@ -1,5 +1,6 @@
 import type { Project } from "../types";
 import { BUILT_IN_PRESETS, type TemplatePreset } from "./presets";
+import { PIN_PRESETS } from "./pins";
 
 /**
  * Presets you add yourself: save a project with “Save to file” (a .json with no pictures) and drop it into
@@ -20,4 +21,4 @@ const fromFiles: TemplatePreset[] = Object.entries(files)
     };
   });
 
-export const TEMPLATE_PRESETS: TemplatePreset[] = [...BUILT_IN_PRESETS, ...fromFiles];
+export const TEMPLATE_PRESETS: TemplatePreset[] = [...BUILT_IN_PRESETS, ...PIN_PRESETS, ...fromFiles];
