@@ -51,3 +51,4 @@ One name per idea, used everywhere in the interface, the help, and the code comm
 | **tour** | Dimmed page with a spotlight and a white card | A short walk through one tab, step by step | Skip or Done; once per tab |
 | **welcome guide** | Full dialog with steps | What SheetShow is for and how the steps fit together; the fullest descriptions | Done or Close; once, replayable from Help |
 Button labels never describe a feature. Descriptions belong in the welcome guide, tours, feature tips, and Help.
+| **round** | A template whose outline is a circle (button pins): trim, safe area and bleed are circles | circular |

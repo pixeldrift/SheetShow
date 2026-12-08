@@ -1,6 +1,7 @@
 import type { DesignItem, InstanceOverride, RecordMeta, RecordRow, Sheet } from "../types";
 import { PX_PER_IN } from "../lib/data";
 import { TemplateThumbnail } from "./ItemShape";
+import { useCardShape } from "./CardShape";
 import { cropMarkLines, footprint, placementsOf, recordAt } from "../lib/placements";
 
 /** What one record renders: the objects after its template, rules and override are applied. */
@@ -33,6 +34,7 @@ export type SheetViewProps = {
  * into the bleed), and crop marks when the page design asks for them. The editor's preview, the Output tab and the print run all use it.
  */
 export function SheetView({ sheet, templateWidth, templateHeight, records, instanceFor, pageId, base, limit, pageNumber, pageCount, bleed, offset, zoom }: SheetViewProps) {
+  const round = useCardShape() === "round";
   const ox = offset?.x ?? 0, oy = offset?.y ?? 0;
   const list = placementsOf(sheet, templateWidth, templateHeight);
   const marks = sheet.cropMarks ? cropMarkLines(list, templateWidth, templateHeight, sheet.pageWidth, sheet.pageHeight) : [];
@@ -48,7 +50,7 @@ export function SheetView({ sheet, templateWidth, templateHeight, records, insta
           ? <TemplateThumbnail items={info.items} record={record} width={templateWidth} height={templateHeight} bleed={bleed} meta={meta} quiet zoom={zoom} />
           : <span className="empty-slot">Empty</span>;
         return (
-          <div key={card.id} className="layout-slot" style={{ left: (card.x + ox) * PX_PER_IN, top: (card.y + oy) * PX_PER_IN, width: fp.w * PX_PER_IN, height: fp.h * PX_PER_IN }}>
+          <div key={card.id} className={round ? "layout-slot round" : "layout-slot"} style={{ left: (card.x + ox) * PX_PER_IN, top: (card.y + oy) * PX_PER_IN, width: fp.w * PX_PER_IN, height: fp.h * PX_PER_IN }}>
             {card.rotation
               ? <div className="card-rotor" style={{ left: ((fp.w - templateWidth) / 2) * PX_PER_IN, top: ((fp.h - templateHeight) / 2) * PX_PER_IN, width: templateWidth * PX_PER_IN, height: templateHeight * PX_PER_IN, transform: `rotate(${card.rotation}deg)` }}>{art}</div>
               : art}

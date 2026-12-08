@@ -3,6 +3,7 @@ import { isVariable } from "../lib/instances";
 import type { DesignItem, Guide, RecordMeta, RecordRow } from "../types";
 import { PX_PER_IN, round } from "../lib/data";
 import { aabb, boundsOf, centerOf, rotateAbout, type Box, type Transform } from "../lib/align";
+import { useCardShape } from "./CardShape";
 import { ItemShape, OVERRIDE, itemFrame } from "./ItemShape";
 import { linePoints, lineFromPoints, type Pt } from "../lib/line";
 import { drawnSize, panCrop, reframe, visibleCrop, type Crop, type Size } from "../lib/crop";
@@ -30,6 +31,8 @@ type Props = {
   margins?: { top: number; right: number; bottom: number; left: number };
   /** Bleed in inches: artwork may run this far past the trim edge. */
   bleed?: number;
+  /** Whether the bleed is drawn (faded, with its edge line) while designing; in the print preview, whether artwork past the finished edge shows. */
+  showBleed?: boolean;
   snap: boolean;
   /** Which kinds of snapping are on (while `snap`, the master switch, is on). */
   snapOptions: SnapOptions;
@@ -83,7 +86,9 @@ const GUIDE_REACH = 0.08;
 const MIN_SIZE = 0.05;
 
 /** Editable template canvas. Items may be dragged anywhere, including past the template edge and over the rulers. */
-export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
+export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
+  const isRound = useCardShape() === "round";
+  const bleed = showBleed ? bleedFull : 0; // hidden: nothing is drawn past the finished edge in the preview
   const drag = useRef<Drag | null>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   /** A double-click on a grouped object picks just that object, but only once the pointer is released without having moved (otherwise it was a quick click-and-drag of the group). */
@@ -376,24 +381,33 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
           <rect width={width * PX_PER_IN} height={height * PX_PER_IN} fill="url(#gridPattern)" pointerEvents="none" />
         </>
       )}
-      {!preview && margins && (margins.top || margins.right || margins.bottom || margins.left) ? (
-        <rect x={margins.left * PX_PER_IN} y={margins.top * PX_PER_IN} width={Math.max(0, width - margins.left - margins.right) * PX_PER_IN} height={Math.max(0, height - margins.top - margins.bottom) * PX_PER_IN}
-          fill="none" stroke="#2f7f78" strokeWidth="1" strokeDasharray="5 4" opacity="0.7" pointerEvents="none" />
-      ) : null}
       {/* Print preview: artwork past the edge of the card is hidden, and only what is selected still shows its editing marks. You can keep selecting and editing. */}
-      {preview && <defs><clipPath id="previewClip"><rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} /></clipPath></defs>}
+      {preview && <defs><clipPath id="previewClip">{isRound ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={(width / 2 + bleed) * PX_PER_IN} /> : <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} />}</clipPath></defs>}
       <g clipPath={preview ? "url(#previewClip)" : undefined}>
         {items.filter((item) => item.visible !== false && !(preview && item.reference)).map((item) => (
           <ItemShape key={item.id} item={item} record={record} meta={meta} overrideMode={!!override?.active} outline={selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge cropMode={cropId === item.id} quiet={preview} onPointerDown={(event) => startMove(event, item)} />
         ))}
       </g>
-      {!preview && bleed > 0 && (
+      {!preview && margins && (margins.top || margins.right || margins.bottom || margins.left) ? (
+        isRound
+          ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={Math.max(0, width / 2 - Math.max(margins.top, margins.right, margins.bottom, margins.left)) * PX_PER_IN} fill="none" stroke="#2f7f78" strokeWidth="1" strokeDasharray="5 4" opacity="0.7" pointerEvents="none" />
+          : <rect x={margins.left * PX_PER_IN} y={margins.top * PX_PER_IN} width={Math.max(0, width - margins.left - margins.right) * PX_PER_IN} height={Math.max(0, height - margins.top - margins.bottom) * PX_PER_IN} fill="none" stroke="#2f7f78" strokeWidth="1" strokeDasharray="5 4" opacity="0.7" pointerEvents="none" />
+      ) : null}
+      {!preview && bleed > 0 && (() => {
+        const P = PX_PER_IN, cx = (width / 2) * P, cy = (height / 2) * P, R = (width / 2 + bleed) * P, r = (width / 2) * P;
+        const outer = isRound ? `M${cx - R} ${cy}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z` : `M${-bleed * P} ${-bleed * P}h${(width + bleed * 2) * P}v${(height + bleed * 2) * P}h${-(width + bleed * 2) * P}Z`;
+        const inner = isRound ? `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z` : `M0 0h${width * P}v${height * P}h${-width * P}Z`;
+        const dash = { stroke: "#f08a1c", strokeWidth: 2 / zoom, strokeDasharray: `${12 / zoom} ${5 / zoom} ${2 / zoom} ${5 / zoom}` };
+        return (
+          <g fill="none" pointerEvents="none">
+            {/* The bleed band is faded, so what stays after the cut is easy to tell from the extra that wraps around the edge. */}
+            <path d={`${outer}${inner}`} fillRule="evenodd" fill="#fff" fillOpacity="0.5" />
         // Drawn over the artwork so the edge is always visible: a long-dash-and-dot amber line with a pale halo, so it reads differently from the solid orange selection and ruler guides, the pink snap lines and the violet margin guide.
-        <g fill="none" pointerEvents="none">
-          <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} stroke="#fff" strokeOpacity="0.85" strokeWidth={3 / zoom} />
-          <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} stroke="#f08a1c" strokeWidth={2 / zoom} strokeDasharray={`${12 / zoom} ${5 / zoom} ${2 / zoom} ${5 / zoom}`} />
-        </g>
-      )}
+            <path d={outer} stroke="#fff" strokeOpacity="0.85" strokeWidth={3 / zoom} />
+            <path d={outer} {...dash} />
+          </g>
+        );
+      })()}
       {override && !preview && selectedIds.length === 1 && (() => {
         const target = items.find((i) => i.id === selectedIds[0]);
         if (!target || target.visible === false || (!override.active && !isVariable(target))) return null;

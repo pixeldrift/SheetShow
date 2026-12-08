@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import type { DesignItem, RecordMeta, RecordRow } from "../types";
 import { useImages } from "./ImageContext";
+import { useCardShape } from "./CardShape";
 import { cornerRadii, isUniform, paddingsOf, roundedRectPath, type Radii } from "../lib/shape";
 import { fieldDisplayName } from "../lib/data";
 import { PX_PER_IN, valueFor, valueWithMap } from "../lib/data";
@@ -250,13 +251,18 @@ export function TemplateThumbnail({ items, record, meta, width, height, bleed = 
   items: DesignItem[]; record: RecordRow; meta: RecordMeta; width: number; height: number; /** Artwork may run this far (inches) past the trim edge. */ bleed?: number;
   interactive?: boolean; quiet?: boolean; selectedItemId?: string | null; overriddenIds?: Set<string>; zoom?: number;
 }) {
+  const round = useCardShape(), clipId = useId();
+  const r = (width / 2 + bleed) * PX_PER_IN;
   return (
     <svg className="template-thumb" width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} viewBox={`${-bleed * PX_PER_IN} ${-bleed * PX_PER_IN} ${(width + bleed * 2) * PX_PER_IN} ${(height + bleed * 2) * PX_PER_IN}`}
       style={bleed ? { position: "absolute", left: -bleed * PX_PER_IN, top: -bleed * PX_PER_IN } : undefined}>
-      {items.filter((item) => item.visible !== false && !item.reference).map((item) => (
-        <ItemShape key={item.id} item={item} record={record} meta={meta} interactive={interactive} quiet={quiet} zoom={zoom}
-          outline={interactive && selectedItemId === item.id ? "primary" : undefined} overridden={overriddenIds?.has(item.id)} />
-      ))}
+      {round && <defs><clipPath id={clipId}><circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={r} /></clipPath></defs>}
+      <g clipPath={round ? `url(#${clipId})` : undefined}>
+        {items.filter((item) => item.visible !== false && !item.reference).map((item) => (
+          <ItemShape key={item.id} item={item} record={record} meta={meta} interactive={interactive} quiet={quiet} zoom={zoom}
+            outline={interactive && selectedItemId === item.id ? "primary" : undefined} overridden={overriddenIds?.has(item.id)} />
+        ))}
+      </g>
     </svg>
   );
 }

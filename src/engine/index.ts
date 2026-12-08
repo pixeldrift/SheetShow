@@ -93,3 +93,5 @@ export function validateDocument(doc: Doc, source: RecordSource, options: Valida
   }
   return { ok: !issues.some((i) => i.severity === "error"), issues, fieldsUsed: used };
 }
+
+export { CardShapeContext } from "../components/CardShape";

@@ -9,6 +9,7 @@ import { fontStack } from "../lib/fonts";
 import { fontSizePx } from "../lib/text";
 import { incomingFromDrop, type Incoming } from "../lib/importImages";
 import { TemplateThumbnail } from "./ItemShape";
+import { useCardShape } from "./CardShape";
 import { SheetView } from "./SheetView";
 import { cropMarkLines, footprint, placementsOf, recordAt, sequence } from "../lib/placements";
 import { smartSnap } from "../lib/smartSnap";
@@ -39,6 +40,8 @@ type Props = {
   zoom?: number;
   /** Bleed in inches: each card's artwork runs this far past its trim edge, into the gaps. */
   bleed?: number;
+  /** In preview: false trims every card at the finished edge (the bleed is hidden). */
+  showBleed?: boolean;
   /** Printer calibration: shifts every slot (and the crop marks) by this many inches. */
   offset?: { x: number; y: number };
   selected?: InstanceSelection | null;
@@ -63,6 +66,7 @@ type Props = {
 
 /** Slots are placed at their true physical positions (margin + column × (size + gap)) in inches. */
 export function LayoutStage(p: Props) {
+  const round = useCardShape() === "round";
   const { sheet, templateWidth, templateHeight, records, preview } = p;
   const slots = sheet.columns * sheet.rows;
   const ox = p.offset?.x ?? 0, oy = p.offset?.y ?? 0;
@@ -95,13 +99,14 @@ export function LayoutStage(p: Props) {
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
   };
+  const shownBleed = p.preview && p.showBleed === false ? 0 : p.bleed;
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [dropOver, setDropOver] = useState<string | null>(null);
   useEffect(() => { if (preview) setMenuFor(null); }, [preview]);
 
   // Preview and print draw the sheet with the plain renderer, so what you preview is what the print run and a host would draw.
   if (preview && !(p.arrange && p.selectedCard)) {
-    return <SheetView sheet={sheet} templateWidth={templateWidth} templateHeight={templateHeight} records={records} instanceFor={p.instanceFor} pageId={p.pageId} base={p.base} limit={p.limit} pageNumber={p.pageNumber} pageCount={p.pageCount} bleed={p.bleed} offset={p.offset} zoom={p.zoom} />;
+    return <SheetView sheet={sheet} templateWidth={templateWidth} templateHeight={templateHeight} records={records} instanceFor={p.instanceFor} pageId={p.pageId} base={p.base} limit={p.limit} pageNumber={p.pageNumber} pageCount={p.pageCount} bleed={shownBleed} offset={p.offset} zoom={p.zoom} />;
   }
 
   return (
@@ -121,7 +126,7 @@ export function LayoutStage(p: Props) {
         const editingHere = p.editing && p.editing.recordId === id ? info?.items.find((i) => i.id === p.editing!.itemId) : undefined;
 
         const itemAt = (target: EventTarget | null) => (target as Element | null)?.closest?.("[data-item-id]")?.getAttribute("data-item-id") ?? null;
-        const classes = ["layout-slot"];
+        const classes = ["layout-slot"]; if (round) classes.push("round");
         if (showOutline(p, preview)) classes.push("outlined");
         if (edited) classes.push("edited");
         if (dropOver === id && id) classes.push("drop-target");
@@ -150,7 +155,7 @@ export function LayoutStage(p: Props) {
               const inner = (
                 <>
               {record && meta && info
-              ? <TemplateThumbnail items={info.items} record={record} width={templateWidth} height={templateHeight} bleed={p.bleed} meta={meta} interactive={p.edit} quiet={preview} selectedItemId={sel} overriddenIds={overriddenIds} zoom={p.zoom} />
+              ? <TemplateThumbnail items={info.items} record={record} width={templateWidth} height={templateHeight} bleed={shownBleed} meta={meta} interactive={p.edit} quiet={preview} selectedItemId={sel} overriddenIds={overriddenIds} zoom={p.zoom} />
               : <span className="empty-slot">Empty</span>}
               {editingHere && record && meta && id && <InlineTextEditor item={editingHere} initial={valueFor(editingHere, record, meta)} onCommit={(v) => p.onCommitText?.(v)} onCancel={() => p.onCancelEdit?.()} />}
                 </>

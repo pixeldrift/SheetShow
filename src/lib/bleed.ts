@@ -5,14 +5,21 @@ import { footprint, placementsOf } from "./placements";
  * What limits the bleed: half the clearance between cards (two bleeds must not overlap), and the room between the outer cards and the page edge.
  * It works from where the cards really are, so a hand-arranged page is held to its tightest spot.
  */
-export function bleedLimits(sheet: Sheet | Sheet[], w: number, h: number) {
+export function bleedLimits(sheet: Sheet | Sheet[], w: number, h: number, round = false) {
   const sheets = Array.isArray(sheet) ? sheet : [sheet];
-  const per = sheets.map((sh) => limitsOf(sh, w, h));
+  const per = sheets.map((sh) => limitsOf(sh, w, h, round));
   return { gap: Math.min(...per.map((l) => l.gap)), edge: Math.min(...per.map((l) => l.edge)) };
 }
 
-function limitsOf(sheet: Sheet, w: number, h: number) {
+function limitsOf(sheet: Sheet, w: number, h: number, round: boolean) {
   const list = placementsOf(sheet, w, h);
+  if (round) {
+    // Circles: the room between two is their center distance less one diameter, and the room to the page edge is measured from the center.
+    let gap = Infinity;
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) gap = Math.min(gap, (Math.hypot(list[i].x - list[j].x, list[i].y - list[j].y) - w) / 2);
+    const edge = list.length ? Math.min(...list.map((p) => Math.min(p.x, p.y, sheet.pageWidth - (p.x + w), sheet.pageHeight - (p.y + w)))) : 0;
+    return { gap: Number.isFinite(gap) ? Math.max(0, gap) : Infinity, edge: Math.max(0, Number(edge.toFixed(4))) };
+  }
   let gap = Infinity;
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
     const a = list[i], b = list[j], fa = footprint(a, w, h), fb = footprint(b, w, h);
@@ -24,8 +31,8 @@ function limitsOf(sheet: Sheet, w: number, h: number) {
 }
 
 /** Largest bleed (inches) the sheet can take: bleed never overlaps a neighbor's and never runs off the page. */
-export function maxBleed(sheet: Sheet | Sheet[], w: number, h: number): number {
-  const { gap, edge } = bleedLimits(sheet, w, h);
+export function maxBleed(sheet: Sheet | Sheet[], w: number, h: number, round = false): number {
+  const { gap, edge } = bleedLimits(sheet, w, h, round);
   return Number(Math.max(0, Math.min(gap, edge)).toFixed(4));
 }
 
@@ -37,8 +44,9 @@ export function maxBleed(sheet: Sheet | Sheet[], w: number, h: number): number {
 export function effectiveBleed(template: Template, sheet: Sheet | Sheet[], standard: boolean): number {
   const b = template.bleed;
   if (!b) return 0;
-  const max = maxBleed(sheet, template.width, template.height);
-  const { edge } = bleedLimits(sheet, template.width, template.height);
+  const round = template.shape === "round";
+  const max = maxBleed(sheet, template.width, template.height, round);
+  const { edge } = bleedLimits(sheet, template.width, template.height, round);
   const wanted = b.auto ? max : Math.max(0, b.amount);
   return standard || b.policy !== "grow" || b.auto ? Math.min(wanted, max) : Math.min(wanted, edge);
 }

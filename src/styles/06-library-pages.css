@@ -154,3 +154,6 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .gallery-info p{font-size:12px;line-height:1.5;color:#78847a;flex:1}
 .gallery-info small{font-size:10px;color:#9aa198}
 .gallery-info .button{margin-top:6px;justify-content:center}
+.layout-slot.round{border-radius:50%}.layout-slot.round .template-thumb{overflow:visible}
+.paper.round{border-radius:50%}
+.gallery-paper.round{border-radius:50%}
