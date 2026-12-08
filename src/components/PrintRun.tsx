@@ -1,5 +1,5 @@
 import type { RecordRow, Sheet } from "../types";
-import { LayoutStage, type InstanceInfo } from "./LayoutStage";
+import { SheetView, type InstanceInfo } from "./SheetView";
 import { CalibrationSheet } from "./CalibrationSheet";
 import type { SheetRef } from "../lib/packet";
 
@@ -11,8 +11,8 @@ type Props = {
   instanceFor: (record: RecordRow, index: number, slot: number, variantId?: string) => InstanceInfo;
 };
 
-/** Every sheet, one per printed page. Only mounted while printing. */
-export function PrintSheets({ bleed, kind = "sheets", offset, sheets, sequence, firstPageId, records, templateWidth, templateHeight, instanceFor }: Props) {
+/** Every sheet of a print run, one per printed page, each with its own paper size. Mount it, call `window.print()`, unmount. */
+export function PrintRun({ bleed, kind = "sheets", offset, sheets, sequence, firstPageId, records, templateWidth, templateHeight, instanceFor }: Props) {
   const first = sheets[firstPageId];
   const designs = Object.entries(sheets);
   // Each page design may be a different paper size: a named @page per design, picked by each printed page.
@@ -28,9 +28,9 @@ export function PrintSheets({ bleed, kind = "sheets", offset, sheets, sequence, 
         const s = sheets[ref.pageId];
         return (
           <div key={K} className="print-page" style={{ width: `${s.pageWidth}in`, height: `${s.pageHeight}in`, page: `p-${ref.pageId}` } as React.CSSProperties}>
-            <LayoutStage
+            <SheetView
               offset={offset} sheet={s} records={records} templateWidth={templateWidth} templateHeight={templateHeight} instanceFor={instanceFor}
-              pageId={ref.pageId} base={ref.base} limit={ref.limit} pageNumber={K + 1} pageCount={sequence.length} showGrid={false} preview bleed={bleed}
+              pageId={ref.pageId} base={ref.base} limit={ref.limit} pageNumber={K + 1} pageCount={sequence.length} bleed={bleed}
             />
           </div>
         );

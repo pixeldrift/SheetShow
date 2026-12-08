@@ -4,7 +4,7 @@ import type { PageMeta, Plan, RecordRow, Sheet } from "../types";
 import { PX_PER_IN } from "../lib/data";
 import { recordLabel } from "../lib/audit";
 import { describePlan, perSheetOf, type SheetRef } from "../lib/packet";
-import { LayoutStage, type InstanceInfo } from "./LayoutStage";
+import { SheetView, type InstanceInfo } from "./SheetView";
 
 type Props = {
   seq: SheetRef[]; sheets: Record<string, Sheet>; pages: PageMeta[]; plan: Plan;
@@ -36,8 +36,8 @@ function Thumb({ ref_, K, p, width }: { ref_: SheetRef; K: number; p: Props; wid
       <span className="out-thumb" style={{ width, height }}>
         {near && (
           <span style={{ display: "block", width: sheet.pageWidth * PX_PER_IN, transform: `scale(${scale})`, transformOrigin: "0 0" }}>
-            <LayoutStage sheet={sheet} templateWidth={p.templateWidth} templateHeight={p.templateHeight} records={p.records} instanceFor={p.instanceFor} pageId={ref_.pageId}
-              base={ref_.base} limit={ref_.limit} pageNumber={K + 1} pageCount={p.seq.length} showGrid={false} preview bleed={p.bleed} />
+            <SheetView sheet={sheet} templateWidth={p.templateWidth} templateHeight={p.templateHeight} records={p.records} instanceFor={p.instanceFor} pageId={ref_.pageId}
+              base={ref_.base} limit={ref_.limit} pageNumber={K + 1} pageCount={p.seq.length} bleed={p.bleed} />
           </span>
         )}
       </span>

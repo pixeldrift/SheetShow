@@ -24,3 +24,32 @@ test("a record's override changes what it draws and no other record's", () => {
   assert.match(draw(r1, 0), /OVERRIDDEN/);
   assert.doesNotMatch(draw(r2, 1), /OVERRIDDEN/);
 });
+
+import { SheetView, PrintRun, buildSequence } from "../src/engine";
+import { placementsOf } from "../src/lib/placements";
+
+test("a sheet draws every card at its place, with crop marks and the printer offset", () => {
+  const doc = loadDocument(null);
+  const sheet = { ...Object.values(doc.sheets)[0], cropMarks: true };
+  const source = { items: doc.items, variants: doc.variants, rules: doc.rules, overrides: doc.overrides };
+  const instanceFor = (r: (typeof doc.records)[number], i: number, slot: number) => resolveRecord(source, r, i, meta, slot);
+  const props = { sheet, templateWidth: doc.template.width, templateHeight: doc.template.height, records: doc.records, instanceFor, base: 0, limit: doc.records.length, pageNumber: 1, pageCount: 1 };
+  const html = renderToStaticMarkup(createElement(SheetView, props));
+  const cards = placementsOf(sheet, doc.template.width, doc.template.height).length;
+  assert.equal((html.match(/class="layout-slot"/g) ?? []).length, cards);
+  assert.match(html, /crop-marks/);
+  const moved = renderToStaticMarkup(createElement(SheetView, { ...props, offset: { x: 0.1, y: 0 } }));
+  assert.notEqual(moved, html, "the offset moves everything");
+  assert.ok(!/arrangeable|slot-number|slot-badge/.test(html), "no editor marks");
+});
+test("a print run has one page per sheet, each with its own paper size rule", () => {
+  const doc = loadDocument(null);
+  const source = { items: doc.items, variants: doc.variants, rules: doc.rules, overrides: doc.overrides };
+  const sequence = buildSequence(doc.plan, doc.sheets, doc.template.width, doc.template.height, doc.records.length);
+  const html = renderToStaticMarkup(createElement(PrintRun, {
+    offset: { x: 0, y: 0 }, sheets: doc.sheets, sequence, firstPageId: doc.pages[0].id, records: doc.records, templateWidth: doc.template.width, templateHeight: doc.template.height,
+    instanceFor: (r: (typeof doc.records)[number], i: number, slot: number) => resolveRecord(source, r, i, meta, slot),
+  }));
+  assert.equal((html.match(/class="print-page"/g) ?? []).length, sequence.length);
+  assert.match(html, /@page p-/);
+});

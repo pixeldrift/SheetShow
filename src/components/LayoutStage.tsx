@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Database, LayoutTemplate, Minus, PencilLine, Plus, RotateCcw, RotateCw, Undo2 } from "lucide-react";
-import type { DesignItem, InstanceOverride, Placement, RecordMeta, RecordRow, Sheet } from "../types";
+import type { DesignItem, Placement, RecordMeta, RecordRow, Sheet } from "../types";
 import { PX_PER_IN, valueFor } from "../lib/data";
 import { ID } from "../lib/records";
 import { hasEdits } from "../lib/instances";
@@ -9,10 +9,12 @@ import { fontStack } from "../lib/fonts";
 import { fontSizePx } from "../lib/text";
 import { incomingFromDrop, type Incoming } from "../lib/importImages";
 import { TemplateThumbnail } from "./ItemShape";
+import { SheetView } from "./SheetView";
 import { cropMarkLines, footprint, placementsOf, recordAt, sequence } from "../lib/placements";
 import { smartSnap } from "../lib/smartSnap";
 
-export type InstanceInfo = { variantId: string; items: DesignItem[]; override?: InstanceOverride };
+export type { InstanceInfo } from "./SheetView";
+import type { InstanceInfo } from "./SheetView";
 export type InstanceSelection = { recordId: string; itemId: string };
 
 type Props = {
@@ -96,6 +98,11 @@ export function LayoutStage(p: Props) {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [dropOver, setDropOver] = useState<string | null>(null);
   useEffect(() => { if (preview) setMenuFor(null); }, [preview]);
+
+  // Preview and print draw the sheet with the plain renderer, so what you preview is what the print run and a host would draw.
+  if (preview && !(p.arrange && p.selectedCard)) {
+    return <SheetView sheet={sheet} templateWidth={templateWidth} templateHeight={templateHeight} records={records} instanceFor={p.instanceFor} pageId={p.pageId} base={p.base} limit={p.limit} pageNumber={p.pageNumber} pageCount={p.pageCount} bleed={p.bleed} offset={p.offset} zoom={p.zoom} />;
+  }
 
   return (
     <div className="layout-page" data-page-id={p.pageId} style={{ width: sheet.pageWidth * PX_PER_IN, height: sheet.pageHeight * PX_PER_IN }}>
