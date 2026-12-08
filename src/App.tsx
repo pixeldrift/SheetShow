@@ -30,7 +30,8 @@ import { aabb, alignItems, boundsOf, centerOf, distributeItems, rotateAbout, typ
 import { applyMapping, boundFields, suggestMapping } from "./lib/mapping";
 import { MappingDialog } from "./components/MappingDialog";
 import { ImportDialog } from "./components/ImportDialog";
-import { downloadBlob, embeddedSize, loadProject, projectFile, projectFileName, readProjectAny, saveProject } from "./lib/storage";
+import { saveTo } from "./lib/locations";
+import { embeddedSize, loadProject, projectFile, projectFileName, readProjectAny, saveProject } from "./lib/storage";
 import { SaveDialog } from "./components/SaveDialog";
 import { useImageLibrary } from "./hooks/useImageLibrary";
 import { ImageContext } from "./components/ImageContext";
@@ -489,9 +490,10 @@ function App() {
     catch (error) { window.alert(error instanceof Error ? error.message : "That project file could not be opened."); }
   };
   /** One .sheetshow file. When the project uses library pictures you choose whether they travel inside it (a larger file). */
-  const writeFile = async (options: { pictures: boolean; shrink: boolean }) => {
+  const writeFile = async (options: { pictures: boolean; shrink: boolean }, place = "device") => {
     dialogs.set("save", false);
-    downloadBlob(await projectFile(snapshot(), library.assets, library.blobOf, options), projectFileName(docName));
+    try { await saveTo(place, { name: projectFileName(docName), blob: await projectFile(snapshot(), library.assets, library.blobOf, options) }); }
+    catch (error) { window.alert(error instanceof Error ? error.message : "The project could not be saved."); }
   };
   const saveToFile = () => { if (library.assets.length) dialogs.set("save", true); else void writeFile({ pictures: false, shrink: false }); };
 

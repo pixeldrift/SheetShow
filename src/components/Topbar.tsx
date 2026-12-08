@@ -1,5 +1,6 @@
+import { LOCATIONS } from "../lib/locations";
 import { useRef, useState } from "react";
-import { FileDown, ChevronDown, CircleHelp, Download, FilePlus, FileText, Files, FolderOpen, LayoutTemplate, Printer, Table2 } from "lucide-react";
+import { Cloud, FileDown, ChevronDown, CircleHelp, Download, FilePlus, FileText, Files, FolderOpen, LayoutTemplate, Printer, Table2 } from "lucide-react";
 import type { Workspace } from "../types";
 import { Logo } from "./Logo";
 
@@ -37,6 +38,7 @@ export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, 
                 <button role="menuitem" onClick={() => { setMenu(false); if (window.confirm("Start a new project? Unsaved changes in this browser will be replaced.")) onNew(); }}><FilePlus size={15} /> New project</button>
                 <button role="menuitem" onClick={() => { setMenu(false); openRef.current?.click(); }}><FolderOpen size={15} /> Open from file…</button>
                 <button role="menuitem" onClick={() => { setMenu(false); onSave(); }}><Download size={15} /> Save to file</button>
+                {LOCATIONS.filter((l) => !l.available).map((l) => <button key={l.id} role="menuitem" disabled title={l.detail}><Cloud size={15} /> <span>{l.label}</span> <small>coming soon</small></button>)}
                 <button role="menuitem" onClick={() => { setMenu(false); onHelp(); }}><CircleHelp size={15} /> Help and guides</button>
               </div>
             </>

@@ -182,3 +182,5 @@
   .override-chip .chip-note{display:inline}
 }
 @media (max-width:620px){.pdf-btn span{display:none}}
+.soon{font-style:normal;color:#8f968d;font-weight:500}.menu button[disabled] small{margin-left:6px;color:#8f968d}.menu button[disabled]{opacity:.6;cursor:default}
+.menu button[disabled] span,.menu button[disabled] small{white-space:nowrap}
