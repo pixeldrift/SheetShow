@@ -1,6 +1,6 @@
-import { AlignCenter, AlignLeft, AlignRight, CaseUpper, Italic, Underline } from "lucide-react";
+import { Spline, AlignCenter, AlignLeft, AlignRight, CaseUpper, Italic, Underline } from "lucide-react";
 import type { DesignItem } from "../../types";
-import { curveAnchor, curveSide, type TextCurve } from "../../lib/curve";
+import { curveAnchor, curveSide, toCurved, toStraight, type TextCurve } from "../../lib/curve";
 import { MixedDot, NumberField, Pair, Section } from "../Fields";
 import { FontPicker } from "../FontPicker";
 import type { ObjectCtx } from "./objectContext";
@@ -76,7 +76,10 @@ export function TypographySection({ c }: { c: ObjectCtx }) {
             {fitNote && <p className={`hint ${fitNote.bad ? "warn" : ""}`}>{fitNote.text}{fitNote.bad && !instanceMode && <> <button className="link-button" onClick={onFitReview}>Review…</button></>}</p>}
           </Section>
           <Section title="TEXT ON A CURVE" defaultOpen={!!item.curve} spark={{ id: "curve", title: "Text on a curve", text: "Bends the text around a circle that fits its box, for the rim of a button or badge. Make the box square and put it over the artwork." }}>
-            <label className="check-row"><input type="checkbox" checked={!!item.curve} onChange={(e) => patch({ curve: e.target.checked ? { start: 0 } : undefined })} /><span>Curve this text around a circle</span></label>
+            <button className="button wide" onClick={() => patch(item.curve ? { ...toStraight(item, item.curve), curve: undefined } : toCurved(item))}>
+              {item.curve ? <><Spline size={14} /> Convert to straight text</> : <><Spline size={14} /> Convert to curved text</>}
+            </button>
+            {!item.curve && <p className="hint">The box becomes a square and the text bends around the circle that fits it.</p>}
             {item.curve && (() => {
               const curve = item.curve, side = curveSide(curve), anchor = curveAnchor(curve);
               const set = (change: Partial<TextCurve>) => patch({ curve: { ...curve, ...change } });

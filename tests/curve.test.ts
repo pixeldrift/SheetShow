@@ -29,3 +29,13 @@ test("outside text runs clockwise and inside text counterclockwise, centered on 
   const begin = /^M(-?[\d.]+) (-?[\d.]+)/.exec(out.d)!;
   assert.ok(Math.abs(Number(begin[1]) + (100 - 10 * 0.72)) < 0.01 && Math.abs(Number(begin[2])) < 0.01, "begins at the left for a text centered on the right");
 });
+
+import { toCurved, toStraight } from "../src/lib/curve";
+test("converting to curved text and back keeps the center and restores the box", () => {
+  const box = { x: 1, y: 2, w: 3, h: 0.5 };
+  const c = toCurved(box);
+  assert.equal(c.w, 3); assert.equal(c.h, 3);
+  assert.ok(Math.abs(c.x + c.w / 2 - 2.5) < 1e-9 && Math.abs(c.y + c.h / 2 - 2.25) < 1e-9);
+  const back = toStraight(c, c.curve);
+  assert.deepEqual(back, box);
+});
