@@ -10,6 +10,9 @@ export type * from "./types";
 export { docFromProject, projectFromDoc } from "../lib/document";
 export type { Doc } from "../lib/document";
 export { CardPreview, resolveRecord, type ImageSource } from "./render";
+export { SheetView, type SheetViewProps } from "../components/SheetView";
+export { PrintRun } from "../components/PrintRun";
+export { buildSequence, defaultPlan, describePlan, type SheetRef } from "../lib/packet";
 export type { InstanceSource } from "../lib/instances";
 
 /**

@@ -4,7 +4,7 @@ import type { PageMeta, Plan, RecordRow, Sheet } from "../types";
 import { PX_PER_IN } from "../lib/data";
 import { recordLabel } from "../lib/audit";
 import { describePlan, perSheetOf, type SheetRef } from "../lib/packet";
-import { LayoutStage, type InstanceInfo } from "./LayoutStage";
+import { SheetView, type InstanceInfo } from "./SheetView";
 
 type Props = {
   seq: SheetRef[]; sheets: Record<string, Sheet>; pages: PageMeta[]; plan: Plan;
@@ -36,8 +36,8 @@ function Thumb({ ref_, K, p, width }: { ref_: SheetRef; K: number; p: Props; wid
       <span className="out-thumb" style={{ width, height }}>
         {near && (
           <span style={{ display: "block", width: sheet.pageWidth * PX_PER_IN, transform: `scale(${scale})`, transformOrigin: "0 0" }}>
-            <LayoutStage sheet={sheet} templateWidth={p.templateWidth} templateHeight={p.templateHeight} records={p.records} instanceFor={p.instanceFor} pageId={ref_.pageId}
-              base={ref_.base} limit={ref_.limit} pageNumber={K + 1} pageCount={p.seq.length} showGrid={false} preview bleed={p.bleed} />
+            <SheetView sheet={sheet} templateWidth={p.templateWidth} templateHeight={p.templateHeight} records={p.records} instanceFor={p.instanceFor} pageId={ref_.pageId}
+              base={ref_.base} limit={ref_.limit} pageNumber={K + 1} pageCount={p.seq.length} bleed={p.bleed} />
           </span>
         )}
       </span>
@@ -56,7 +56,7 @@ const useWidth = () => {
   return w;
 };
 
-/** Everything that will come out of the printer, together: every sheet, grouped by packet, with a plain summary and a Print button. */
+/** Everything that will come out of the printer, together: every sheet, grouped by record, with a plain summary and a Print button. */
 export function OutputView(p: Props) {
   const width = useWidth();
   const [page, setPage] = useState("");
@@ -64,7 +64,7 @@ export function OutputView(p: Props) {
   const name = (id: string) => p.pages.find((x) => x.id === id)?.name ?? "Page";
   const q = query.trim().toLowerCase();
 
-  /** Sheets grouped by packet (or, when all records print together, by run of the same page template). */
+  /** Sheets grouped by record (or, when all records print together, by run of the same page template). */
   const groups = useMemo(() => {
     const out: { key: string; title: string; sub: string; items: number[] }[] = [];
     let lastPage = "", run = 0;

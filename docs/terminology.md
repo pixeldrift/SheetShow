@@ -30,8 +30,8 @@ One name per idea, used everywhere in the interface, the help, and the code comm
 | **page layout** | The tab, and the activity: arranging cards on sheets | |
 | **page template** | A reusable arrangement of cards on a sheet: a letter, a badge sheet, the back of a page. Code: `pages` | sheet design, page design |
 | **record number** (on a sheet) | Which record of the sheet a card shows: cards with the same number show the same record | item number, slot |
-| **packet** | The group of sheets printed for a group of records ("one packet per person") | bundle, set (except "a set of records") |
-| **plan** / **What prints** | The ordered steps that say which page templates print for each packet | pipeline |
+| **collate by record** | The print setting that prints each record's pages together before the next record | packet, bundle |
+| **plan** / **What prints** | The ordered list of page templates to print, optionally collated by record | pipeline |
 | **bleed** | Artwork that runs past the cut edge | |
 | **trim** | The cut edge of a card (the template's own size) | |
 | **safe area** (margins) | The dashed guide inside a template's edge | padding |

@@ -83,7 +83,7 @@ import { useSelectionOps } from "./hooks/useSelectionOps";
 import { itemFrame } from "./components/ItemShape";
 import { DataTable } from "./components/DataTable";
 import { ID, addColumn, blankRow, columnsOf, duplicateRows, isIncluded, keepOneRow, pasteGrid, removeColumn, renameColumn, reorderColumns, setCell, setIncluded, sortRows, toCsv, withIds } from "./lib/records";
-import { PrintSheets } from "./components/PrintSheets";
+import { PrintRun } from "./components/PrintRun";
 import { matchedStock } from "./components/StockPicker";
 import { buildSequence, defaultPlan, describePlan, perSheetOf, sheetIndexOf } from "./lib/packet";
 import { lastTextStyle, rememberTextStyle } from "./lib/textStyle";
@@ -883,7 +883,7 @@ function App() {
         : <div className="drag-ghost" style={{ left: fieldDrag.x, top: fieldDrag.y }}>{fieldDisplayName(fieldDrag.field)}</div>)}
 
       {printing && (
-        <PrintSheets bleed={bleedIn} kind={printing} offset={printer} sheets={D.sheets} sequence={seq} firstPageId={mainId} records={activeRecords} templateWidth={template.width} templateHeight={template.height} instanceFor={instanceFor} />
+        <PrintRun bleed={bleedIn} kind={printing} offset={printer} sheets={D.sheets} sequence={seq} firstPageId={mainId} records={activeRecords} templateWidth={template.width} templateHeight={template.height} instanceFor={instanceFor} />
       )}
     </div>
     </ImageContext.Provider>

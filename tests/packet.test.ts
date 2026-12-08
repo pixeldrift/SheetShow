@@ -24,7 +24,7 @@ test("steps print one after the other for every record when there are no packets
   const out = seq(plan, 3);
   assert.deepEqual(out.map((s) => s.pageId), ["badges", "letter", "letter", "letter"]);
 });
-test("packets of one give each record all of its pages together", () => {
+test("collating by record gives each record all of its pages together", () => {
   const plan: Plan = { group: 1, steps: [{ id: "1", pageId: "letter" }, { id: "2", pageId: "back" }] };
   const out = seq(plan, 2);
   assert.deepEqual(out.map((s) => [s.pageId, s.base, s.group]), [["letter", 0, 0], ["back", 0, 0], ["letter", 1, 1], ["back", 1, 1]]);
@@ -49,5 +49,5 @@ test("a record is found on the first sheet that shows it", () => {
 test("the summary says what will print", () => {
   const name = (id: string) => id;
   assert.match(describePlan(defaultPlan("badges"), name, 3, 20), /Prints 20 records on 3 sheets/);
-  assert.match(describePlan({ group: 1, steps: [{ id: "1", pageId: "a" }, { id: "2", pageId: "b" }] }, name, 4, 2), /Each record gets 2 pages/);
+  assert.match(describePlan({ group: 1, steps: [{ id: "1", pageId: "a" }, { id: "2", pageId: "b" }] }, name, 4, 2), /Collated by record: a, b/);
 });

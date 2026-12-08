@@ -42,7 +42,7 @@ const STEPS: Step[] = [
     icon: <LayoutGrid size={34} />, kicker: "Step 4", title: "Arrange the sheet",
     body: <>
       <p>If you chose an Avery template, the sheet is already laid out for you. Or build your own: drag cards anywhere, turn them, and number them to choose which record each one shows.</p>
-      <p>A project can have several page templates, such as a front and a back, or a whole welcome packet with a letter, a thank-you note, and a badge for every person.</p>
+      <p>A project can have several page templates, such as a front and a back, or a whole welcome set with a letter, a thank-you note, and a badge for every person.</p>
     </>,
     go: { label: "Open the Page layout tab", place: "layout" },
   },
