@@ -53,3 +53,12 @@ test("a print run has one page per sheet, each with its own paper size rule", ()
   assert.equal((html.match(/class="print-page"/g) ?? []).length, sequence.length);
   assert.match(html, /@page p-/);
 });
+
+test("text on a curve keeps its colored parts and runs along a circle path", () => {
+  const item = { id: "c", type: "text" as const, x: 0, y: 0, w: 2, h: 2, text: "RED BLUE", fontSize: 12, color: "#000000", curve: { start: 0 }, align: "center" as const, visible: true,
+    runs: [{ from: 0, to: 3, style: { color: "#ff0000" } }, { from: 4, to: 8, style: { color: "#0000ff" } }] };
+  const html = renderToStaticMarkup(createElement(CardPreview, { items: [item], record: {}, meta, width: 2, height: 2 }));
+  assert.match(html, /<textPath/);
+  assert.match(html, /fill="#ff0000"[^>]*>RED/);
+  assert.match(html, /fill="#0000ff"[^>]*>BLUE/);
+});

@@ -102,7 +102,7 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const laid = layoutItem(source, record, meta, raw);
   const { item, w, boxH, h, fontSize, lines } = laid;
-  const rich = item.curve ? undefined : laid.rich; // curved text is one plain line along the circle
+  const rich = item.curve ? undefined : laid.rich; // curved text is drawn as one line along the circle, from the same styled pieces
   const lineStep = fontSize * (item.lineHeight ?? 1.2);
   const anchor = item.align === "center" ? "middle" : item.align === "right" ? "end" : "start";
   const [padT, padR, , padL] = item.type === "text" ? paddingsOf(item).map((v) => v * PX_PER_IN) : [0, 0, 0, 0];
@@ -223,14 +223,21 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
                 </g>
               );
             })() : null}
-            {!rich && item.curve && (() => {
-              const path = curvePath(item.curve, w / 2, boxH / 2, Math.min(w, boxH) / 2, fontSize, item.align);
+            {item.curve && (() => {
+              // Styled parts (colors, sizes…) come from the rich layout; its lines are joined into the one line the circle carries.
+              const pieces = laid.rich?.flatMap((line, i) => (i ? [{ ...line.pieces[0], text: " " }] : []).concat(line.pieces));
+              const biggest = pieces?.length ? Math.max(...pieces.map((p) => p.style.fontPx)) : fontSize;
+              const path = curvePath(item.curve, w / 2, boxH / 2, Math.min(w, boxH) / 2, biggest, item.align);
               return (
                 <g>
                   <defs><path id={`${uid}p`} d={path.d} /></defs>
                   <text fontFamily={fontStack(item.fontFamily)} fontStyle={item.italic ? "italic" : "normal"} letterSpacing={item.letterSpacing ? spacingPx(item) : undefined} fontWeight={item.weight ?? 500} fontSize={fontSize} fill={item.color ?? "#34443d"} textAnchor={path.anchor} xmlSpace="preserve"
                     {...(item.textStroke ? { stroke: item.textStroke.color, strokeWidth: item.textStroke.width * 2 * PT, paintOrder: "stroke", strokeLinejoin: "round" as const } : {})}>
-                    <textPath href={`#${uid}p`} startOffset={path.offset}>{lines.join(" ")}</textPath>
+                    <textPath href={`#${uid}p`} startOffset={path.offset}>
+                      {pieces
+                        ? pieces.map((p, k) => <tspan key={k} fontFamily={fontStack(p.style.fontFamily)} fontStyle={p.style.italic ? "italic" : "normal"} fontWeight={p.style.weight} fontSize={p.style.fontPx} fill={p.style.color} letterSpacing={p.style.spacing || undefined} textDecoration={p.style.underline ? "underline" : undefined} xmlSpace="preserve">{p.text}</tspan>)
+                        : lines.join(" ")}
+                    </textPath>
                   </text>
                 </g>
               );
