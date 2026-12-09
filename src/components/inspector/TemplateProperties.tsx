@@ -19,6 +19,7 @@ export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo,
           <Pair label={round ? "Diameter" : "Width"}><NumberField value={templateWidth} min={0.1} step={0.05} unit="in" onChange={(n) => onTemplateSize(n, round ? n : templateHeight)} /></Pair>
           {!round && <Pair label="Height"><NumberField value={templateHeight} min={0.1} step={0.05} unit="in" onChange={(n) => onTemplateSize(templateWidth, n)} /></Pair>}
         </div>
+        {round && <p className="hint first">{Number((templateWidth * 25.4).toFixed(1))} mm across. Button machines usually quote metric sizes: 25, 32, 37, 58 and 75 mm.</p>}
         <label className="check-row"><input type="checkbox" checked={round} onChange={(e) => onTemplateRound(e.target.checked)} /><span>Round (a circle, for button pins)</span></label>
         <Pair label="Physical look">
           <select className="select" aria-label="Physical look" value={templateFinish} onChange={(e) => onTemplateFinish(e.target.value as Finish)}>

@@ -30,3 +30,11 @@ test("the bleed of a round template is judged by circle distance", () => {
     assert.ok(max + 1e-6 >= (t.bleed?.amount ?? 0), `${p.name} bleed ${t.bleed?.amount} fits (max ${max})`);
   }
 });
+
+import { mmOf, pinSizeText } from "../src/lib/pins";
+test("button sizes are named in inches and millimeters", () => {
+  assert.deepEqual(PIN_SIZES.map((s) => s.mm), [25, 32, 37, 58, 75]);
+  assert.equal(pinSizeText(PIN_SIZES[3]), "2¼″ (58 mm)");
+  assert.equal(mmOf(3), 76);
+  assert.ok(PIN_PRESETS.every((p) => /mm\)/.test(p.name) && /mm/.test(p.description)));
+});
