@@ -29,3 +29,12 @@ test("contrast", () => {
   assert.ok(contrast("#000000", "#ffffff") > 20);
   assert.ok(contrast("#777777", "#888888") < 2);
 });
+
+import { qrBytes, qrProblem } from "../src/lib/qr";
+test("UTF-8 and size problems", () => {
+  assert.deepEqual(qrBytes("é"), [0xc3, 0xa9]);
+  assert.ok(qrMatrix("José Zoë 日本", "M"));
+  assert.equal(qrProblem("hello", "M"), null);
+  assert.match(qrProblem("x".repeat(5000), "M")!, /too long/);
+  assert.equal(qrProblem("", "M"), null);
+});

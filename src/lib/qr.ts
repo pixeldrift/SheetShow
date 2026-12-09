@@ -3,6 +3,11 @@
  */
 import qrcode from "qrcode-generator";
 
+// Encode text as UTF-8 (the library's default drops anything beyond Latin-1); phone scanners read UTF-8 correctly.
+const utf8 = new TextEncoder();
+export const qrBytes = (text: string): number[] => Array.from(utf8.encode(text));
+(qrcode as unknown as { stringToBytes: (s: string) => number[] }).stringToBytes = qrBytes;
+
 export type Ecc = "L" | "M" | "Q" | "H";
 export type ModuleShape = "square" | "rounded" | "dots";
 
@@ -17,6 +22,12 @@ export function qrMatrix(text: string, ecc: Ecc): QrMatrix | null {
     q.make();
     return { size: q.getModuleCount(), dark: (r, c) => q.isDark(r, c) };
   } catch { return null; }
+}
+
+/** Why a code cannot be made from this text, in plain words, or null when it is fine. */
+export function qrProblem(text: string, ecc: Ecc): string | null {
+  if (!text) return null;
+  return qrMatrix(text, ecc) ? null : "is too long to fit in a QR code";
 }
 
 /** Is this module part of one of the three corner finder patterns (7 modules plus its 1-module gap)? */

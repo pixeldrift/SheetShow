@@ -10,7 +10,8 @@ import { fieldDisplayName } from "../lib/data";
 import { PX_PER_IN, valueFor, valueWithMap } from "../lib/data";
 import { fontStack } from "../lib/fonts";
 import { layoutText, richFont, spacingPx, type TextLayout } from "../lib/text";
-import { CodeShape, codeText } from "./CodeShape";
+import { CodeShape } from "./CodeShape";
+import { codeText } from "../lib/codeText";
 import { ImageFxFilter, hasImageFx } from "./ImageFxFilter";
 import { pictureRect, rememberSize, useNaturalSize, visibleCrop, type Crop } from "../lib/crop";
 

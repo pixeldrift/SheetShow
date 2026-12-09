@@ -1,9 +1,9 @@
 import type { DesignItem, CodeSpec } from "../../types";
 import { CODE_KINDS, type CodeContent, type CodeKind } from "../../lib/codeContent";
-import { MAX_LOGO, contrast, type Ecc, type ModuleShape } from "../../lib/qr";
+import { MAX_LOGO, contrast, qrProblem, type Ecc, type ModuleShape } from "../../lib/qr";
 import { ColorChip, type ImageTools } from "../ItemStyleSections";
 import { NumberField, Pair, Section } from "../Fields";
-import { codeText } from "../CodeShape";
+import { codeText } from "../../lib/codeText";
 import type { RecordMeta } from "../../types";
 
 type Patch = (patch: Partial<DesignItem>, key?: string) => void;
@@ -62,6 +62,8 @@ export function CodeSection({ item, patch, tools }: { item: DesignItem; patch: P
           {text(c.email, (v) => setContent({ email: v }, "email"), "Email")}
           {text(c.url, (v) => setContent({ url: v }, "url"), "Web address")}
         </>)}
+        {qrProblem(said, ecc) && <p className="hint warn">This text {qrProblem(said, ecc)}. Shorten it or lower the error correction.</p>}
+        {said.length > 300 && !qrProblem(said, ecc) && <p className="hint warn">A lot of text makes a dense code that is hard to scan at small sizes.</p>}
         {fields && <p className="hint">{fields}</p>}
         <p className="hint code-says" title={said}>{said ? `Scans as: ${said.length > 60 ? said.slice(0, 60) + "…" : said}` : "Nothing to scan yet."}</p>
       </Section>
