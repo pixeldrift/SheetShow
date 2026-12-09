@@ -157,3 +157,17 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .layout-slot.round{border-radius:50%}.layout-slot.round .template-thumb{overflow:visible}
 .paper.round{border-radius:50%}
 .gallery-paper.round{border-radius:50%}
+.variant-bar .chips{display:flex;gap:4px}
+.variant-bar .drop{display:none;position:relative}
+.variant-bar .drop-button{display:inline-flex;align-items:center;gap:4px;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+.variant-menu{top:32px;left:0;min-width:200px;max-height:50vh;overflow:auto}
+.variant-menu button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left}
+.variant-menu .check-gap{width:14px;display:inline-block}
+.variant-bar.lots .chips{display:none}.variant-bar.lots .drop{display:inline-flex}
+@media (max-width:620px){.variant-bar.many .chips{display:none}.variant-bar.many .drop{display:inline-flex}.variant-chip{height:34px}}
+/* Two settings side by side keep their labels and fields lined up even when one label wraps. */
+.two-col{row-gap:5px}
+.two-col>.pair:has(>:nth-child(2):last-child){display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:0;gap:0 10px}
+.two-col>.pair:has(>:nth-child(2):last-child)>span{align-self:end;padding-bottom:5px}
+
+.dropzone .formats{display:block;margin-top:4px;font-size:10px;letter-spacing:.06em;color:#9ba39a}

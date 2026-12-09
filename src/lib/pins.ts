@@ -4,17 +4,22 @@ import type { Placement } from "../types";
  * Round pin-back buttons. `face` is the finished face (the template); `cut` is the circle of artwork to print, which wraps around
  * the edge onto the back. The wrap is the bleed: (cut − face) ÷ 2. These are the common sizes; the bleed stays editable.
  */
-export type PinSize = { face: number; cut: number };
+/** `mm` is the size machines and suppliers quote in millimeters (the face, rounded to the usual button sizes). */
+export type PinSize = { face: number; cut: number; mm: number };
 export const PIN_SIZES: PinSize[] = [
-  { face: 1, cut: 1.5 },
-  { face: 1.25, cut: 1.75 },
-  { face: 1.5, cut: 2 },
-  { face: 2.25, cut: 3 },
-  { face: 3, cut: 3.75 },
+  { face: 1, cut: 1.5, mm: 25 },
+  { face: 1.25, cut: 1.75, mm: 32 },
+  { face: 1.5, cut: 2, mm: 37 },
+  { face: 2.25, cut: 3, mm: 58 },
+  { face: 3, cut: 3.75, mm: 75 },
 ];
 export const pinWrap = (s: PinSize) => Number(((s.cut - s.face) / 2).toFixed(4));
 /** "1¼″" style names for the gallery. */
 export const pinName = (face: number) => `${face}″`.replace(/\.25″$/, "¼″").replace(/\.5″$/, "½″").replace(/\.75″$/, "¾″");
+/** Inches to whole millimeters, for the cut circle and sizes with no machine name. */
+export const mmOf = (inches: number) => Math.round(inches * 25.4);
+/** "2¼″ (58 mm)": a button size in both units. */
+export const pinSizeText = (s: PinSize) => `${pinName(s.face)} (${s.mm} mm)`;
 
 /**
  * Packs as many circles as fit on a page, trying square rows and tightly nested (offset) rows and keeping the larger count.

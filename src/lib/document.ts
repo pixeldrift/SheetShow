@@ -7,7 +7,7 @@ import { applyMapping } from "./mapping";
 /** Everything the undo history covers: the whole design, its data and its print setup. No view or selection state lives here. */
 export type Doc = {
   items: Record<string, DesignItem[]>; variants: Variant[]; rules: VariantRule[]; template: Project["template"]; sheets: Record<string, Sheet>; pages: PageMeta[]; plan: Plan;
-  records: RecordRow[]; fileName: string; overrides: Record<string, InstanceOverride>;
+  records: RecordRow[]; fileName: string; overrides: Record<string, InstanceOverride>; copies?: number;
 };
 
 export const DEFAULT_NAME = "Untitled project";
@@ -26,7 +26,7 @@ export function docFromProject(project: Project | null): Doc {
     items: Object.fromEntries(vs.map((v) => [v.id, v.items])), variants: vs.map(({ id, name }) => ({ id, name })), rules: project?.rules ?? [],
     template: project?.template ?? { width: 3.5, height: 2 },
     sheets: Object.fromEntries(pgs.map((p) => [p.id, p.sheet])), pages: pgs.map(({ id, name }) => ({ id, name })), plan: project?.plan ?? defaultPlan(pgs[0].id),
-    records: withIds(project?.records ?? starterRecords), fileName: project?.fileName ?? "people.csv", overrides: withoutPaused(project?.overrides ?? {}),
+    records: withIds(project?.records ?? starterRecords), fileName: project?.fileName ?? "people.csv", overrides: withoutPaused(project?.overrides ?? {}), copies: project?.copies,
   };
 }
 
@@ -35,7 +35,7 @@ export function projectFromDoc(d: Doc, extras: Pick<Project, "name" | "fonts">):
   return {
     version: 1, name: extras.name, fileName: d.fileName, records: d.records, items: d.items[d.variants[0].id] ?? [], template: d.template, sheet: d.sheets[d.pages[0].id],
     pages: d.pages.map((p) => ({ ...p, sheet: d.sheets[p.id] })), plan: d.plan, fonts: extras.fonts,
-    variants: d.variants.map((v) => ({ ...v, items: d.items[v.id] ?? [] })), rules: d.rules, overrides: d.overrides,
+    variants: d.variants.map((v) => ({ ...v, items: d.items[v.id] ?? [] })), rules: d.rules, overrides: d.overrides, ...(d.copies ? { copies: d.copies } : {}),
   };
 }
 

@@ -1,5 +1,5 @@
 import type { DesignItem, Project } from "../types";
-import { PIN_SIZES, packCircles, pinName, pinWrap, type PinSize } from "../lib/pins";
+import { PIN_SIZES, mmOf, packCircles, pinSizeText, pinWrap, type PinSize } from "../lib/pins";
 import type { TemplatePreset } from "./presets";
 
 const RED = "#b3272d", BLUE = "#1f3a6b", CREAM = "#f6ecc9";
@@ -26,7 +26,7 @@ const safe = (size: PinSize) => Math.max(0.0625, Math.round((size.face * 0.0833)
 
 const preset = (size: PinSize): TemplatePreset => {
   const project: Project = {
-    version: 1, name: `${pinName(size.face)} buttons`, fileName: "sample-candidates.csv",
+    version: 1, name: `${pinSizeText(size)} buttons`, fileName: "sample-candidates.csv",
     records: ["Pedro", "Kip", "Napoleon", "Deb", "Uncle Rico", "Summer"].map((name) => ({ name })),
     template: { width: size.face, height: size.face, shape: "round", margins: { top: safe(size), right: safe(size), bottom: safe(size), left: safe(size) }, bleed: { amount: pinWrap(size), auto: false, policy: "limit" } },
     sheet: { pageWidth: 8.5, pageHeight: 11, columns: 1, rows: 1, gapX: 0, gapY: 0, marginX: 0.25, marginY: 0.25, repeatMode: "next", cropMarks: false, placements: packCircles(8.5, 11, size) },
@@ -36,8 +36,8 @@ const preset = (size: PinSize): TemplatePreset => {
   const per = project.sheet.placements?.length ?? 0;
   return {
     id: `button-${size.face}`,
-    name: `Button pins · ${pinName(size.face)}`,
-    description: `Round pin-back buttons: the face is ${pinName(size.face)} across, and the artwork wraps ${pinWrap(size)}″ past the edge onto the back. Sample: “Vote for Pedro”.`,
+    name: `Button pins · ${pinSizeText(size)}`,
+    description: `Round pin-back buttons: the face is ${pinSizeText(size)} across, and the artwork is a ${size.cut}″ (${mmOf(size.cut)} mm) circle that wraps ${pinWrap(size)}″ (${(pinWrap(size) * 25.4).toFixed(1)} mm) past the edge onto the back. Sample: “Vote for Pedro”.`,
     stock: `Letter paper · ${per} per sheet`,
     project,
   };

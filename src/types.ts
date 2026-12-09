@@ -1,4 +1,6 @@
 import type { TextCurve } from "./lib/curve";
+import type { CodeContent } from "./lib/codeContent";
+import type { Ecc, ModuleShape } from "./lib/qr";
 export type RecordRow = Record<string, string>;
 export type Workspace = "template" | "layout";
 
@@ -14,7 +16,7 @@ export type TextRun = { from: number; to: number; style: CharStyle };
 
 export type DesignItem = {
   id: string;
-  type: "text" | "rect" | "image" | "line";
+  type: "text" | "rect" | "image" | "line" | "code";
   x: number;
   y: number;
   w: number;
@@ -50,6 +52,8 @@ export type DesignItem = {
   padding?: number;
   /** Individual paddings (top, right, bottom, left) in inches; overrides `padding`. */
   paddings?: [number, number, number, number];
+  /** A QR code object: what it says (merged per record) and how it looks. The logo in the middle is `assetId`. */
+  code?: CodeSpec;
   /** Text set along a circle instead of straight (see lib/curve.ts). */
   curve?: TextCurve;
   /** Outline around the letters, in points, drawn outside the fill so text stays readable on busy backgrounds. */
@@ -117,7 +121,7 @@ export type View = { zoom: number; pan: { x: number; y: number }; fitted: boolea
  */
 export type Bleed = { amount: number; auto: boolean; policy: "limit" | "grow" };
 /** `shape: "round"` makes the template a circle (width = height): the trim, margin and bleed lines are all circles. */
-export type Template = { width: number; height: number; shape?: "round"; margins?: { top: number; right: number; bottom: number; left: number }; bleed?: Bleed };
+export type Template = { width: number; height: number; shape?: "round"; /** Corner radius in inches, shown in the face and finish views (never printed). Unset: what its finish usually has (label stock is softly rounded). */ cornerRadius?: number; /** What it looks like as a physical thing in the "as made" view (see lib/finish.ts). Unset: a button when round, otherwise plain. */ finish?: "plain" | "card" | "sticker" | "badge" | "button"; margins?: { top: number; right: number; bottom: number; left: number }; bleed?: Bleed };
 
 /**
  * One copy of the individual template on a page. `number` is its position among the records on this sheet: cards with the same
@@ -181,6 +185,8 @@ export type Project = {
   variants?: { id: string; name: string; items: DesignItem[] }[];
   rules?: VariantRule[];
   overrides?: Record<string, InstanceOverride>;
+  /** Print this many copies of the sheet without using the data table (for designs that are pictures only). Unset: use the records. */
+  copies?: number;
 };
 
 /** Picture color effects. Saturation, brightness and contrast are percentages where 100 leaves the picture unchanged; hue is in degrees. */
@@ -222,3 +228,13 @@ export type ConditionGroup = { match: "all" | "any" | "none"; conditions: Condit
 export type RuleStyle = Partial<Pick<DesignItem, "color" | "fill" | "stroke" | "opacity" | "weight" | "italic" | "fontSize" | "text" | "radius">>;
 /** `when: null` is an "otherwise" rule: it applies when no earlier rule matched. */
 export type ConditionalRule = { id: string; when: ConditionGroup | null; effects: { visible?: boolean; set?: RuleStyle } };
+
+export type CodeSpec = {
+  content: CodeContent;
+  ecc?: Ecc;
+  shape?: ModuleShape;
+  /** Module and background colors; a background of "none" leaves the card showing through. */
+  fg?: string; bg?: string;
+  /** Share of the code's width the logo covers (0 to 0.3). */
+  logoSize?: number;
+};

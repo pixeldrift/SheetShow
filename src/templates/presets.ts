@@ -36,7 +36,7 @@ const card: TemplatePreset = {
       ["Priya Raman", "Operations Lead", "Northwind Studio", "(503) 555-0108", "priya@northwind.example"],
       ["Jonas Eriksen", "Account Director", "Northwind Studio", "(503) 555-0163", "jonas@northwind.example"],
     ]),
-    template: { width: 3.5, height: 2 },
+    template: { width: 3.5, height: 2, finish: "card" },
     sheet: sheet({ columns: 2, rows: 5, gapX: 0.25, marginX: 0.5, marginY: 0.5 }),
     fonts: [],
     items: [
@@ -64,7 +64,7 @@ const address: TemplatePreset = {
       ["Priya Raman", "2301 Elm Street", "Eugene", "OR", "97401"],
       ["Jonas Eriksen", "17 Birchwood Lane", "Bend", "OR", "97702"],
     ]),
-    template: { width: 2.625, height: 1 },
+    template: { width: 2.625, height: 1, finish: "sticker" },
     sheet: sheet({ columns: 3, rows: 10, gapX: 0.125, marginX: 0.1875, marginY: 0.5 }),
     fonts: [],
     items: [
@@ -108,7 +108,7 @@ const badge: TemplatePreset = {
       ["Wanjiru Kamau", "Adventure Works", "ATTENDEE", "Standard"],
       ["Sofia Marchetti-Delacroix", "Litware Foods International", "ATTENDEE", "Gluten-free"],
     ]),
-    template: { width: 4, height: 3 },
+    template: { width: 4, height: 3, finish: "badge" },
     sheet: sheet({ columns: 2, rows: 3, marginX: 0.25, marginY: 1 }),
     fonts: [],
     items: badgeItems("#2f5f8a"),
@@ -133,7 +133,7 @@ const cage: TemplatePreset = {
   project: {
     version: 1, name: "Cage cards", fileName: "bird-records.csv",
     records: starterRecords.map((r) => ({ ...r })),
-    template: { width: 4, height: 3.333 },
+    template: { width: 4, height: 3.333, finish: "card" },
     sheet: sheet({ columns: 2, rows: 3, gapX: 0.1875, gapY: 0.167, marginX: 0.15625, marginY: 0.5 }),
     fonts: [],
     items: [
@@ -174,7 +174,7 @@ const price: TemplatePreset = {
       ["Beeswax candle", "CN-3310", "12.00", "no"],
       ["Smoked sea salt", "SS-0090", "5.50", "no"],
     ]),
-    template: { width: 2.625, height: 1 },
+    template: { width: 2.625, height: 1, finish: "sticker" },
     sheet: sheet({ columns: 3, rows: 10, gapX: 0.125, marginX: 0.1875, marginY: 0.5 }),
     fonts: [],
     items: priceItems(false),

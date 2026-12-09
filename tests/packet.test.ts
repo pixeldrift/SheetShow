@@ -51,3 +51,13 @@ test("the summary says what will print", () => {
   assert.match(describePlan(defaultPlan("badges"), name, 3, 20), /Prints 20 records on 3 sheets/);
   assert.match(describePlan({ group: 1, steps: [{ id: "1", pageId: "a" }, { id: "2", pageId: "b" }] }, name, 4, 2), /Collated by record: a, b/);
 });
+
+import { fillWithSeries } from "../src/lib/placements";
+test("a series of templates repeats across the sheet in reading order", () => {
+  const list = [0, 1, 2, 3, 4, 5].map((i) => ({ id: `c${i}`, x: (i % 3) * 2, y: Math.floor(i / 3) * 2, number: i + 1 }));
+  const out = fillWithSeries(list, [{ variantId: "a", count: 2 }, { variantId: "b", count: 1 }], true);
+  assert.deepEqual(out.map((p) => p.variantId), ["a", "a", "b", "a", "a", "b"]);
+  assert.ok(out.every((p) => p.number === 1), "every card shows the same record, so no data is needed");
+  assert.deepEqual(fillWithSeries(list, [{ variantId: "a", count: 0 }], true), list, "an empty series changes nothing");
+  assert.deepEqual(fillWithSeries(list, [{ variantId: "a", count: 1 }], false).map((p) => p.number), [1, 2, 3, 4, 5, 6], "numbers stay when the sheets use records");
+});

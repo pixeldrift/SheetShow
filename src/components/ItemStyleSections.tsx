@@ -187,7 +187,7 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (on: bo
 }
 
 /** A color swatch that can optionally be cleared (shown as a slashed swatch when empty). */
-function ColorChip({ value, fallback, label, onChange, onClear }: { value?: string; fallback: string; label: string; onChange: (c: string) => void; onClear?: () => void }) {
+export function ColorChip({ value, fallback, label, onChange, onClear }: { value?: string; fallback: string; label: string; onChange: (c: string) => void; onClear?: () => void }) {
   return (
     <span className={`color-chip${value ? "" : " empty"}`}>
       <input type="color" aria-label={label} value={value ?? fallback} onChange={(e) => onChange(e.target.value)} />

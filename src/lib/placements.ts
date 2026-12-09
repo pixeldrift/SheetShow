@@ -121,3 +121,14 @@ export function duplicateCardIn(list: Placement[], id: string, copyId: string): 
 
 /** Removes a card; a page always keeps at least one. */
 export const removeCardFrom = (list: Placement[], id: string): Placement[] => (list.length > 1 ? list.filter((c) => c.id !== id) : list);
+
+/**
+ * Gives every card a template from a repeating series, in reading order: `[{A, 2}, {B, 1}]` makes A, A, B, A, A, B… across the sheet.
+ * With `same`, every card is also numbered 1, so each sheet is the same set of designs (no records needed).
+ */
+export function fillWithSeries(list: Placement[], series: { variantId: string; count: number }[], same: boolean): Placement[] {
+  const cycle = series.flatMap((s) => Array.from({ length: Math.max(0, Math.round(s.count)) }, () => s.variantId));
+  if (!cycle.length) return list;
+  const order = new Map(readingOrder(list).map((p, i) => [p.id, i]));
+  return list.map((p) => ({ ...p, variantId: cycle[(order.get(p.id) ?? 0) % cycle.length], ...(same ? { number: 1 } : {}) }));
+}

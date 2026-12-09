@@ -30,7 +30,12 @@ import { aabb, alignItems, boundsOf, centerOf, distributeItems, rotateAbout, typ
 import { applyMapping, boundFields, suggestMapping } from "./lib/mapping";
 import { MappingDialog } from "./components/MappingDialog";
 import { ImportDialog } from "./components/ImportDialog";
-import { downloadBlob, embeddedSize, loadProject, projectFile, projectFileName, readProjectAny, saveProject } from "./lib/storage";
+import { saveTo } from "./lib/locations";
+import { VariantBar } from "./components/VariantBar";
+import { cornerRadiusOf, finishFor, finishOf } from "./lib/finish";
+import { cardViewFlags, reviveCardView, type CardView } from "./lib/cardView";
+import { CardViewSwitch } from "./components/CardViewSwitch";
+import { embeddedSize, loadProject, projectFile, projectFileName, readProjectAny, saveProject } from "./lib/storage";
 import { SaveDialog } from "./components/SaveDialog";
 import { useImageLibrary } from "./hooks/useImageLibrary";
 import { ImageContext } from "./components/ImageContext";
@@ -191,9 +196,11 @@ function App() {
   const fields = useMemo(() => columnsOf(records), [records]);
   // Only records switched on in the Data table are previewed, laid out, counted and printed.
   const activeRecords = useMemo(() => {
+    // Designs that are pictures only print a number of copies of the sheet and need no data: that many blank records stand in.
+    if (D.copies) return Array.from({ length: D.copies }, (_, i) => ({ [ID]: `copy-${i + 1}` } as RecordRow));
     const included = records.filter(isIncluded);
     return mainSheet.sortField ? sortRows(included, mainSheet.sortField, mainSheet.sortDir ?? 1) : included;
-  }, [records, mainSheet.sortField, mainSheet.sortDir]);
+  }, [records, mainSheet.sortField, mainSheet.sortDir, D.copies]);
   const currentRecord = activeRecords[recordIndex] ?? {};
   // ── Sheets: every page that prints, in order. The sheet on screen decides which page design is being edited. ──
   const seq = useMemo(() => buildSequence(D.plan, D.sheets, D.template.width, D.template.height, activeRecords.length), [D.plan, D.sheets, D.template.width, D.template.height, activeRecords.length]);
@@ -253,14 +260,18 @@ function App() {
   // With several page designs the bleed must fit every one that prints, so it is held to the tightest.
   const usedSheets = [...new Set(seq.map((r) => r.pageId))].map((id) => D.sheets[id]).filter(Boolean);
   const bleedHeld = usedSheets.some((s) => !!s.placements) || usedSheets.length > 1; // no "widen the gaps" on hand-arranged or multi-page documents
+  const [cardViewPref, setCardView] = useStoredState<CardView>("sheetshow.cardView", "bleed", reviveCardView);
   const bleedIn = effectiveBleed(template, usedSheets, !!standardStock || bleedHeld);
   const bleedMax = maxBleed(usedSheets, template.width, template.height, template.shape === "round");
+  const templateFinish = finishOf(template);
+  const radiusIn = cornerRadiusOf(template);
+  const { view: cardView, showBleed, finish: shownFinish } = cardViewFlags(cardViewPref, templateFinish, bleedIn > 0);
   const bleedLimit = bleedLimits(usedSheets, template.width, template.height, template.shape === "round");
   const changeBleed = (bleed: Project["template"]["bleed"]) => {
     setTemplate((t) => ({ ...t, bleed }));
     if (bleed && !standardStock && !bleedHeld && !bleed.auto && bleed.policy === "grow") setSheet((s) => ({ ...s, ...gapsFor(s, bleed.amount) }));
   };
-  const { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, cardVariant, addCard, duplicateCard, deleteCard, resetToGrid, numberAll, selectCard, dropTemplate } = useCards({
+  const { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, cardVariant, addCard, duplicateCard, deleteCard, resetToGrid, numberAll, fillSeries, selectCard, dropTemplate } = useCards({
     D, template, sheet, activeId, workspace, instanceMode, away, zoom: view.zoom, seq, activeRecordCount: activeRecords.length,
     setSheetOf, setSheet, setSheetIndex, setRecordIndex, setInstanceMode, setInstanceSel, setInspectorOpen,
   });
@@ -396,6 +407,7 @@ function App() {
   /** Text with a white background, a thin frame and some padding: a ready-made box for notes and labels. */
   /** A circle is a square box with fully round corners: Circle and Square corners under Appearance switch it back and forth. */
   const addCircle = () => addItem({ id: uid(), type: "rect", x: 0.5, y: 0.4, w: 1, h: 1, fill: "#e9eee9", stroke: "#cbd5cc", radius: 50, radiusUnit: "pct", visible: true });
+  const addCode = () => addItem({ id: uid(), type: "code", x: 0.5, y: 0.4, w: 1, h: 1, code: { content: { kind: "url", value: "example.com" }, fg: "#000000", bg: "#ffffff" }, name: "QR code", visible: true });
   const addArrow = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, capEnd: "arrow", visible: true });
   const addLine = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, visible: true });
   const addShape = () => addItem({ id: uid(), type: "rect", x: 0.35, y: 0.35, w: 1.1, h: 0.65, fill: "#e9eee9", stroke: "#cbd5cc", visible: true });
@@ -433,7 +445,7 @@ function App() {
   // ── Template / page setup ───────────────────────────────────────────────
   const applyPreset = (preset: LabelPreset) => {
     // Template size and page layout change together, as a single undo step.
-    doc.set((d) => ({ ...d, template: { ...d.template, width: preset.width, height: preset.height }, sheets: { ...Object.fromEntries(Object.entries(d.sheets).map(([id, s]) => [id, { ...s, pageWidth: 8.5, pageHeight: 11 }])), [activeId]: { ...d.sheets[activeId], placements: undefined, pageWidth: 8.5, pageHeight: 11, columns: preset.columns, rows: preset.rows, gapX: preset.gapX, gapY: preset.gapY, marginX: preset.marginX, marginY: preset.marginY } } }));
+    doc.set((d) => ({ ...d, template: { ...d.template, width: preset.width, height: preset.height, shape: undefined, finish: finishFor(preset), cornerRadius: undefined }, sheets: { ...Object.fromEntries(Object.entries(d.sheets).map(([id, s]) => [id, { ...s, pageWidth: 8.5, pageHeight: 11 }])), [activeId]: { ...d.sheets[activeId], placements: undefined, pageWidth: 8.5, pageHeight: 11, columns: preset.columns, rows: preset.rows, gapX: preset.gapX, gapY: preset.gapY, marginX: preset.marginX, marginY: preset.marginY } } }));
     setViews((v) => ({ template: { ...v.template, fitted: false }, layout: { ...v.layout, fitted: false } }));
   };
 
@@ -489,9 +501,10 @@ function App() {
     catch (error) { window.alert(error instanceof Error ? error.message : "That project file could not be opened."); }
   };
   /** One .sheetshow file. When the project uses library pictures you choose whether they travel inside it (a larger file). */
-  const writeFile = async (options: { pictures: boolean; shrink: boolean }) => {
+  const writeFile = async (options: { pictures: boolean; shrink: boolean }, place = "device") => {
     dialogs.set("save", false);
-    downloadBlob(await projectFile(snapshot(), library.assets, library.blobOf, options), projectFileName(docName));
+    try { await saveTo(place, { name: projectFileName(docName), blob: await projectFile(snapshot(), library.assets, library.blobOf, options) }); }
+    catch (error) { window.alert(error instanceof Error ? error.message : "The project could not be saved."); }
   };
   const saveToFile = () => { if (library.assets.length) dialogs.set("save", true); else void writeFile({ pictures: false, shrink: false }); };
 
@@ -558,7 +571,6 @@ function App() {
   };
 
   // ── Print: mount every sheet, print, then unmount ───────────────────────
-  const [showBleed, setShowBleed] = useStoredState<boolean>("sheetshow.showBleed", true);
   const [helpTopic, setHelpTopic] = useState<string | undefined>();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -627,7 +639,7 @@ function App() {
   const renderSheet = (K: number) => {
     const ref = seq[K] ?? { pageId: mainId, base: 0, limit: 0, group: 0 };
     return (
-      <LayoutStage bleed={bleedIn} showBleed={showBleed} pageId={ref.pageId} base={ref.base} limit={ref.limit} arrange={arranging} selectedCard={cardSel?.page === ref.pageId ? cardSel.id : null} onSelectCard={(id) => selectCard(ref.pageId, id, K)} onMoveCard={(id, x, y) => moveCard(ref.pageId, id, x, y)} onNumberCard={(id, n) => numberCard(ref.pageId, id, n)} onRotateCard={(id) => rotateCard(ref.pageId, id, "next")} onCardDragEnd={doc.breakGroup} showOrder={showOrder}
+      <LayoutStage bleed={bleedIn} showBleed={showBleed} finish={shownFinish} radius={cardView === "bleed" ? 0 : radiusIn} pageId={ref.pageId} base={ref.base} limit={ref.limit} arrange={arranging} selectedCard={cardSel?.page === ref.pageId ? cardSel.id : null} onSelectCard={(id) => selectCard(ref.pageId, id, K)} onMoveCard={(id, x, y) => moveCard(ref.pageId, id, x, y)} onNumberCard={(id, n) => numberCard(ref.pageId, id, n)} onRotateCard={(id) => rotateCard(ref.pageId, id, "next")} onCardDragEnd={doc.breakGroup} showOrder={showOrder}
                     sheet={D.sheets[ref.pageId] ?? sheet} templateWidth={template.width} templateHeight={template.height} records={activeRecords} instanceFor={instanceFor}
                     pageNumber={K + 1} pageCount={pageCount} showGrid={showGrid} preview={preview}
                     offset={printer} edit={instanceMode} zoom={view.zoom} selected={instanceSel} editing={editingText}
@@ -667,10 +679,10 @@ function App() {
           showGrid={showGrid} onGrid={() => setShowGrid((v) => !v)}
           showRulers={showRulers} onRulers={() => setShowRulers((v) => !v)}
           snap={snap} onSnap={() => setSnap((v) => !v)} snapOptions={snapOptions} onSnapOptions={changeSnapOptions}
-          preview={preview} onPreview={() => setPreview((v) => !v)} hasBleed={bleedIn > 0} showBleed={showBleed} onShowBleed={() => setShowBleed(!showBleed)}
+          preview={preview} onPreview={() => setPreview((v) => !v)}
           multi={multiMode} onMulti={() => setMultiMode((v) => !v)}
           zoom={view.zoom} minZoom={minZoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset} onFit={fitView}
-          showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddArrow={addArrow} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
+          showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddArrow={addArrow} onAddCode={addCode} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
         />
 
         <div className={`content-frame${dataOpen ? " data-open" : ""}${inspectorOpen ? " inspector-open" : ""}${drawers.live ? " drawer-live" : ""}`} style={drawers.vars}>
@@ -689,6 +701,7 @@ function App() {
               {exitNote && !recMode && <div className="override-chip exit-note" role="status"><LayoutTemplate size={13} /> {exitNote}</div>}
               {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> <strong>{peeking ? "Previewing the original" : "Override mode"}</strong> <span className="chip-note">{peeking ? "view only" : "this record only"}</span> <button type="button" onClick={toggleOverride} title="Leave override mode and go back to editing the template. Your changes to this record are kept.">Exit</button></div>}
               {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><PencilLine size={13} /> Overriding a record · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
+              {(bleedIn > 0 || templateFinish !== "plain") && (workspace === "template" || (workspace === "layout" && preview)) && <CardViewSwitch value={cardView} finish={templateFinish} onChange={setCardView} />}
               <Viewport
                 containerRef={viewportRef}
                 minZoom={minZoom}
@@ -707,7 +720,7 @@ function App() {
                 paperClassName={`${preview && workspace === "layout" ? "preview" : ""}${stack ? " stack" : ""}${workspace === "template" && template.shape === "round" ? " round" : ""}`}
               >
                 {workspace === "template" ? (
-                  <TemplateStage showBleed={showBleed}
+                  <TemplateStage showBleed={showBleed} finish={shownFinish} radius={cardView === "bleed" ? 0 : radiusIn}
                     items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={template.width} height={template.height} zoom={view.zoom}
                     selectedIds={selectedIds} override={{ active: recMode, peek: peeking, onToggle: toggleOverride, onPeek: setPeekOriginal }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
                     cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit}
@@ -735,16 +748,14 @@ function App() {
               </Viewport>
 
               {workspace === "layout" && (
-                <div className="variant-bar" data-no-pan role="tablist" aria-label="Pages">
-                  {D.pages.map((p, i) => <button key={p.id} role="tab" aria-selected={p.id === activeId} className={p.id === activeId ? "variant-chip active" : "variant-chip"} onClick={() => goToPage(p.id)} title={`Show ${p.name}`}>{D.pages.length > 1 ? `${String.fromCharCode(65 + i)} · ${p.name}` : p.name}</button>)}
+                <VariantBar label="Pages" activeId={activeId} onPick={goToPage} tabs={D.pages.map((p, i) => ({ id: p.id, label: D.pages.length > 1 ? `${String.fromCharCode(65 + i)} · ${p.name}` : p.name, title: `Show ${p.name}` }))}>
                   <button className="variant-chip" onClick={() => addPage()} title="Add another page template: a letter, the back of a page, a second sheet style" aria-label="Add a page">+<Spark id="add-page" title="Add a page template" text="Make a second layout, like the back of a page or a letter, then choose what prints under What prints." /></button>
-                </div>
+                </VariantBar>
               )}
               {workspace === "template" && (
-                <div className="variant-bar" data-no-pan role="tablist" aria-label="Templates">
-                  {variants.map((v, i) => <button key={v.id} role="tab" aria-selected={v.id === variantId} className={v.id === variantId ? "variant-chip active" : "variant-chip"} onClick={() => { setActiveVariant(v.id); setSelectedIds([]); }} title={`Edit ${v.name}`}>{variants.length > 1 ? `${String.fromCharCode(65 + i)} · ${v.name}` : v.name}</button>)}
+                <VariantBar label="Templates" activeId={variantId} onPick={(id) => { setActiveVariant(id); setSelectedIds([]); }} tabs={variants.map((v, i) => ({ id: v.id, label: variants.length > 1 ? `${String.fromCharCode(65 + i)} · ${v.name}` : v.name, title: `Edit ${v.name}` }))}>
                   <button className="variant-chip" onClick={addVariant} title="Add another template, e.g. to alternate colors between records" aria-label="Add a template">+<Spark id="add-template" title="Alternate templates" text="Add a second design, then set rules for when it applies, like every other record, or if a conference attendee is a presenter." /></button>
-                </div>
+                </VariantBar>
               )}
               <div className="canvas-caption"><span>{caption.title}</span><span>{caption.detail}</span></div>
 
@@ -775,14 +786,14 @@ function App() {
               fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={imageTools}
               onDuplicate={duplicateSelected} onDelete={deleteSelected} onReorder={reorderLayer}
               groups={{ wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
-              templateWidth={template.width} templateHeight={template.height} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
+              templateWidth={template.width} templateHeight={template.height} templateRadius={radiusIn} onTemplateRadius={(cornerRadius) => setTemplate((t) => ({ ...t, cornerRadius }))} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
                 list: D.pages, activeId, plan: D.plan, summary: describePlan(D.plan, (id) => D.pages.find((x) => x.id === id)?.name ?? "Page", seq.length, activeRecords.length), sheetCount: seq.length, perSheet: Object.fromEntries(Object.keys(D.sheets).map((id) => [id, perSheetFor(id)])),
                 onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.map((p) => p.name), D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,
                 onAdd: () => addPage(), onPlan: setPlan,
               }} shared={mainSheet} onShared={(patch) => setMainSheet((s) => ({ ...s, ...patch }))}
               cards={{
                 custom: !!sheet.placements, mode: numberingMode(placements), count: slots, perSheet, selected: arranging ? selectedCard : null, templates: variants.map((v) => ({ id: v.id, name: v.name })),
-                onNumberAll: numberAll, onReset: () => resetToGrid(), onAdd: () => addCard(), onNumber: (n) => selectedCard && numberCard(cardPage, selectedCard.id, n), onTemplate: (id) => selectedCard && cardVariant(cardPage, selectedCard.id, id),
+                copies: D.copies, onCopies: (copies) => doc.set((d) => ({ ...d, copies })), onFill: fillSeries, onNumberAll: numberAll, onReset: () => resetToGrid(), onAdd: () => addCard(), onNumber: (n) => selectedCard && numberCard(cardPage, selectedCard.id, n), onTemplate: (id) => selectedCard && cardVariant(cardPage, selectedCard.id, id),
                 onPosition: (x, y) => selectedCard && moveCard(cardPage, selectedCard.id, x, y), onDuplicate: () => selectedCard && duplicateCard(cardPage, selectedCard.id), onRotate: (turn) => selectedCard && rotateCard(cardPage, selectedCard.id, turn), onDelete: () => selectedCard && deleteCard(cardPage, selectedCard.id),
               }} templateMargins={template.margins} onTemplateMargins={(margins) => setTemplate((t) => ({ ...t, margins }))} onPreset={applyPreset}
               sheet={sheet} onSheet={(patch) => ("pageWidth" in patch || "pageHeight" in patch ? setPaperSize(patch.pageWidth ?? sheet.pageWidth, patch.pageHeight ?? sheet.pageHeight) : setSheet((s) => ({ ...s, ...patch })))} pageCount={pageCount} overflow={overflow}

@@ -33,9 +33,10 @@ export function DropZone({ onIncoming, progress, compact }: Props) {
           <span>or click to choose files{" "}
             <button type="button" className="link-button" onClick={(e) => { e.stopPropagation(); folderRef.current?.click(); }}><FolderUp size={12} /> Choose a folder</button>
           </span>
+          <span className="formats">PNG · JPG · GIF · WebP · SVG · PDF · ZIP</span>
         </>
       )}
-      <input ref={fileRef} type="file" hidden multiple accept="image/*,.zip,.pdf,application/zip,application/pdf" onChange={(e) => { if (e.target.files?.length) onIncoming(incomingFromFiles(e.target.files)); e.target.value = ""; }} />
+      <input ref={fileRef} type="file" hidden multiple accept="image/*,.svg,image/svg+xml,.png,.jpg,.jpeg,.gif,.webp,.zip,.pdf,application/zip,application/pdf" onChange={(e) => { if (e.target.files?.length) onIncoming(incomingFromFiles(e.target.files)); e.target.value = ""; }} />
       <input ref={folderRef} type="file" hidden multiple {...({ webkitdirectory: "", directory: "" } as object)} onChange={(e) => { if (e.target.files?.length) onIncoming(incomingFromFiles(e.target.files)); e.target.value = ""; }} />
     </div>
   );

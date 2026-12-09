@@ -109,3 +109,9 @@
   .edit-bar{bottom:10px;padding:3px 4px}.edit-bar .tool-button{width:31px}
   .canvas-caption{top:14px;font-size:8px;gap:6px}
 }
+
+/* QR code inspector fields */
+.text-input{width:100%;min-height:32px;padding:6px 8px;border:1px solid #d6ddd5;border-radius:8px;background:#fff;font:inherit;font-size:12px;color:inherit;box-sizing:border-box}
+textarea.text-input{resize:vertical;min-height:60px}
+.code-says{word-break:break-all}
+@media (max-width:700px){.text-input{min-height:44px;font-size:16px}}

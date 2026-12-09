@@ -63,3 +63,10 @@
 .record-controls .tool-button{width:30px;height:30px;border:1px solid #e5e8e1;background:#fff}
 .record-select{display:flex;align-items:baseline;gap:5px;font-size:10px;color:#8f968d;min-width:96px;justify-content:center}
 .record-select strong{font-size:14px;color:#4c5c52;font-variant-numeric:tabular-nums}
+.canvas-frame{position:relative}
+.card-view-switch{position:absolute;left:10px;top:10px;z-index:6;display:inline-flex;padding:3px;gap:2px;background:#fffffff0;border:1px solid #d9dfd6;border-radius:999px;box-shadow:0 2px 8px #28382d1c}
+.card-view-switch button{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:#66736b;font-family:inherit;font-weight:600;font-size:12px;cursor:pointer}
+.card-view-switch button.active{background:#d77d4e;color:#fff}
+@media (max-width:620px){.card-view-switch button{padding:0 9px}.card-view-switch button span{font-size:11px}}
+@media (min-width:1000px){.card-view-switch button{min-height:32px}}
+@media (max-width:1100px){.card-view-switch{top:80px}}

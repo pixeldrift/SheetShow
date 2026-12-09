@@ -2,7 +2,7 @@
 
 SheetShow is a browser-based variable-data design and print tool. Create an individual item, connect its content to spreadsheet fields, arrange copies on a physical page, and preview the result across records.
 
-## Current foundation
+## What's shipped
 
 - React + TypeScript + Vite
 - CSV and TSV data import
@@ -28,6 +28,10 @@ SheetShow is a browser-based variable-data design and print tool. Create an indi
 - Conditional objects: show, hide or restyle any object by rule (e.g. a ribbon only for VIPs, a symbol by meal choice), with AND / OR / NOT conditions
 - Merge fields inside text in double braces, e.g. `{{city}}, {{state}} {{zip}}` or `${{price}}`, with conditions (`{{?title}}, {{title}}{{/}}`, `=`, `!=`, `contains`, `starts`, `ends`, `and`/`or`, `{{else}}`) and automatic space tidying
 - Picture color effects (hue, saturation, brightness, black and white, tint, fill, and cutting black or white out), All caps text, and renamable layers
+- Button pins: round templates (trim, safe area and bleed drawn as circles) in the common sizes, packed onto letter paper, with a "Vote for Pedro" sample; a canvas switch for Bleed, Face and a physical "finish" view (button bevel, card edge, glossy rounded-corner sticker, badge with lanyard slot) chosen automatically for Avery sheets and drawn in the app, with no pictures needed
+- Text on a curve: around a circle, outward or inward, hang from the top or bottom of the text, shifted to any angle, with mixed colors and styles, and one-click conversion to and from straight text
+- Print order: pick the pages that print and turn on **Collate by record** to print each record's pages together; Print and Save as PDF buttons; the Output tab shows every sheet
+- A Shapes menu (rectangle, circle, line, arrow) and keyboard shortcuts (copy, paste, duplicate, select all, undo, group…) listed in Help, opened from anywhere with `?`
 - Sortable, movable data columns (click a heading to sort, click again to reverse, drag to reorder); tracking and pair-kerning controls for text
 - A token-aware text editor: `{{tokens}}` show as chips (the one under the caret turns into editable text) or as color-coded plain text, switchable from a corner icon
 - Double-tap a text object to edit it right on the canvas (linked text switches to its `{{field}}` tokens while you edit)
@@ -90,74 +94,35 @@ All of these finish with the same choice: replace your records, add to them, or 
 
 ## Roadmap
 
-- [x] App foundation and visual workspace
-- [x] CSV/TSV import and field binding
-- [x] Inch-based template canvas
-- [x] Record preview and page layout modes
-- [x] Editable data table with per-record include/exclude
-- [x] Column mapping when importing a new data file
-- [x] **Variable images**
-  - [x] Image library: drop / browse / folder / zip / multi-select (stored in the browser), download all as a ZIP
-  - [x] Picture objects bound to a column or a filename/URL pattern, with `{{field|transform}}` variables and `||` fallbacks
-  - [x] Exact → normalized → fuzzy matching, a match-review screen with manual overrides, placeholder picture
-  - [x] Web sources via URL patterns (hotlinked, falling back to library pictures if a download fails)
-  - [x] Single-file projects (`.sheetshow`, JSON) that can carry the pictures inside them (optional, with shrinking); older .zip bundles still open; pre-print warning for pictures with no match
-  - [x] Download web pictures into the library (when the site allows it) and a print-time check that every web picture loads
-  - [ ] Focus-point cropping, picture thumbnails in the data table
-- [x] Corner radius (circles), frames, opacity, drop shadow and glow on pictures and shapes (shadow and opacity on text too)
-- [x] Text outline, overflow policies (shrink / truncate), and a text-fit audit
-- [x] Alternating templates and rule-based assignment; sort output by a field
-- [x] Per-record overrides on the page layout, with flags and revert
-- [x] Bleed: per-template bleed amount, automatic (half the gap) on Avery sheets, and limit-or-widen choice on custom layouts
-- [x] Hand-arranged pages: drag templates onto the sheet, numbered cards (same number = same record), order arrows
-  - [x] Turn cards in quarter turns
-  - [x] Several page designs and a print plan: packets of mixed pages per person or per set, odd/even alternation, front and back for duplex
-- [ ] Scannable codes (QR, Code 128) generated from data fields
-- [x] Printer calibration offset with saved printer settings and a calibration sheet
-- [x] Template gallery with built-in examples
-- [x] **Conditional objects and formatting** — rules on individual objects, in the spirit of conditional formatting in a spreadsheet
-  - [x] Show or hide any object based on a field; “Show only when…”, “Hide when…” and “Change its look when…” quick starts
-  - [x] Change color, fill, frame, opacity, bold/italic, font size, corner radius or replace the text based on a field
-  - [x] Conditions: is / is not / contains / doesn't contain / starts with / ends with / is one of / is empty / is not empty / greater, less (numbers, dates), combined with all (AND), any (OR) or none (NOT)
-  - [x] Several rules per object, “first match wins” or “all matches apply”, and “Otherwise”; live “applies to N of M records” counts
-  - [x] An override on one record beats a rule; renaming or re-mapping a column keeps rules connected
-  - [ ] Rules that swap a picture, or compare one field to another
-  - [ ] Conditions on a whole layer or group (when groups exist)
-- [x] Group and ungroup objects (single-level groups; resize scales text proportionally)
-  - [ ] Nested groups, and conditional rules that apply to a whole group
-- [ ] **Responsive layout with pinning** — objects that react to each other
-  - Pin an object to another (or to the template edge) with a gap, so when text grows or wraps the object below it moves down with it, and a short name pulls its neighbors in
-  - Stretch, hug-contents and fill behaviors for boxes, similar to auto-layout / constraints in design tools
-  - Pins respect groups and work together with text auto-fit and conditions
-- [x] **Basic drawing shapes**: circle (a box with round corners, switchable back) and a straight line with two draggable ends, thickness, solid/dashed/dotted, and arrow or dot ends; same effects, conditions and multi-select editing as other objects
-  - Deliberately not planned: multi-point lines, curves, polygons or Bézier editing. Anything more elaborate is drawn in a design app and brought in as a picture or PDF
-- [ ] **Icon library**: pick from a library of icons and set their color; icons can be driven by data like any other object
-- [x] Smart guides (snap to other objects' edges, centers and equal gaps)
-- [ ] “My templates”: save your own designs into the gallery from inside the app
-- [ ] Print-ready PDF export with embedded fonts
-- [ ] **Accounts and cloud projects** (the next big missing piece: start on a phone, finish on a computer)
-  - [x] Single-file save and open (`.sheetshow`), with an option to include pictures (and shrink them)
-  - [ ] Save to your own Google Drive: sign in with Google, save and reopen the same file from anywhere (needs a Google Cloud OAuth client ID)
-  - Sign in, and save projects to your account instead of downloading a zip; open the same project on any device
-  - A single-file project format: one self-contained text file (JSON or XML) with no zip, for download, backup and sharing. Pictures are the catch: either embed them in the file (small ones, as data) or keep them in account storage and reference them
-  - Autosave to the cloud with a visible saved/unsaved state, and a project list (rename, duplicate, delete, recent)
-  - Offline-friendly: keep working with no connection and sync when it returns; today's browser autosave stays as the fallback
+What is still ahead. Everything above under "What's shipped" is done.
+
+### Next
+- [ ] **Save your work anywhere** (the most important gap): start on a phone, finish on a computer. Today projects autosave in the browser and download as a single `.sheetshow` file (optionally with pictures inside)
+  - The hooks are in place: `src/lib/locations.ts` lists the places a project can be saved to, and Google Drive shows as "coming soon" in the project menu and the Save dialog. A new place is one more entry there
+  - Either save to the person's own Google Drive (sign in with Google; needs a Google Cloud OAuth client ID; no accounts or storage to run) or create user accounts with projects stored on a server. See the notes below the list
+  - Autosave to the cloud with a visible saved/unsaved state, a project list (rename, duplicate, delete, recent), offline-friendly with sync when the connection returns
   - Sharing a read-only link or a copy of a project (later)
-- [ ] **BirdBox integration** (aviary management app): embed SheetShow inside BirdBox while the standalone app keeps improving
-  - One shared core, two thin shells: the editor ships as a package/module with host adapters (data source, project storage, user, image storage, theme, navigation), so BirdBox supplies its own versions of those and never forks the editor
-  - Customizations live in BirdBox's adapters and configuration, never in editor files, so updates to SheetShow flow in with a version bump
-  - See [docs/parallel-development.md](docs/parallel-development.md)
-- [ ] Hierarchical data adapters and **BirdBox action codes**
-  - Codes and special fields that deep-link to a specific BirdBox record, or trigger an action
-    (log a cage cleaning, a feeding, opening the last bag of pellets).
-  - Designed as a general “action code” concept — a code carries a record reference plus an optional
-    action — so the editor stays app-agnostic and BirdBox is one adapter among several.
+- [ ] Code 128 barcodes (QR codes shipped: see `lib/codeContent.ts` for what a code says and `lib/qr.ts` for drawing it)
+- [x] SVG artwork imports, places on the canvas, and is listed with the other formats (print and QR-logo use still to be checked)
+- [ ] Print-ready PDF export with embedded fonts (today Save as PDF uses the browser's print window)
+- [ ] “My templates”: save your own designs into the gallery from inside the app
 - [ ] **More Avery templates** (labels, cards, badges, tags, plus a few other brands' equivalents), searchable by number and by size
-- [ ] **UI cleanup** for a simpler, more consistent experience: one name per concept everywhere, consistent button and section patterns, fewer places to look, the summary line and "Ready to print?" check, the "next step" pill, a mobile-first audit at 390px, and a fuller wording sweep
-- [ ] **Rework the per-record override interface** (the data is fine; the UI for finding, making and reviewing overrides needs a rethink)
-- [x] Page view showing every sheet in a scrolling column or a grid, as well as one sheet at a time
-- [x] Output tab: every sheet that will print, grouped by packet
-- [ ] Curved text (low priority)
+- [ ] **Icon library**: pick from a library of icons and set their color; icons can be driven by data like any other object
+- [ ] **UI cleanup**: one name per concept everywhere, consistent button and section patterns, fewer places to look, the summary line and "Ready to print?" check, the "next step"
+- [ ] Linked text boxes and continuation pages for longer documents
+
+### Later
+- [ ] **Responsive layout with pinning**: pin an object to another (or to the template edge) with a gap, so when text grows or wraps the object below it moves with it; stretch, hug-contents and fill behaviors, working with groups, auto-fit and conditions
+- [ ] **BirdBox integration**: embed SheetShow inside BirdBox while the standalone app keeps improving. One shared core, two thin shells: the editor ships as a package with host adapters (data source, project storage, user, image storage, theme, navigation), and customizations live in BirdBox's adapters, never in editor files. See [docs/parallel-development.md](docs/parallel-development.md)
+- [ ] Hierarchical data adapters and **BirdBox action codes**: codes that deep-link to a BirdBox record or trigger an action (log a cage cleaning, a feeding). Designed as a general "action code" concept so the editor stays app-agnostic
+
+### Smaller leftovers
+- [ ] Focus-point cropping and picture thumbnails in the data table
+- [ ] Rules that swap a picture, or compare one field to another
+- [ ] Conditions on a whole layer or group; nested groups
+- [ ] Curved text: autoscale between a start and end angle
+- [ ] Cut guides and crop marks for round cards
+- Deliberately not planned: multi-point lines, polygons or Bézier editing. Anything more elaborate is drawn in a design app and brought in as a picture or PDF
 
 ## License
 

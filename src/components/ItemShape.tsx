@@ -2,12 +2,16 @@ import { useEffect, useId, useState } from "react";
 import type { DesignItem, RecordMeta, RecordRow } from "../types";
 import { useImages } from "./ImageContext";
 import { useCardShape } from "./CardShape";
+import { FinishOverlay } from "./FinishOverlay";
+import type { Finish } from "../lib/finish";
 import { curvePath } from "../lib/curve";
 import { cornerRadii, isUniform, paddingsOf, roundedRectPath, type Radii } from "../lib/shape";
 import { fieldDisplayName } from "../lib/data";
 import { PX_PER_IN, valueFor, valueWithMap } from "../lib/data";
 import { fontStack } from "../lib/fonts";
 import { layoutText, richFont, spacingPx, type TextLayout } from "../lib/text";
+import { CodeShape } from "./CodeShape";
+import { codeText } from "../lib/codeText";
 import { ImageFxFilter, hasImageFx } from "./ImageFxFilter";
 import { pictureRect, rememberSize, useNaturalSize, visibleCrop, type Crop } from "../lib/crop";
 
@@ -186,6 +190,7 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
           );
         })()}
         {item.type === "rect" && outlineShape(strokePx / 2, { fill: item.fill ?? "#e9eee9", stroke: hasStroke ? item.stroke : "none", strokeWidth: strokePx, ...dash })}
+        {item.type === "code" && item.code && <CodeShape spec={item.code} text={codeText(item.code, record, meta)} w={w} h={boxH} logoUrl={images.urlFor(item.assetId)} />}
         {item.type === "image" && (
           <>
             {cropMode && cropSize && urls[0] && (() => {
@@ -269,22 +274,25 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
 }
 
 /** A full template rendered at natural size, clipped to its bounds. In page edit mode its items can be picked. */
-export function TemplateThumbnail({ items, record, meta, width, height, bleed = 0, interactive, quiet, selectedItemId, overriddenIds, zoom }: {
+export function TemplateThumbnail({ items, record, meta, width, height, bleed = 0, finish, radius = 0, interactive, quiet, selectedItemId, overriddenIds, zoom }: {
   items: DesignItem[]; record: RecordRow; meta: RecordMeta; width: number; height: number; /** Artwork may run this far (inches) past the trim edge. */ bleed?: number;
+  /** The physical look drawn over the face (never printed). */ finish?: Finish; /** Round the face's corners (inches); only for previews, never for printing. */ radius?: number;
   interactive?: boolean; quiet?: boolean; selectedItemId?: string | null; overriddenIds?: Set<string>; zoom?: number;
 }) {
   const round = useCardShape(), clipId = useId();
+  const rx = radius * PX_PER_IN;
   const r = (width / 2 + bleed) * PX_PER_IN;
   return (
     <svg className="template-thumb" width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} viewBox={`${-bleed * PX_PER_IN} ${-bleed * PX_PER_IN} ${(width + bleed * 2) * PX_PER_IN} ${(height + bleed * 2) * PX_PER_IN}`}
       style={bleed ? { position: "absolute", left: -bleed * PX_PER_IN, top: -bleed * PX_PER_IN } : undefined}>
-      {round && <defs><clipPath id={clipId}><circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={r} /></clipPath></defs>}
-      <g clipPath={round ? `url(#${clipId})` : undefined}>
+      {(round || rx > 0) && <defs><clipPath id={clipId}>{round ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={r} /> : <rect width={width * PX_PER_IN} height={height * PX_PER_IN} rx={rx} />}</clipPath></defs>}
+      <g clipPath={round || rx > 0 ? `url(#${clipId})` : undefined}>
         {items.filter((item) => item.visible !== false && !item.reference).map((item) => (
           <ItemShape key={item.id} item={item} record={record} meta={meta} interactive={interactive} quiet={quiet} zoom={zoom}
             outline={interactive && selectedItemId === item.id ? "primary" : undefined} overridden={overriddenIds?.has(item.id)} />
         ))}
       </g>
+      {finish && <FinishOverlay finish={finish} w={width * PX_PER_IN} h={height * PX_PER_IN} radius={radius} />}
     </svg>
   );
 }

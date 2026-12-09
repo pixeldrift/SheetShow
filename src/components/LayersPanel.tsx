@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
-import { ChevronDown, ChevronsUpDown, Database, Eye, EyeOff, FileImage, Filter, Group, Hash, Lock, Minus, Square, Type, Unlock } from "lucide-react";
+import { ChevronDown, ChevronsUpDown, Database, Eye, EyeOff, FileImage, Filter, Group, Hash, Lock, Minus, QrCode, Square, Type, Unlock } from "lucide-react";
 import type { DesignItem } from "../types";
 import { fieldDisplayName } from "../lib/data";
 import { isLinked } from "./ItemShape";
 
 export const kindIcon = (item: DesignItem, size = 14) =>
-  item.type === "text" ? (item.field?.startsWith("__") ? <Hash size={size} /> : <Type size={size} />) : item.type === "image" ? <FileImage size={size} /> : item.type === "line" ? <Minus size={size} /> : <Square size={size} />;
-export const layerLabel = (item: DesignItem) => (item.name?.trim() ? item.name.trim() : item.field ? fieldDisplayName(item.field) : item.text || item.assetName || (item.type === "rect" ? "Shape" : item.type === "line" ? "Line" : "Item"));
+  item.type === "text" ? (item.field?.startsWith("__") ? <Hash size={size} /> : <Type size={size} />) : item.type === "image" ? <FileImage size={size} /> : item.type === "line" ? <Minus size={size} /> : item.type === "code" ? <QrCode size={size} /> : <Square size={size} />;
+export const layerLabel = (item: DesignItem) => (item.name?.trim() ? item.name.trim() : item.field ? fieldDisplayName(item.field) : item.text || item.assetName || (item.type === "rect" ? "Shape" : item.type === "line" ? "Line" : item.type === "code" ? "QR code" : "Item"));
 
 type Props = {
   items: DesignItem[];
