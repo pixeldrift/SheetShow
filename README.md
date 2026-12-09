@@ -28,7 +28,7 @@ SheetShow is a browser-based variable-data design and print tool. Create an indi
 - Conditional objects: show, hide or restyle any object by rule (e.g. a ribbon only for VIPs, a symbol by meal choice), with AND / OR / NOT conditions
 - Merge fields inside text in double braces, e.g. `{{city}}, {{state}} {{zip}}` or `${{price}}`, with conditions (`{{?title}}, {{title}}{{/}}`, `=`, `!=`, `contains`, `starts`, `ends`, `and`/`or`, `{{else}}`) and automatic space tidying
 - Picture color effects (hue, saturation, brightness, black and white, tint, fill, and cutting black or white out), All caps text, and renamable layers
-- Button pins: round templates (trim, safe area and bleed drawn as circles) in the common sizes, packed onto letter paper, with a "Vote for Pedro" sample; a Bleed toggle faded in the editor and hidden in the preview
+- Button pins: round templates (trim, safe area and bleed drawn as circles) in the common sizes, packed onto letter paper, with a "Vote for Pedro" sample; a canvas switch for Bleed, Face and a shaded Button view (bevel and highlight drawn in the app, no picture needed)
 - Text on a curve: around a circle, outward or inward, hang from the top or bottom of the text, shifted to any angle, with mixed colors and styles, and one-click conversion to and from straight text
 - Print order: pick the pages that print and turn on **Collate by record** to print each record's pages together; Print and Save as PDF buttons; the Output tab shows every sheet
 - A Shapes menu (rectangle, circle, line, arrow) and keyboard shortcuts (copy, paste, duplicate, select all, undo, group…) listed in Help, opened from anywhere with `?`

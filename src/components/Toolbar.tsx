@@ -17,8 +17,6 @@ type Props = {
   onFit: () => void;
   zoom: number; minZoom?: number; onZoom: (zoom: number) => void; onZoomPreset: () => void;
   multi: boolean; onMulti: () => void;
-  /** Show or hide the bleed: faded in the editor, and in the print preview whether artwork past the finished edge shows. */
-  hasBleed?: boolean; showBleed?: boolean; onShowBleed?: () => void;
   /** Page layout: arrows from card to card in record order, and a quick way to add a card. */
   showOrder?: boolean; onShowOrder?: () => void; onAddCard?: () => void;
   onAddText: () => void; onAddShape: () => void; onAddCircle: () => void; onAddLine: () => void; onAddArrow: () => void; onAddImage: () => void; onAddReference: () => void;
@@ -78,7 +76,6 @@ export function Toolbar(p: Props) {
           <button ref={snapRef} className="tool-button split-caret" title="Choose what snaps" aria-label="Snapping options" aria-haspopup="menu" aria-expanded={!!snapAt} onClick={() => { const r = snapRef.current?.getBoundingClientRect(); setSnapAt(snapAt || !r ? null : { x: r.left, y: r.bottom + 6 }); }}><ChevronDown size={11} /></button>
         </span>
         {p.workspace === "layout" && p.onShowOrder && toggle(!!p.showOrder, "Show the order: thin arrows from card to card in the order their records come (dotted between copies of the same record)", p.onShowOrder, <><Route size={16} /><Spark id="order" title="See the record order" text="Draws thin arrows from card to card in the order their records come. Dotted arrows join cards that show the same record." /></>, "Order")}
-        {p.hasBleed && p.onShowBleed && toggle(!!p.showBleed, "Show the bleed: the extra artwork past the finished edge (faded while designing; hidden in the preview to see the finished piece)", p.onShowBleed, <Maximize size={15} />, "Bleed")}
         {toggle(p.preview, "Print preview", p.onPreview, <FileSearch size={16} />, "Preview")}
       </div>
       {p.workspace === "layout" && p.onPageView && (

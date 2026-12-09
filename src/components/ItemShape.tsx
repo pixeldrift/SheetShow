@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import type { DesignItem, RecordMeta, RecordRow } from "../types";
 import { useImages } from "./ImageContext";
 import { useCardShape } from "./CardShape";
+import { ButtonShading } from "./ButtonShading";
 import { curvePath } from "../lib/curve";
 import { cornerRadii, isUniform, paddingsOf, roundedRectPath, type Radii } from "../lib/shape";
 import { fieldDisplayName } from "../lib/data";
@@ -269,8 +270,9 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
 }
 
 /** A full template rendered at natural size, clipped to its bounds. In page edit mode its items can be picked. */
-export function TemplateThumbnail({ items, record, meta, width, height, bleed = 0, interactive, quiet, selectedItemId, overriddenIds, zoom }: {
+export function TemplateThumbnail({ items, record, meta, width, height, bleed = 0, shaded, interactive, quiet, selectedItemId, overriddenIds, zoom }: {
   items: DesignItem[]; record: RecordRow; meta: RecordMeta; width: number; height: number; /** Artwork may run this far (inches) past the trim edge. */ bleed?: number;
+  /** Round templates only: the pressed-pin bevel and highlight over the face. */ shaded?: boolean;
   interactive?: boolean; quiet?: boolean; selectedItemId?: string | null; overriddenIds?: Set<string>; zoom?: number;
 }) {
   const round = useCardShape(), clipId = useId();
@@ -285,6 +287,7 @@ export function TemplateThumbnail({ items, record, meta, width, height, bleed = 
             outline={interactive && selectedItemId === item.id ? "primary" : undefined} overridden={overriddenIds?.has(item.id)} />
         ))}
       </g>
+      {round && shaded && <ButtonShading cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={(width / 2) * PX_PER_IN} />}
     </svg>
   );
 }
