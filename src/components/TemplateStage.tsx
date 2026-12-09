@@ -397,8 +397,8 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
       {finish && <FinishOverlay finish={finish} w={width * PX_PER_IN} h={height * PX_PER_IN} radius={radius} />}
       {!preview && margins && (margins.top || margins.right || margins.bottom || margins.left) ? (
         isRound
-          ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={Math.max(0, width / 2 - Math.max(margins.top, margins.right, margins.bottom, margins.left)) * PX_PER_IN} fill="none" stroke="#2f7f78" strokeWidth="1" strokeDasharray="5 4" opacity="0.7" pointerEvents="none" />
-          : <rect x={margins.left * PX_PER_IN} y={margins.top * PX_PER_IN} width={Math.max(0, width - margins.left - margins.right) * PX_PER_IN} height={Math.max(0, height - margins.top - margins.bottom) * PX_PER_IN} fill="none" stroke="#2f7f78" strokeWidth="1" strokeDasharray="5 4" opacity="0.7" pointerEvents="none" />
+          ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={Math.max(0, width / 2 - Math.max(margins.top, margins.right, margins.bottom, margins.left)) * PX_PER_IN} fill="none" stroke="#2f7f78" strokeWidth="0.75" strokeDasharray="4 4" opacity="0.4" pointerEvents="none" />
+          : <rect x={margins.left * PX_PER_IN} y={margins.top * PX_PER_IN} width={Math.max(0, width - margins.left - margins.right) * PX_PER_IN} height={Math.max(0, height - margins.top - margins.bottom) * PX_PER_IN} fill="none" stroke="#2f7f78" strokeWidth="0.75" strokeDasharray="4 4" opacity="0.4" pointerEvents="none" />
       ) : null}
       {!preview && bleed > 0 && (() => {
         const P = PX_PER_IN, cx = (width / 2) * P, cy = (height / 2) * P, R = (width / 2 + bleed) * P, r = (width / 2) * P;
@@ -410,6 +410,8 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
             {/* The bleed band is faded, so what stays after the cut is easy to tell from the extra that wraps around the edge. */}
             <path d={`${outer}${inner}`} fillRule="evenodd" fill="#fff" fillOpacity="0.5" />
         // Drawn over the artwork so the edge is always visible: a long-dash-and-dot amber line with a pale halo, so it reads differently from the solid orange selection and ruler guides, the pink snap lines and the violet margin guide.
+            {/* The finished edge: a solid line, so the real face is never mistaken for the fainter safe-margin guide. */}
+            <path d={inner} stroke="#34443d" strokeWidth={1.5 / zoom} />
             <path d={outer} stroke="#fff" strokeOpacity="0.85" strokeWidth={3 / zoom} />
             <path d={outer} {...dash} />
           </g>
