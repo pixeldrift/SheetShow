@@ -230,6 +230,10 @@ export type RuleStyle = Partial<Pick<DesignItem, "color" | "fill" | "stroke" | "
 export type ConditionalRule = { id: string; when: ConditionGroup | null; effects: { visible?: boolean; set?: RuleStyle } };
 
 export type CodeSpec = {
+  /** QR code (default) or a Code 128 barcode, which says plain text. */
+  symbology?: "qr" | "code128";
+  /** Barcode: print the text under the bars. */
+  showText?: boolean;
   content: CodeContent;
   ecc?: Ecc;
   shape?: ModuleShape;

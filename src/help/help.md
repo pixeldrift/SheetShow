@@ -129,6 +129,10 @@ Open **Shapes** and choose **QR code**. In Properties, pick what the code says (
 
 Change the dot shape and colors under **Code look**. To put a logo in the middle, choose one from your picture library under **Logo in the middle**; the code switches to high error correction so it still scans. Keep a dark code on a light background, leave a little blank border around the code, and always scan a printed sample before printing a full run. Accents and other languages work. If a record's text is too long for a code, Properties warns you and the pre-print check counts it.
 
+### Barcodes
+
+Choose **Shapes → Barcode** for a Code 128 barcode, the kind most scanners and inventory systems read. It says plain text or numbers (letters, digits and common symbols, no accents), and `{{field}}` tags work, so each record can have its own number. You can switch a code between QR and Barcode under **Code type**. Keep the barcode wide, dark on light, with blank space on both sides, and test-scan a printed sample.
+
 ## Making decisions from your data
 
 - **Alternating templates**: make a second template (the **+** under the canvas) and say which records use it: odd, even, every third, or when a field equals something. Handy for alternating colors or different ticket types.

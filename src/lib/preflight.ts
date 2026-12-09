@@ -1,8 +1,7 @@
 import type { DesignItem, RecordMeta, RecordRow } from "../types";
 import { isWebUrl, type Resolver } from "./images";
 import { instanceIssues } from "./audit";
-import { codeText } from "./codeText";
-import { qrProblem } from "./qr";
+import { codeProblem, codeText } from "./codeText";
 import { checkImageUrls } from "./webImages";
 
 export type PreflightInput = {
@@ -30,7 +29,7 @@ export async function preflight(input: PreflightInput): Promise<string[]> {
     const items = input.itemsFor(record, index);
     textProblems += instanceIssues(items, record, input.metaFor(index), input.card).length;
     for (const item of items) {
-      if (item.type === "code" && item.code && item.visible !== false && qrProblem(codeText(item.code, record, input.metaFor(index)), item.code.ecc ?? (item.assetId ? "H" : "M"))) codeProblems++;
+      if (item.type === "code" && item.code && item.visible !== false && codeProblem(item.code, codeText(item.code, record, input.metaFor(index)), !!item.assetId)) codeProblems++;
       if (item.type !== "image" || item.visible === false || !item.imageSource) continue;
       const match = input.resolver.resolve(item, record);
       const chain = [match, ...match.alternates].filter((m) => m.kind !== "none");
@@ -46,7 +45,7 @@ export async function preflight(input: PreflightInput): Promise<string[]> {
     brokenWeb && `${brokenWeb} web picture${brokenWeb === 1 ? "" : "s"} couldn’t be loaded`,
     noMatch && `${noMatch} picture${noMatch === 1 ? "" : "s"} ${noMatch === 1 ? "has" : "have"} no match`,
     textProblems && `${textProblems} text${textProblems === 1 ? "" : "s"} ${textProblems === 1 ? "doesn’t" : "don’t"} fit ${textProblems === 1 ? "its" : "their"} box`,
-    codeProblems && `${codeProblems} QR code${codeProblems === 1 ? "" : "s"} ${codeProblems === 1 ? "has" : "have"} text too long to scan`,
+    codeProblems && `${codeProblems} code${codeProblems === 1 ? "" : "s"} (QR or barcode) ${codeProblems === 1 ? "has" : "have"} text that can’t be scanned`,
   ].filter(Boolean) as string[];
 }
 
