@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Download, Search, Trash2, X } from "lucide-react";
+import { Database, Download, Search, Trash2, X } from "lucide-react";
 import type { Asset } from "../types";
 import type { ImageLibrary, ImportReport } from "../hooks/useImageLibrary";
 import type { Incoming } from "../lib/importImages";
@@ -89,6 +89,16 @@ export function ImageLibraryDialog({ library, onPick, title = "Image library", o
               </div>
             </>
           )}
+          {onInsertDataDriven && (
+            <section className="data-picture-card" aria-label="Pictures that change with your data">
+              <Database size={18} aria-hidden="true" />
+              <div>
+                <strong>Different picture for each record?</strong>
+                <p>Instead of one picture, add a frame that finds the right picture for every record, matched by a column in your data (like a photo named after each person).</p>
+                <button className="button" onClick={onInsertDataDriven}>Set up a data-driven picture…</button>
+              </div>
+            </section>
+          )}
         </div>
 
         <div className="dialog-foot">
@@ -99,8 +109,7 @@ export function ImageLibraryDialog({ library, onPick, title = "Image library", o
             </>
           )}
           <span className="spacer" />
-          {onInsertDataDriven && <button className="button button-primary" onClick={onInsertDataDriven}>Insert data-driven picture</button>}
-          {!onInsertDataDriven && <button className="button" onClick={onClose}>Done</button>}
+          <button className="button button-primary" onClick={onClose}>{onPick ? "Cancel" : "Done"}</button>
         </div>
       </div>
     </div>
