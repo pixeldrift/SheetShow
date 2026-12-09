@@ -10,6 +10,7 @@ import { fontSizePx } from "../lib/text";
 import { incomingFromDrop, type Incoming } from "../lib/importImages";
 import { TemplateThumbnail } from "./ItemShape";
 import { useCardShape } from "./CardShape";
+import type { Finish } from "../lib/finish";
 import { SheetView } from "./SheetView";
 import { cropMarkLines, footprint, placementsOf, recordAt, sequence } from "../lib/placements";
 import { smartSnap } from "../lib/smartSnap";
@@ -42,8 +43,8 @@ type Props = {
   bleed?: number;
   /** In preview: false trims every card at the finished edge (the bleed is hidden). */
   showBleed?: boolean;
-  /** In preview of a round template: the pressed-pin look. */
-  shaded?: boolean;
+  /** In preview: the physical look over each card. */
+  finish?: Finish;
   /** Printer calibration: shifts every slot (and the crop marks) by this many inches. */
   offset?: { x: number; y: number };
   selected?: InstanceSelection | null;
@@ -108,7 +109,7 @@ export function LayoutStage(p: Props) {
 
   // Preview and print draw the sheet with the plain renderer, so what you preview is what the print run and a host would draw.
   if (preview && !(p.arrange && p.selectedCard)) {
-    return <SheetView sheet={sheet} templateWidth={templateWidth} templateHeight={templateHeight} records={records} instanceFor={p.instanceFor} pageId={p.pageId} base={p.base} limit={p.limit} pageNumber={p.pageNumber} pageCount={p.pageCount} bleed={shownBleed} shaded={p.shaded} offset={p.offset} zoom={p.zoom} />;
+    return <SheetView sheet={sheet} templateWidth={templateWidth} templateHeight={templateHeight} records={records} instanceFor={p.instanceFor} pageId={p.pageId} base={p.base} limit={p.limit} pageNumber={p.pageNumber} pageCount={p.pageCount} bleed={shownBleed} finish={p.finish} offset={p.offset} zoom={p.zoom} />;
   }
 
   return (

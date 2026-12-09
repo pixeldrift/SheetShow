@@ -1,20 +1,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cardViewFlags, isCardView } from "../src/lib/cardView";
+import { cardViewFlags, reviveCardView } from "../src/lib/cardView";
+import { finishFor, finishOf } from "../src/lib/finish";
+import { averyPresets } from "../src/lib/data";
 
-test("round templates have three views and shade only in the button view", () => {
-  assert.deepEqual(cardViewFlags("bleed", true, true), { view: "bleed", showBleed: true, shaded: false });
-  assert.deepEqual(cardViewFlags("face", true, true), { view: "face", showBleed: false, shaded: false });
-  assert.deepEqual(cardViewFlags("button", true, true), { view: "button", showBleed: false, shaded: true });
+test("a template with a finish has three views and shows the finish only in the third", () => {
+  assert.deepEqual(cardViewFlags("bleed", "button", true), { view: "bleed", showBleed: true, finish: undefined });
+  assert.deepEqual(cardViewFlags("face", "card", true), { view: "face", showBleed: false, finish: undefined });
+  assert.deepEqual(cardViewFlags("finish", "badge", true), { view: "finish", showBleed: false, finish: "badge" });
 });
 
-test("a rectangle falls back from the button view to the face, and has no bleed to show without one", () => {
-  assert.equal(cardViewFlags("button", false, true).view, "face");
-  assert.equal(cardViewFlags("button", false, true).shaded, false);
-  assert.equal(cardViewFlags("bleed", false, false).showBleed, false);
+test("a plain template falls back from the finish view to the face, and has no bleed to show without one", () => {
+  assert.equal(cardViewFlags("finish", "plain", true).view, "face");
+  assert.equal(cardViewFlags("finish", "plain", true).finish, undefined);
+  assert.equal(cardViewFlags("bleed", "card", false).showBleed, false);
 });
 
-test("stored values that are not views are ignored", () => {
-  assert.equal(isCardView("face"), true);
-  assert.equal(isCardView("nope"), false);
+test("stored views from before the rename still work, and junk is ignored", () => {
+  assert.equal(reviveCardView("button"), "finish");
+  assert.equal(reviveCardView("face"), "face");
+  assert.equal(reviveCardView("nope"), "bleed");
+});
+
+test("a round template is a button unless told otherwise, and every Avery sheet gets a finish that fits", () => {
+  assert.equal(finishOf({ shape: "round" }), "button");
+  assert.equal(finishOf({ shape: "round", finish: "sticker" }), "sticker");
+  assert.equal(finishOf({}), "plain");
+  const by = Object.fromEntries(averyPresets.map((p) => [p.code, finishFor(p)]));
+  assert.equal(by["5390"], "badge");
+  assert.equal(by["8371"], "card");
+  assert.equal(by["5160"], "sticker");
+  assert.equal(by["5195"], "sticker");
+  assert.ok(averyPresets.every((p) => finishFor(p) !== "plain"), "no Avery sheet is left plain");
 });

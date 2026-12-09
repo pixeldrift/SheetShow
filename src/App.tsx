@@ -31,7 +31,8 @@ import { applyMapping, boundFields, suggestMapping } from "./lib/mapping";
 import { MappingDialog } from "./components/MappingDialog";
 import { ImportDialog } from "./components/ImportDialog";
 import { saveTo } from "./lib/locations";
-import { cardViewFlags, isCardView, type CardView } from "./lib/cardView";
+import { finishFor, finishOf } from "./lib/finish";
+import { cardViewFlags, reviveCardView, type CardView } from "./lib/cardView";
 import { CardViewSwitch } from "./components/CardViewSwitch";
 import { embeddedSize, loadProject, projectFile, projectFileName, readProjectAny, saveProject } from "./lib/storage";
 import { SaveDialog } from "./components/SaveDialog";
@@ -256,10 +257,11 @@ function App() {
   // With several page designs the bleed must fit every one that prints, so it is held to the tightest.
   const usedSheets = [...new Set(seq.map((r) => r.pageId))].map((id) => D.sheets[id]).filter(Boolean);
   const bleedHeld = usedSheets.some((s) => !!s.placements) || usedSheets.length > 1; // no "widen the gaps" on hand-arranged or multi-page documents
-  const [cardViewPref, setCardView] = useStoredState<CardView>("sheetshow.cardView", "bleed", (v) => (isCardView(v) ? v : "bleed"));
+  const [cardViewPref, setCardView] = useStoredState<CardView>("sheetshow.cardView", "bleed", reviveCardView);
   const bleedIn = effectiveBleed(template, usedSheets, !!standardStock || bleedHeld);
   const bleedMax = maxBleed(usedSheets, template.width, template.height, template.shape === "round");
-  const { view: cardView, showBleed, shaded } = cardViewFlags(cardViewPref, template.shape === "round", bleedIn > 0);
+  const templateFinish = finishOf(template);
+  const { view: cardView, showBleed, finish: shownFinish } = cardViewFlags(cardViewPref, templateFinish, bleedIn > 0);
   const bleedLimit = bleedLimits(usedSheets, template.width, template.height, template.shape === "round");
   const changeBleed = (bleed: Project["template"]["bleed"]) => {
     setTemplate((t) => ({ ...t, bleed }));
@@ -438,7 +440,7 @@ function App() {
   // ── Template / page setup ───────────────────────────────────────────────
   const applyPreset = (preset: LabelPreset) => {
     // Template size and page layout change together, as a single undo step.
-    doc.set((d) => ({ ...d, template: { ...d.template, width: preset.width, height: preset.height }, sheets: { ...Object.fromEntries(Object.entries(d.sheets).map(([id, s]) => [id, { ...s, pageWidth: 8.5, pageHeight: 11 }])), [activeId]: { ...d.sheets[activeId], placements: undefined, pageWidth: 8.5, pageHeight: 11, columns: preset.columns, rows: preset.rows, gapX: preset.gapX, gapY: preset.gapY, marginX: preset.marginX, marginY: preset.marginY } } }));
+    doc.set((d) => ({ ...d, template: { ...d.template, width: preset.width, height: preset.height, shape: undefined, finish: finishFor(preset) }, sheets: { ...Object.fromEntries(Object.entries(d.sheets).map(([id, s]) => [id, { ...s, pageWidth: 8.5, pageHeight: 11 }])), [activeId]: { ...d.sheets[activeId], placements: undefined, pageWidth: 8.5, pageHeight: 11, columns: preset.columns, rows: preset.rows, gapX: preset.gapX, gapY: preset.gapY, marginX: preset.marginX, marginY: preset.marginY } } }));
     setViews((v) => ({ template: { ...v.template, fitted: false }, layout: { ...v.layout, fitted: false } }));
   };
 
@@ -632,7 +634,7 @@ function App() {
   const renderSheet = (K: number) => {
     const ref = seq[K] ?? { pageId: mainId, base: 0, limit: 0, group: 0 };
     return (
-      <LayoutStage bleed={bleedIn} showBleed={showBleed} shaded={shaded} pageId={ref.pageId} base={ref.base} limit={ref.limit} arrange={arranging} selectedCard={cardSel?.page === ref.pageId ? cardSel.id : null} onSelectCard={(id) => selectCard(ref.pageId, id, K)} onMoveCard={(id, x, y) => moveCard(ref.pageId, id, x, y)} onNumberCard={(id, n) => numberCard(ref.pageId, id, n)} onRotateCard={(id) => rotateCard(ref.pageId, id, "next")} onCardDragEnd={doc.breakGroup} showOrder={showOrder}
+      <LayoutStage bleed={bleedIn} showBleed={showBleed} finish={shownFinish} pageId={ref.pageId} base={ref.base} limit={ref.limit} arrange={arranging} selectedCard={cardSel?.page === ref.pageId ? cardSel.id : null} onSelectCard={(id) => selectCard(ref.pageId, id, K)} onMoveCard={(id, x, y) => moveCard(ref.pageId, id, x, y)} onNumberCard={(id, n) => numberCard(ref.pageId, id, n)} onRotateCard={(id) => rotateCard(ref.pageId, id, "next")} onCardDragEnd={doc.breakGroup} showOrder={showOrder}
                     sheet={D.sheets[ref.pageId] ?? sheet} templateWidth={template.width} templateHeight={template.height} records={activeRecords} instanceFor={instanceFor}
                     pageNumber={K + 1} pageCount={pageCount} showGrid={showGrid} preview={preview}
                     offset={printer} edit={instanceMode} zoom={view.zoom} selected={instanceSel} editing={editingText}
@@ -694,7 +696,7 @@ function App() {
               {exitNote && !recMode && <div className="override-chip exit-note" role="status"><LayoutTemplate size={13} /> {exitNote}</div>}
               {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> <strong>{peeking ? "Previewing the original" : "Override mode"}</strong> <span className="chip-note">{peeking ? "view only" : "this record only"}</span> <button type="button" onClick={toggleOverride} title="Leave override mode and go back to editing the template. Your changes to this record are kept.">Exit</button></div>}
               {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><PencilLine size={13} /> Overriding a record · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
-              {(bleedIn > 0 || template.shape === "round") && (workspace === "template" || (workspace === "layout" && preview)) && <CardViewSwitch value={cardView} round={template.shape === "round"} onChange={setCardView} />}
+              {(bleedIn > 0 || templateFinish !== "plain") && (workspace === "template" || (workspace === "layout" && preview)) && <CardViewSwitch value={cardView} finish={templateFinish} onChange={setCardView} />}
               <Viewport
                 containerRef={viewportRef}
                 minZoom={minZoom}
@@ -713,7 +715,7 @@ function App() {
                 paperClassName={`${preview && workspace === "layout" ? "preview" : ""}${stack ? " stack" : ""}${workspace === "template" && template.shape === "round" ? " round" : ""}`}
               >
                 {workspace === "template" ? (
-                  <TemplateStage showBleed={showBleed} shaded={shaded}
+                  <TemplateStage showBleed={showBleed} finish={shownFinish}
                     items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={template.width} height={template.height} zoom={view.zoom}
                     selectedIds={selectedIds} override={{ active: recMode, peek: peeking, onToggle: toggleOverride, onPeek: setPeekOriginal }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
                     cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit}
@@ -781,7 +783,7 @@ function App() {
               fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={imageTools}
               onDuplicate={duplicateSelected} onDelete={deleteSelected} onReorder={reorderLayer}
               groups={{ wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
-              templateWidth={template.width} templateHeight={template.height} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
+              templateWidth={template.width} templateHeight={template.height} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
                 list: D.pages, activeId, plan: D.plan, summary: describePlan(D.plan, (id) => D.pages.find((x) => x.id === id)?.name ?? "Page", seq.length, activeRecords.length), sheetCount: seq.length, perSheet: Object.fromEntries(Object.keys(D.sheets).map((id) => [id, perSheetFor(id)])),
                 onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.map((p) => p.name), D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,
                 onAdd: () => addPage(), onPlan: setPlan,

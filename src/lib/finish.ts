@@ -1,0 +1,32 @@
+import type { LabelPreset, Template } from "../types";
+
+/**
+ * What a template looks like as a physical thing, shown over the artwork in the "as made" view (never printed).
+ * "plain" has no extra look. Add a finish by adding it here and drawing it in components/FinishOverlay.
+ */
+export type Finish = "plain" | "card" | "sticker" | "badge" | "button";
+
+export const FINISHES: { id: Finish; label: string; detail: string }[] = [
+  { id: "plain", label: "Plain", detail: "No physical look" },
+  { id: "card", label: "Card", detail: "Paper with a sheen and a thin edge, for cards and tags" },
+  { id: "sticker", label: "Sticker", detail: "Glossy, with a curled corner" },
+  { id: "badge", label: "Badge", detail: "A card with a slot for a lanyard" },
+  { id: "button", label: "Button", detail: "Round pin with a bevel and highlight" },
+];
+
+export const finishLabel = (f: Finish) => FINISHES.find((x) => x.id === f)?.label ?? "Plain";
+
+/** The finish a template uses: the one chosen, or a button for a round template, or plain. */
+export const finishOf = (template: Pick<Template, "finish" | "shape">): Finish => template.finish ?? (template.shape === "round" ? "button" : "plain");
+
+/** A reasonable finish for an Avery sheet, from what it is for. */
+export function finishFor(preset: Pick<LabelPreset, "name">): Finish {
+  const n = preset.name.toLowerCase();
+  if (/badge/.test(n)) return "badge";
+  if (/card/.test(n)) return "card";
+  if (/label|address|shipping/.test(n)) return "sticker";
+  return "plain";
+}
+
+/** The badge's lanyard slot, in inches from the top-center of the card. */
+export const LANYARD_SLOT = { w: 0.6, h: 0.13, top: 0.2 };

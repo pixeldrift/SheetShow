@@ -5,10 +5,11 @@ import { VariantsSection } from "../VariantSections";
 import { StockPicker } from "../StockPicker";
 import type { Props, MultiInfo } from "./types";
 import { useCardShape } from "../CardShape";
+import { FINISHES, type Finish } from "../../lib/finish";
 import { NO_MIXED } from "./types";
 import type { TextSel } from "./types";
 
-export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, onTemplateRound, onPreset, variants, sheet }: Props) {
+export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, onTemplateRound, templateFinish, onTemplateFinish, onPreset, variants, sheet }: Props) {
   const round = useCardShape() === "round";
   return (
     <>
@@ -19,6 +20,12 @@ export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo,
           {!round && <Pair label="Height"><NumberField value={templateHeight} min={0.1} step={0.05} unit="in" onChange={(n) => onTemplateSize(templateWidth, n)} /></Pair>}
         </div>
         <label className="check-row"><input type="checkbox" checked={round} onChange={(e) => onTemplateRound(e.target.checked)} /><span>Round (a circle, for button pins)</span></label>
+        <Pair label="Physical look">
+          <select className="select" aria-label="Physical look" value={templateFinish} onChange={(e) => onTemplateFinish(e.target.value as Finish)}>
+            {FINISHES.filter((f) => f.id !== "button" || round).map((f) => <option key={f.id} value={f.id}>{f.label} · {f.detail}</option>)}
+          </select>
+        </Pair>
+        <p className="hint">Shown in the canvas switch as a third view, with an edge and shading. It never prints.</p>
       </Section>
       <Section title="MARGINS" defaultOpen={false} spark={{ id: "margins", title: "Safe area", text: "A dashed guide showing how far from the edge to keep text. It never prints, and objects can snap to it." }}>
         <div className="two-col">

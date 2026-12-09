@@ -4,7 +4,8 @@ import type { DesignItem, Guide, RecordMeta, RecordRow } from "../types";
 import { PX_PER_IN, round } from "../lib/data";
 import { aabb, boundsOf, centerOf, rotateAbout, type Box, type Transform } from "../lib/align";
 import { useCardShape } from "./CardShape";
-import { ButtonShading } from "./ButtonShading";
+import { FinishOverlay } from "./FinishOverlay";
+import type { Finish } from "../lib/finish";
 import { ItemShape, OVERRIDE, itemFrame } from "./ItemShape";
 import { linePoints, lineFromPoints, type Pt } from "../lib/line";
 import { drawnSize, panCrop, reframe, visibleCrop, type Crop, type Size } from "../lib/crop";
@@ -34,8 +35,8 @@ type Props = {
   bleed?: number;
   /** Whether the bleed is drawn (faded, with its edge line) while designing; in the print preview, whether artwork past the finished edge shows. */
   showBleed?: boolean;
-  /** Round templates: draw the pressed-pin bevel and highlight over the face. */
-  shaded?: boolean;
+  /** Draw the physical look (button bevel, card edge, sticker gloss, badge slot) over the face. */
+  finish?: Finish;
   snap: boolean;
   /** Which kinds of snapping are on (while `snap`, the master switch, is on). */
   snapOptions: SnapOptions;
@@ -89,7 +90,7 @@ const GUIDE_REACH = 0.08;
 const MIN_SIZE = 0.05;
 
 /** Editable template canvas. Items may be dragged anywhere, including past the template edge and over the rulers. */
-export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, shaded, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
+export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
   const isRound = useCardShape() === "round";
   const bleed = showBleed ? bleedFull : 0; // hidden: nothing is drawn past the finished edge in the preview
   const drag = useRef<Drag | null>(null);
@@ -391,7 +392,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
           <ItemShape key={item.id} item={item} record={record} meta={meta} overrideMode={!!override?.active} outline={selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge cropMode={cropId === item.id} quiet={preview} onPointerDown={(event) => startMove(event, item)} />
         ))}
       </g>
-      {shaded && isRound && <ButtonShading cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={(width / 2) * PX_PER_IN} />}
+      {finish && <FinishOverlay finish={finish} w={width * PX_PER_IN} h={height * PX_PER_IN} />}
       {!preview && margins && (margins.top || margins.right || margins.bottom || margins.left) ? (
         isRound
           ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={Math.max(0, width / 2 - Math.max(margins.top, margins.right, margins.bottom, margins.left)) * PX_PER_IN} fill="none" stroke="#2f7f78" strokeWidth="1" strokeDasharray="5 4" opacity="0.7" pointerEvents="none" />

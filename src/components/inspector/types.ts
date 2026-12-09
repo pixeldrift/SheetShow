@@ -1,3 +1,4 @@
+import type { Finish } from "../../lib/finish";
 import type { DrawerChrome } from "../DrawerChrome";
 import type { Bleed, CharStyle, DesignItem, LabelPreset, PageMeta, Placement, Plan, Sheet, TextRun } from "../../types";
 import type { FontLibrary } from "../../hooks/useFontLibrary";
@@ -47,6 +48,8 @@ export type Props = {
   templateWidth: number;
   /** Make the template a circle (its height follows its width) or a rectangle again. */
   onTemplateRound: (round: boolean) => void;
+  /** The physical look shown in the "as made" view (see lib/finish.ts), and its setter. */
+  templateFinish: Finish; onTemplateFinish: (finish: Finish) => void;
   /** Styling part of a text: the highlighted range, and how to restyle just that range (or the whole text when none). */
   text: { sel: TextSel | null; onSelect: (sel: TextSel | null) => void; onChar: (id: string, change: CharStyle) => void; onText: (id: string, text: string, runs?: TextRun[]) => void };
   /** Page layout: the page designs and the print plan, and the settings every page shares (record order). */
