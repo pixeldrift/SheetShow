@@ -102,7 +102,8 @@ What is still ahead. Everything above under "What's shipped" is done.
   - Either save to the person's own Google Drive (sign in with Google; needs a Google Cloud OAuth client ID; no accounts or storage to run) or create user accounts with projects stored on a server. See the notes below the list
   - Autosave to the cloud with a visible saved/unsaved state, a project list (rename, duplicate, delete, recent), offline-friendly with sync when the connection returns
   - Sharing a read-only link or a copy of a project (later)
-- [ ] Scannable codes (QR, Code 128) generated from data fields
+- [ ] Code 128 barcodes (QR codes shipped: see `lib/codeContent.ts` for what a code says and `lib/qr.ts` for drawing it)
+- [ ] SVG artwork: confirm SVGs render on the canvas, in print and as a QR logo, and fix anything that does not
 - [ ] Print-ready PDF export with embedded fonts (today Save as PDF uses the browser's print window)
 - [ ] “My templates”: save your own designs into the gallery from inside the app
 - [ ] **More Avery templates** (labels, cards, badges, tags, plus a few other brands' equivalents), searchable by number and by size

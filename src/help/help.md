@@ -123,6 +123,12 @@ Record order (sorting) and print options are shared by every page; each page has
 
 A **data-driven picture** shows a different image for each record. Point it at a column that holds a filename, or build a pattern such as `{{band}}.jpg`. SheetShow finds the closest matching file, flags anything uncertain for you to review, and prints a warning before printing if any picture is missing. Web addresses work too.
 
+## QR codes
+
+Open **Shapes** and choose **QR code**. In Properties, pick what the code says (a web address, text, email, phone number, Wi-Fi network or contact) and fill it in. Type `{{field}}` in any entry to make a different code for every record, like `https://example.com/{{ID}}`.
+
+Change the dot shape and colors under **Code look**. To put a logo in the middle, choose one from your picture library under **Logo in the middle**; the code switches to high error correction so it still scans. Keep a dark code on a light background, leave a little blank border around the code, and always scan a printed sample before printing a full run.
+
 ## Making decisions from your data
 
 - **Alternating templates**: make a second template (the **+** under the canvas) and say which records use it: odd, even, every third, or when a field equals something. Handy for alternating colors or different ticket types.

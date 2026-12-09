@@ -11,6 +11,7 @@ import { ConvertRow } from "./ConvertRow";
 import { ContentSection } from "./ContentSection";
 import { TypographySection } from "./TypographySection";
 import { PositionSection } from "./PositionSection";
+import { CodeSection } from "./CodeSection";
 import { ActionsRow } from "./ActionsRow";
 
 export function ItemProperties({ text: tx, cropState, multi, item, onUpdate, onDuplicate, onDelete, fontLibrary, imageTools, fitNote, instanceMode, onFitReview }: { text?: Props["text"]; cropState?: Props["crop"]; multi?: MultiInfo; instanceMode?: boolean; onFitReview?: () => void; fitNote?: { text: string; bad: boolean } | null; imageTools: ImageTools; item: DesignItem; onUpdate: Props["onUpdate"]; onDuplicate: () => void; onDelete: () => void; fontLibrary: FontLibrary }) {
@@ -37,10 +38,11 @@ export function ItemProperties({ text: tx, cropState, multi, item, onUpdate, onD
         </>
       )}
 
+      {item.type === "code" && !multi && <CodeSection item={item} patch={patch} tools={imageTools} />}
       {isImage && !multi && <PictureSection item={item} patch={patch} tools={imageTools} />}
       {isImage && !multi && cropState && <CropSection item={item} patch={patch} active={cropState.id === item.id} onToggle={() => cropState.onToggle(item.id)} />}
       {isImage && <ImageColorSection item={item} patch={patch} />}
-      {item.type === "line" ? <LineSection item={item} patch={patch} /> : <ShapeStyleSection item={item} patch={patch} />}
+      {item.type === "line" ? <LineSection item={item} patch={patch} /> : item.type === "code" ? null : <ShapeStyleSection item={item} patch={patch} />}
       <EffectsSection item={item} patch={patch} />
       {!instanceMode && !multi && <ConditionsSection item={item} patch={patch} fields={imageTools.columns} records={imageTools.records} record={imageTools.record} />}
       <PositionSection c={c} />

@@ -17,7 +17,7 @@ export function Inspector(props: Props) {
   const head = selectedItems.length > 1
     ? { icon: props.groups.wholeGroup ? <Group size={16} /> : <Layers size={16} />, title: props.groups.wholeGroup ? `Group · ${selectedItems[0].groupName ?? ""}` : `${selectedItems.length} objects`, sub: props.groups.wholeGroup ? "Moves and resizes as one" : "Selected together" }
     : selected
-      ? { icon: kindIcon(selected, 16), title: selected.name?.trim() || (selected.type === "text" ? "Text" : selected.type === "image" ? "Picture" : selected.type === "line" ? "Line" : "Shape"), sub: selected.field ? `Linked to ${fieldDisplayName(selected.field)}` : selected.type === "image" ? (selected.imageSource ? "Different for each record" : "One picture") : selected.type === "text" ? "Typed text" : selected.type === "line" ? "Two ends, color and style" : "Fill, border and corners" }
+      ? { icon: kindIcon(selected, 16), title: selected.name?.trim() || (selected.type === "text" ? "Text" : selected.type === "image" ? "Picture" : selected.type === "line" ? "Line" : selected.type === "code" ? "QR code" : "Shape"), sub: selected.field ? `Linked to ${fieldDisplayName(selected.field)}` : selected.type === "image" ? (selected.imageSource ? "Different for each record" : "One picture") : selected.type === "text" ? "Typed text" : selected.type === "line" ? "Two ends, color and style" : selected.type === "code" ? "What it says and how it looks" : "Fill, border and corners" }
       : workspace === "template"
         ? { icon: <LayoutTemplate size={16} />, title: "Template", sub: "Size and label stock" }
         : { icon: <FileText size={16} />, title: "Page", sub: "Sheet, margins and printing" };

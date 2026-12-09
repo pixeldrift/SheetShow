@@ -1,4 +1,6 @@
 import type { TextCurve } from "./lib/curve";
+import type { CodeContent } from "./lib/codeContent";
+import type { Ecc, ModuleShape } from "./lib/qr";
 export type RecordRow = Record<string, string>;
 export type Workspace = "template" | "layout";
 
@@ -14,7 +16,7 @@ export type TextRun = { from: number; to: number; style: CharStyle };
 
 export type DesignItem = {
   id: string;
-  type: "text" | "rect" | "image" | "line";
+  type: "text" | "rect" | "image" | "line" | "code";
   x: number;
   y: number;
   w: number;
@@ -50,6 +52,8 @@ export type DesignItem = {
   padding?: number;
   /** Individual paddings (top, right, bottom, left) in inches; overrides `padding`. */
   paddings?: [number, number, number, number];
+  /** A QR code object: what it says (merged per record) and how it looks. The logo in the middle is `assetId`. */
+  code?: CodeSpec;
   /** Text set along a circle instead of straight (see lib/curve.ts). */
   curve?: TextCurve;
   /** Outline around the letters, in points, drawn outside the fill so text stays readable on busy backgrounds. */
@@ -224,3 +228,13 @@ export type ConditionGroup = { match: "all" | "any" | "none"; conditions: Condit
 export type RuleStyle = Partial<Pick<DesignItem, "color" | "fill" | "stroke" | "opacity" | "weight" | "italic" | "fontSize" | "text" | "radius">>;
 /** `when: null` is an "otherwise" rule: it applies when no earlier rule matched. */
 export type ConditionalRule = { id: string; when: ConditionGroup | null; effects: { visible?: boolean; set?: RuleStyle } };
+
+export type CodeSpec = {
+  content: CodeContent;
+  ecc?: Ecc;
+  shape?: ModuleShape;
+  /** Module and background colors; a background of "none" leaves the card showing through. */
+  fg?: string; bg?: string;
+  /** Share of the code's width the logo covers (0 to 0.3). */
+  logoSize?: number;
+};

@@ -10,6 +10,7 @@ import { fieldDisplayName } from "../lib/data";
 import { PX_PER_IN, valueFor, valueWithMap } from "../lib/data";
 import { fontStack } from "../lib/fonts";
 import { layoutText, richFont, spacingPx, type TextLayout } from "../lib/text";
+import { CodeShape, codeText } from "./CodeShape";
 import { ImageFxFilter, hasImageFx } from "./ImageFxFilter";
 import { pictureRect, rememberSize, useNaturalSize, visibleCrop, type Crop } from "../lib/crop";
 
@@ -188,6 +189,7 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
           );
         })()}
         {item.type === "rect" && outlineShape(strokePx / 2, { fill: item.fill ?? "#e9eee9", stroke: hasStroke ? item.stroke : "none", strokeWidth: strokePx, ...dash })}
+        {item.type === "code" && item.code && <CodeShape spec={item.code} text={codeText(item.code, record, meta)} w={w} h={boxH} logoUrl={images.urlFor(item.assetId)} />}
         {item.type === "image" && (
           <>
             {cropMode && cropSize && urls[0] && (() => {
