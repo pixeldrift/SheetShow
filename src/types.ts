@@ -117,7 +117,7 @@ export type View = { zoom: number; pan: { x: number; y: number }; fitted: boolea
  */
 export type Bleed = { amount: number; auto: boolean; policy: "limit" | "grow" };
 /** `shape: "round"` makes the template a circle (width = height): the trim, margin and bleed lines are all circles. */
-export type Template = { width: number; height: number; shape?: "round"; /** What it looks like as a physical thing in the "as made" view (see lib/finish.ts). Unset: a button when round, otherwise plain. */ finish?: "plain" | "card" | "sticker" | "badge" | "button"; margins?: { top: number; right: number; bottom: number; left: number }; bleed?: Bleed };
+export type Template = { width: number; height: number; shape?: "round"; /** Corner radius in inches, shown in the face and finish views (never printed). Unset: what its finish usually has (label stock is softly rounded). */ cornerRadius?: number; /** What it looks like as a physical thing in the "as made" view (see lib/finish.ts). Unset: a button when round, otherwise plain. */ finish?: "plain" | "card" | "sticker" | "badge" | "button"; margins?: { top: number; right: number; bottom: number; left: number }; bleed?: Bleed };
 
 /**
  * One copy of the individual template on a page. `number` is its position among the records on this sheet: cards with the same
@@ -181,6 +181,8 @@ export type Project = {
   variants?: { id: string; name: string; items: DesignItem[] }[];
   rules?: VariantRule[];
   overrides?: Record<string, InstanceOverride>;
+  /** Print this many copies of the sheet without using the data table (for designs that are pictures only). Unset: use the records. */
+  copies?: number;
 };
 
 /** Picture color effects. Saturation, brightness and contrast are percentages where 100 leaves the picture unchanged; hue is in degrees. */

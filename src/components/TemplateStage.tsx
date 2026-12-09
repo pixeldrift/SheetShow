@@ -5,7 +5,7 @@ import { PX_PER_IN, round } from "../lib/data";
 import { aabb, boundsOf, centerOf, rotateAbout, type Box, type Transform } from "../lib/align";
 import { useCardShape } from "./CardShape";
 import { FinishOverlay } from "./FinishOverlay";
-import { finishRadius, type Finish } from "../lib/finish";
+import type { Finish } from "../lib/finish";
 import { ItemShape, OVERRIDE, itemFrame } from "./ItemShape";
 import { linePoints, lineFromPoints, type Pt } from "../lib/line";
 import { drawnSize, panCrop, reframe, visibleCrop, type Crop, type Size } from "../lib/crop";
@@ -37,6 +37,8 @@ type Props = {
   showBleed?: boolean;
   /** Draw the physical look (button bevel, card edge, sticker gloss, badge slot) over the face. */
   finish?: Finish;
+  /** Corner radius of the face in inches (face and finish views). */
+  radius?: number;
   snap: boolean;
   /** Which kinds of snapping are on (while `snap`, the master switch, is on). */
   snapOptions: SnapOptions;
@@ -90,7 +92,7 @@ const GUIDE_REACH = 0.08;
 const MIN_SIZE = 0.05;
 
 /** Editable template canvas. Items may be dragged anywhere, including past the template edge and over the rulers. */
-export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
+export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
   const isRound = useCardShape() === "round";
   const bleed = showBleed ? bleedFull : 0; // hidden: nothing is drawn past the finished edge in the preview
   const drag = useRef<Drag | null>(null);
@@ -386,13 +388,13 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         </>
       )}
       {/* Print preview: artwork past the edge of the card is hidden, and only what is selected still shows its editing marks. You can keep selecting and editing. */}
-      {(preview || !showBleed) && <defs><clipPath id="previewClip">{isRound ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={(width / 2 + bleed) * PX_PER_IN} /> : <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} rx={finish ? finishRadius(finish) * PX_PER_IN : 0} />}</clipPath></defs>}
+      {(preview || !showBleed) && <defs><clipPath id="previewClip">{isRound ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={(width / 2 + bleed) * PX_PER_IN} /> : <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} rx={!showBleed ? radius * PX_PER_IN : 0} />}</clipPath></defs>}
       <g clipPath={preview || !showBleed ? "url(#previewClip)" : undefined}>
         {items.filter((item) => item.visible !== false && !(preview && item.reference)).map((item) => (
           <ItemShape key={item.id} item={item} record={record} meta={meta} overrideMode={!!override?.active} outline={selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge cropMode={cropId === item.id} quiet={preview} onPointerDown={(event) => startMove(event, item)} />
         ))}
       </g>
-      {finish && <FinishOverlay finish={finish} w={width * PX_PER_IN} h={height * PX_PER_IN} />}
+      {finish && <FinishOverlay finish={finish} w={width * PX_PER_IN} h={height * PX_PER_IN} radius={radius} />}
       {!preview && margins && (margins.top || margins.right || margins.bottom || margins.left) ? (
         isRound
           ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={Math.max(0, width / 2 - Math.max(margins.top, margins.right, margins.bottom, margins.left)) * PX_PER_IN} fill="none" stroke="#2f7f78" strokeWidth="1" strokeDasharray="5 4" opacity="0.7" pointerEvents="none" />

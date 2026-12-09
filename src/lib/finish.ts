@@ -31,5 +31,9 @@ export function finishFor(preset: Pick<LabelPreset, "name">): Finish {
 /** The corner radius (inches) a finish rounds the face to: label stock and badges have softly rounded corners, cards and pins do not (a pin is round already). */
 export const finishRadius = (f: Finish): number => (f === "sticker" ? 0.08 : f === "badge" ? 0.08 : 0);
 
+/** The corner radius (inches) a template shows: the one set, or what its finish usually has. Round templates have none. */
+export const cornerRadiusOf = (template: Pick<Template, "finish" | "shape" | "cornerRadius">): number =>
+  template.shape === "round" ? 0 : Math.max(0, template.cornerRadius ?? finishRadius(finishOf(template)));
+
 /** The badge's lanyard slot, in inches from the top-center of the card. */
 export const LANYARD_SLOT = { w: 0.6, h: 0.13, top: 0.2 };

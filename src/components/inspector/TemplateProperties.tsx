@@ -9,7 +9,7 @@ import { FINISHES, type Finish } from "../../lib/finish";
 import { NO_MIXED } from "./types";
 import type { TextSel } from "./types";
 
-export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, onTemplateRound, templateFinish, onTemplateFinish, onPreset, variants, sheet }: Props) {
+export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, onTemplateRound, templateFinish, onTemplateFinish, templateRadius, onTemplateRadius, onPreset, variants, sheet }: Props) {
   const round = useCardShape() === "round";
   return (
     <>
@@ -26,6 +26,8 @@ export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo,
           </select>
         </Pair>
         <p className="hint">Shown in the canvas switch as a third view, with an edge and shading. It never prints.</p>
+        {!round && <Pair label="Corner radius"><NumberField value={templateRadius} min={0} max={1} step={0.01} places={3} unit="in" onChange={onTemplateRadius} /></Pair>}
+        {!round && <p className="hint">Rounds the corners in the Face and look views. Label stock usually has a small radius. The printed artwork stays square.</p>}
       </Section>
       <Section title="MARGINS" defaultOpen={false} spark={{ id: "margins", title: "Safe area", text: "A dashed guide showing how far from the edge to keep text. It never prints, and objects can snap to it." }}>
         <div className="two-col">

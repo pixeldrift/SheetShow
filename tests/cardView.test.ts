@@ -40,3 +40,12 @@ test("labels and badges have softly rounded corners; cards and pins do not", () 
   assert.equal(finishRadius("card"), 0);
   assert.equal(finishRadius("button"), 0);
 });
+
+import { cornerRadiusOf } from "../src/lib/finish";
+test("the corner radius is the one set, else the finish's own, and round templates have none", () => {
+  assert.equal(cornerRadiusOf({ finish: "sticker" }), finishRadius("sticker"));
+  assert.equal(cornerRadiusOf({ finish: "sticker", cornerRadius: 0.2 }), 0.2);
+  assert.equal(cornerRadiusOf({ finish: "card", cornerRadius: 0.1 }), 0.1);
+  assert.equal(cornerRadiusOf({ shape: "round", cornerRadius: 0.2 }), 0);
+  assert.equal(cornerRadiusOf({}), 0);
+});

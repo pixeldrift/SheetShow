@@ -45,6 +45,8 @@ type Props = {
   showBleed?: boolean;
   /** In preview: the physical look over each card. */
   finish?: Finish;
+  /** In preview: the card's corner radius in inches. */
+  radius?: number;
   /** Printer calibration: shifts every slot (and the crop marks) by this many inches. */
   offset?: { x: number; y: number };
   selected?: InstanceSelection | null;
@@ -109,7 +111,7 @@ export function LayoutStage(p: Props) {
 
   // Preview and print draw the sheet with the plain renderer, so what you preview is what the print run and a host would draw.
   if (preview && !(p.arrange && p.selectedCard)) {
-    return <SheetView sheet={sheet} templateWidth={templateWidth} templateHeight={templateHeight} records={records} instanceFor={p.instanceFor} pageId={p.pageId} base={p.base} limit={p.limit} pageNumber={p.pageNumber} pageCount={p.pageCount} bleed={shownBleed} finish={p.finish} offset={p.offset} zoom={p.zoom} />;
+    return <SheetView sheet={sheet} templateWidth={templateWidth} templateHeight={templateHeight} records={records} instanceFor={p.instanceFor} pageId={p.pageId} base={p.base} limit={p.limit} pageNumber={p.pageNumber} pageCount={p.pageCount} bleed={shownBleed} finish={p.finish} radius={p.radius} offset={p.offset} zoom={p.zoom} />;
   }
 
   return (

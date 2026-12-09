@@ -3,7 +3,7 @@ import type { DesignItem, RecordMeta, RecordRow } from "../types";
 import { useImages } from "./ImageContext";
 import { useCardShape } from "./CardShape";
 import { FinishOverlay } from "./FinishOverlay";
-import { finishRadius, type Finish } from "../lib/finish";
+import type { Finish } from "../lib/finish";
 import { curvePath } from "../lib/curve";
 import { cornerRadii, isUniform, paddingsOf, roundedRectPath, type Radii } from "../lib/shape";
 import { fieldDisplayName } from "../lib/data";
@@ -271,13 +271,13 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
 }
 
 /** A full template rendered at natural size, clipped to its bounds. In page edit mode its items can be picked. */
-export function TemplateThumbnail({ items, record, meta, width, height, bleed = 0, finish, interactive, quiet, selectedItemId, overriddenIds, zoom }: {
+export function TemplateThumbnail({ items, record, meta, width, height, bleed = 0, finish, radius = 0, interactive, quiet, selectedItemId, overriddenIds, zoom }: {
   items: DesignItem[]; record: RecordRow; meta: RecordMeta; width: number; height: number; /** Artwork may run this far (inches) past the trim edge. */ bleed?: number;
-  /** The physical look drawn over the face (never printed). */ finish?: Finish;
+  /** The physical look drawn over the face (never printed). */ finish?: Finish; /** Round the face's corners (inches); only for previews, never for printing. */ radius?: number;
   interactive?: boolean; quiet?: boolean; selectedItemId?: string | null; overriddenIds?: Set<string>; zoom?: number;
 }) {
   const round = useCardShape(), clipId = useId();
-  const rx = finish ? finishRadius(finish) * PX_PER_IN : 0;
+  const rx = radius * PX_PER_IN;
   const r = (width / 2 + bleed) * PX_PER_IN;
   return (
     <svg className="template-thumb" width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} viewBox={`${-bleed * PX_PER_IN} ${-bleed * PX_PER_IN} ${(width + bleed * 2) * PX_PER_IN} ${(height + bleed * 2) * PX_PER_IN}`}
@@ -289,7 +289,7 @@ export function TemplateThumbnail({ items, record, meta, width, height, bleed = 
             outline={interactive && selectedItemId === item.id ? "primary" : undefined} overridden={overriddenIds?.has(item.id)} />
         ))}
       </g>
-      {finish && <FinishOverlay finish={finish} w={width * PX_PER_IN} h={height * PX_PER_IN} />}
+      {finish && <FinishOverlay finish={finish} w={width * PX_PER_IN} h={height * PX_PER_IN} radius={radius} />}
     </svg>
   );
 }

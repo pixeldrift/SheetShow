@@ -49,6 +49,7 @@ export type Props = {
   /** Make the template a circle (its height follows its width) or a rectangle again. */
   onTemplateRound: (round: boolean) => void;
   /** The physical look shown in the "as made" view (see lib/finish.ts), and its setter. */
+  templateRadius: number; onTemplateRadius: (radius: number) => void;
   templateFinish: Finish; onTemplateFinish: (finish: Finish) => void;
   /** Styling part of a text: the highlighted range, and how to restyle just that range (or the whole text when none). */
   text: { sel: TextSel | null; onSelect: (sel: TextSel | null) => void; onChar: (id: string, change: CharStyle) => void; onText: (id: string, text: string, runs?: TextRun[]) => void };
@@ -61,6 +62,9 @@ export type Props = {
   /** Page layout: the cards on the sheet and the record numbering. */
   cards: {
     custom: boolean; mode: "same" | "each" | "custom"; count: number; perSheet: number; selected: Placement | null; templates: { id: string; name: string }[];
+    /** Sheets to print without using the data (pictures-only designs); unset prints the records. */
+    copies?: number; onCopies: (copies: number | undefined) => void;
+    onFill: (series: { variantId: string; count: number }[], same: boolean) => void;
     onNumberAll: (mode: "same" | "each") => void; onReset: () => void; onNumber: (n: number) => void; onTemplate: (id: string | undefined) => void;
     onPosition: (x: number, y: number) => void; onRotate: (turn: 0 | 90 | 180 | 270) => void; onDuplicate: () => void; onDelete: () => void; onAdd: () => void;
   };

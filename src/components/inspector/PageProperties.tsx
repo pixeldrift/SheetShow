@@ -1,4 +1,5 @@
-import { ChevronDown, Plus, AlertTriangle, Copy, Hash, ListFilter, RotateCcw, Trash2, X, PencilLine } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, LayoutGrid, Plus, AlertTriangle, Copy, Hash, ListFilter, RotateCcw, Trash2, X, PencilLine } from "lucide-react";
 import type { Plan } from "../../types";
 import { prettyField } from "../../lib/data";
 import { NumberField, Pair, Section } from "../Fields";
@@ -100,6 +101,7 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
       )}
       <p className="plan-summary"><strong>{pages.summary}</strong></p>
       <PagesSection pages={pages} />
+      <SeriesSection cards={cards} />
       <Section title="SHEET SIZE">
         <select className="select" value={size} onChange={(e) => {
           if (e.target.value === "letter") onSheet({ pageWidth: 8.5, pageHeight: 11 });
@@ -191,6 +193,35 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
       </Section>
       {overflow && <p className="warning"><AlertTriangle size={14} /> Some cards don’t fit on the page. Move them, or reduce the margins, spacing, or the number of rows and columns.</p>}
       <div className="output-summary"><div><span>Cards per sheet</span><strong>{cards.count}</strong></div><div><span>Sheets to print</span><strong>{pageCount}</strong></div></div>
+    </>
+  );
+}
+
+/** Fill the sheet with a repeating series of templates (A A B A A B…), and print copies of it without needing any data. */
+function SeriesSection({ cards }: { cards: Props["cards"] }) {
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [same, setSame] = useState(true);
+  const many = cards.templates.length > 1;
+  const series = cards.templates.map((t) => ({ variantId: t.id, count: counts[t.id] ?? 1 }));
+  return (
+    <>
+      {many && (
+        <Section title="REPEAT TEMPLATES ON THE SHEET" defaultOpen={false} spark={{ id: "series", title: "Repeat a set of designs", text: "Fill a whole sheet with your templates in a repeating pattern, such as four of each button, without needing a data file." }}>
+          <p className="hint first">Say how many of each template, then fill the sheet. The set repeats until every card on the sheet has a template: two of A and one of B gives A, A, B, A, A, B…</p>
+          {cards.templates.map((t, i) => (
+            <Pair key={t.id} label={`${String.fromCharCode(65 + i)} · ${t.name}`}>
+              <NumberField value={counts[t.id] ?? 1} min={0} max={99} step={1} places={0} onChange={(n) => setCounts({ ...counts, [t.id]: Math.max(0, Math.round(n)) })} />
+            </Pair>
+          ))}
+          <label className="check-row"><input type="checkbox" checked={same} onChange={(e) => setSame(e.target.checked)} /><span>Every sheet is the same (no data needed)</span></label>
+          <button className="button wide" disabled={series.every((x) => x.count === 0)} onClick={() => cards.onFill(series, same)}><LayoutGrid size={14} /> Fill the sheet</button>
+        </Section>
+      )}
+      <Section title="COPIES WITHOUT DATA" defaultOpen={false}>
+        <label className="check-row"><input type="checkbox" checked={!!cards.copies} onChange={(e) => cards.onCopies(e.target.checked ? 1 : undefined)} /><span>Print copies of this sheet, ignoring the data table</span></label>
+        {cards.copies ? <Pair label="Copies"><NumberField value={cards.copies} min={1} max={999} step={1} places={0} onChange={(n) => cards.onCopies(Math.max(1, Math.round(n)))} /></Pair> : null}
+        <p className="hint">For designs that are pictures only. Turn it off to print your records again.</p>
+      </Section>
     </>
   );
 }

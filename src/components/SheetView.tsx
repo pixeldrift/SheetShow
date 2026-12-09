@@ -27,6 +27,8 @@ export type SheetViewProps = {
   bleed?: number;
   /** The physical look over each card (preview only; never printed). */
   finish?: Finish;
+  /** Corner radius of each card in inches (preview only). */
+  radius?: number;
   /** Printer calibration: shifts every card, and the crop marks, by this many inches. */
   offset?: { x: number; y: number };
   zoom?: number;
@@ -36,7 +38,7 @@ export type SheetViewProps = {
  * One printed sheet with no editor around it: every card at its true physical position, artwork clipped to the card (or running out
  * into the bleed), and crop marks when the page design asks for them. The editor's preview, the Output tab and the print run all use it.
  */
-export function SheetView({ sheet, templateWidth, templateHeight, records, instanceFor, pageId, base, limit, pageNumber, pageCount, bleed, finish, offset, zoom }: SheetViewProps) {
+export function SheetView({ sheet, templateWidth, templateHeight, records, instanceFor, pageId, base, limit, pageNumber, pageCount, bleed, finish, radius, offset, zoom }: SheetViewProps) {
   const round = useCardShape() === "round";
   const ox = offset?.x ?? 0, oy = offset?.y ?? 0;
   const list = placementsOf(sheet, templateWidth, templateHeight);
@@ -50,7 +52,7 @@ export function SheetView({ sheet, templateWidth, templateHeight, records, insta
         const meta: RecordMeta | null = record ? { recordNumber: index + 1, pageNumber, recordCount: records.length, pageCount } : null;
         const info = record ? instanceFor(record, index, slot, card.variantId) : null;
         const art = record && meta && info
-          ? <TemplateThumbnail items={info.items} record={record} width={templateWidth} height={templateHeight} bleed={bleed} finish={finish} meta={meta} quiet zoom={zoom} />
+          ? <TemplateThumbnail items={info.items} record={record} width={templateWidth} height={templateHeight} bleed={bleed} finish={finish} radius={radius} meta={meta} quiet zoom={zoom} />
           : <span className="empty-slot">Empty</span>;
         return (
           <div key={card.id} className={round ? "layout-slot round" : "layout-slot"} style={{ left: (card.x + ox) * PX_PER_IN, top: (card.y + oy) * PX_PER_IN, width: fp.w * PX_PER_IN, height: fp.h * PX_PER_IN }}>
