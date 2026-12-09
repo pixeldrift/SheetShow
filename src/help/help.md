@@ -81,7 +81,7 @@ Background, border and border size sit on one line. **Padding** and **Rounding**
 
 ## Pictures
 
-Open **Add image** to drop in pictures, a folder or a .zip. They are kept in this browser's image library, and **Download all as ZIP** saves them.
+Open **Add image** to drop in pictures (PNG, JPG, GIF, WebP, SVG or PDF), a folder or a .zip. SVG artwork stays sharp at any size. They are kept in this browser's image library, and **Download all as ZIP** saves them.
 
 **Color effects** (Properties → Color) work on any picture: hue, saturation, brightness and contrast, black and white, and a color overlay. The color overlay can **tint** the picture (like a colored filter) or **fill** it, so every visible pixel becomes one color and the shape is kept, which turns a black icon into any color you like. **Make transparent** comes first: it cuts black or white (and tones close to it) out of a picture, with a threshold slider, and the tint or fill is applied afterwards.
 

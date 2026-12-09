@@ -169,3 +169,5 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .two-col{row-gap:5px}
 .two-col>.pair:has(>:nth-child(2):last-child){display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:0;gap:0 10px}
 .two-col>.pair:has(>:nth-child(2):last-child)>span{align-self:end;padding-bottom:5px}
+
+.dropzone .formats{display:block;margin-top:4px;font-size:10px;letter-spacing:.06em;color:#9ba39a}
