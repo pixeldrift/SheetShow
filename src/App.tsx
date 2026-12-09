@@ -265,7 +265,7 @@ function App() {
   const bleedMax = maxBleed(usedSheets, template.width, template.height, template.shape === "round");
   const templateFinish = finishOf(template);
   const radiusIn = cornerRadiusOf(template);
-  const { view: cardView, showBleed, finish: shownFinish } = cardViewFlags(cardViewPref, templateFinish, bleedIn > 0);
+  const { view: cardView, showBleed, finish: shownFinish } = cardViewFlags(preview ? cardViewPref : "bleed", templateFinish, bleedIn > 0);
   const bleedLimit = bleedLimits(usedSheets, template.width, template.height, template.shape === "round");
   const changeBleed = (bleed: Project["template"]["bleed"]) => {
     setTemplate((t) => ({ ...t, bleed }));
@@ -702,7 +702,7 @@ function App() {
               {exitNote && !recMode && <div className="override-chip exit-note" role="status"><LayoutTemplate size={13} /> {exitNote}</div>}
               {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> <strong>{peeking ? "Previewing the original" : "Override mode"}</strong> <span className="chip-note">{peeking ? "view only" : "this record only"}</span> <button type="button" onClick={toggleOverride} title="Leave override mode and go back to editing the template. Your changes to this record are kept.">Exit</button></div>}
               {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><PencilLine size={13} /> Overriding a record · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
-              {(bleedIn > 0 || templateFinish !== "plain") && (workspace === "template" || (workspace === "layout" && preview)) && <CardViewSwitch value={cardView} finish={templateFinish} onChange={setCardView} />}
+              {(bleedIn > 0 || templateFinish !== "plain") && preview && <CardViewSwitch value={cardView} finish={templateFinish} onChange={setCardView} />}
               <Viewport
                 containerRef={viewportRef}
                 minZoom={minZoom}
