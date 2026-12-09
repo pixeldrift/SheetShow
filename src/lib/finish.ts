@@ -9,7 +9,7 @@ export type Finish = "plain" | "card" | "sticker" | "badge" | "button";
 export const FINISHES: { id: Finish; label: string; detail: string }[] = [
   { id: "plain", label: "Plain", detail: "No physical look" },
   { id: "card", label: "Card", detail: "Paper with a sheen and a thin edge, for cards and tags" },
-  { id: "sticker", label: "Sticker", detail: "Glossy, with a curled corner" },
+  { id: "sticker", label: "Sticker", detail: "Glossy, with softly rounded corners" },
   { id: "badge", label: "Badge", detail: "A card with a slot for a lanyard" },
   { id: "button", label: "Button", detail: "Round pin with a bevel and highlight" },
 ];
@@ -27,6 +27,9 @@ export function finishFor(preset: Pick<LabelPreset, "name">): Finish {
   if (/label|address|shipping/.test(n)) return "sticker";
   return "plain";
 }
+
+/** The corner radius (inches) a finish rounds the face to: label stock and badges have softly rounded corners, cards and pins do not (a pin is round already). */
+export const finishRadius = (f: Finish): number => (f === "sticker" ? 0.08 : f === "badge" ? 0.08 : 0);
 
 /** The badge's lanyard slot, in inches from the top-center of the card. */
 export const LANYARD_SLOT = { w: 0.6, h: 0.13, top: 0.2 };

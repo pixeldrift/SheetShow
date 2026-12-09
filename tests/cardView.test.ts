@@ -33,3 +33,10 @@ test("a round template is a button unless told otherwise, and every Avery sheet 
   assert.equal(by["5195"], "sticker");
   assert.ok(averyPresets.every((p) => finishFor(p) !== "plain"), "no Avery sheet is left plain");
 });
+
+import { finishRadius } from "../src/lib/finish";
+test("labels and badges have softly rounded corners; cards and pins do not", () => {
+  assert.ok(finishRadius("sticker") > 0 && finishRadius("badge") > 0);
+  assert.equal(finishRadius("card"), 0);
+  assert.equal(finishRadius("button"), 0);
+});
