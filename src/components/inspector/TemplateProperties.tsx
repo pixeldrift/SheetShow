@@ -26,7 +26,7 @@ export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo,
             {FINISHES.filter((f) => f.id !== "button" || round).map((f) => <option key={f.id} value={f.id}>{f.label} · {f.detail}</option>)}
           </select>
         </Pair>
-        <p className="hint">Shown in the canvas switch as a third view, with an edge and shading. It never prints.</p>
+        <p className="hint">Shown in Preview as the Mockup view, with an edge and shading. It never prints.</p>
         {!round && <Pair label="Corner radius"><NumberField value={templateRadius} min={0} max={1} step={0.01} places={3} unit="in" onChange={onTemplateRadius} /></Pair>}
         {!round && <p className="hint">Rounds the corners in the Face and look views. Label stock usually has a small radius. The printed artwork stays square.</p>}
       </Section>
