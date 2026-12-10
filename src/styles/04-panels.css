@@ -115,3 +115,18 @@
 textarea.text-input{resize:vertical;min-height:60px}
 .code-says{word-break:break-all}
 @media (max-width:700px){.text-input{min-height:44px;font-size:16px}}
+
+/* Code setup steps */
+.code-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.code-choices.one{grid-template-columns:1fr}
+.code-choice{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:10px 12px;text-align:left;border:1px solid #d9dfd6;border-radius:10px;background:#fff;font-family:inherit;cursor:pointer}
+.code-choice strong{font-size:13px}.code-choice small{font-size:11px;color:#78847a;line-height:1.3}
+.code-choice.active{border-color:#d77d4e;background:#fdf8f4}
+.code-entry{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.code-entry-label{font-size:11px;font-weight:700;color:#59685e}
+.code-column{font-size:11px;color:#78847a}
+.code-preview{margin-top:12px;padding:8px 10px;background:#f6f6f2;border-radius:8px;display:flex;flex-direction:column;gap:4px}
+.code-preview strong{font-size:11px;color:#59685e}
+.code-preview code{font-size:11px;word-break:break-all;white-space:pre-wrap;max-height:4.5em;overflow:hidden}
+.button.wide{width:100%;margin-bottom:8px}
+@media (max-width:420px){.code-choices{grid-template-columns:1fr}}

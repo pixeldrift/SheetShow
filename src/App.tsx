@@ -34,6 +34,7 @@ import { saveTo } from "./lib/locations";
 import { VariantBar } from "./components/VariantBar";
 import { cornerRadiusOf, finishFor, finishOf } from "./lib/finish";
 import { cardViewFlags, reviveCardView, type CardView } from "./lib/cardView";
+import { CodeWizard } from "./components/CodeWizard";
 import { CardViewSwitch } from "./components/CardViewSwitch";
 import { embeddedSize, loadProject, projectFile, projectFileName, readProjectAny, saveProject } from "./lib/storage";
 import { SaveDialog } from "./components/SaveDialog";
@@ -407,7 +408,8 @@ function App() {
   /** Text with a white background, a thin frame and some padding: a ready-made box for notes and labels. */
   /** A circle is a square box with fully round corners: Circle and Square corners under Appearance switch it back and forth. */
   const addCircle = () => addItem({ id: uid(), type: "rect", x: 0.5, y: 0.4, w: 1, h: 1, fill: "#e9eee9", stroke: "#cbd5cc", radius: 50, radiusUnit: "pct", visible: true });
-  const addCode = () => addItem({ id: uid(), type: "code", x: 0.5, y: 0.4, w: 1, h: 1, code: { content: { kind: "url", value: "example.com" }, fg: "#000000", bg: "#ffffff" }, name: "QR code", visible: true });
+  const [codeWizardId, setCodeWizardId] = useState<string | null>(null);
+  const addCode = () => { const id = uid(); addItem({ id, type: "code", x: 0.5, y: 0.4, w: 1, h: 1, code: { content: { kind: "url", value: "example.com" }, fg: "#000000", bg: "#ffffff" }, name: "QR code", visible: true }); setCodeWizardId(id); };
   const addBarcode = () => addItem({ id: uid(), type: "code", x: 0.5, y: 1.2, w: 2.2, h: 0.7, code: { symbology: "code128", content: { kind: "text", value: "{{Record number}}" }, showText: true, fg: "#000000", bg: "#ffffff" }, name: "Barcode", visible: true });
   const addArrow = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, capEnd: "arrow", visible: true });
   const addLine = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, visible: true });
@@ -784,7 +786,7 @@ function App() {
               text={{ sel: textSel, onSelect: setTextSel, onChar: styleChars, onText: setTextAndRuns }}
               instance={instanceBanner ?? recBanner} override={overrideAction} onEditCopies={workspace === "layout" && !instanceMode ? toggleOverride : undefined}
               fitNote={inLayoutEdit && instItem?.type === "text" && instRecord ? (() => { const p = textProblem(instItem, instRecord, metaFor(instIndex), cardSize); return p ? { bad: true, text: p.kind === "truncated" ? "This text is being cut off." : p.kind === "outside" ? "This text runs off the card." : "This text spills out of its box." } : { bad: false, text: "This text fits." }; })() : fitNote}
-              fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={imageTools}
+              fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={{ ...imageTools, onCodeSetup: setCodeWizardId }}
               onDuplicate={duplicateSelected} onDelete={deleteSelected} onReorder={reorderLayer}
               groups={{ wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
               templateWidth={template.width} templateHeight={template.height} templateRadius={radiusIn} onTemplateRadius={(cornerRadius) => setTemplate((t) => ({ ...t, cornerRadius }))} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
@@ -847,6 +849,12 @@ function App() {
         <MatchReviewDialog item={items.find((i) => i.id === reviewItemId)!} records={activeRecords} library={library} onOverrides={(changes) => setOverrides(reviewItemId, changes)} onClose={() => setReviewItemId(null)} />
       )}
 
+      {codeWizardId && (() => {
+        const target = items.find((i) => i.id === codeWizardId);
+        if (!target?.code) return null;
+        return <CodeWizard initial={target.code} columns={fields} records={activeRecords} hasLogo={!!target.assetId} onCancel={() => setCodeWizardId(null)}
+          onDone={(spec) => { const bar = spec.symbology === "code128"; updateItem(target.id, { code: spec, name: bar ? "Barcode" : "QR code", ...(bar && target.w === target.h ? { w: 2.2, h: 0.7 } : {}), ...(!bar && target.w > target.h * 1.3 ? { w: target.h, h: target.h } : {}) }); setCodeWizardId(null); }} />;
+      })()}
       {dialogs.save && <SaveDialog pictureCount={library.assets.length} size={embeddedSize(library.assets, library.blobOf)} fileName={projectFileName(docName)} onSave={writeFile} onCancel={() => dialogs.set("save", false)} />}
       {dialogs.welcome && <WelcomeDialog onClose={() => dialogs.set("welcome", false)} onGo={(place) => { if (place === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(place); } }} />}
       {dialogs.help && <HelpDialog topic={helpTopic} onClose={() => { setHelpTopic(undefined); dialogs.set("help", false); }} onReplayWelcome={() => { dialogs.set("help", false); dialogs.set("welcome", true); }} onStartTour={(id) => { dialogs.set("help", false); if (id === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(id); } window.setTimeout(() => setTour(id), 350); }} />}
