@@ -38,3 +38,14 @@ test("UTF-8 and size problems", () => {
   assert.match(qrProblem("x".repeat(5000), "M")!, /too long/);
   assert.equal(qrProblem("", "M"), null);
 });
+
+import { codeAudit } from "../src/lib/codeText";
+test("audit across records", () => {
+  const records = [{ ID: "1" }, { ID: "2" }, { ID: "2" }, { ID: "" }];
+  const a = codeAudit({ content: { kind: "url", value: "x.com/{{ID}}" } }, records);
+  assert.equal(a.total, 4);
+  assert.equal(a.duplicate, 2);
+  assert.equal(a.samples[0], "https://x.com/1");
+  const b = codeAudit({ content: { kind: "text", value: "{{ID}}" } }, records);
+  assert.equal(b.blank, 1);
+});

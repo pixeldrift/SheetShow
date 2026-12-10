@@ -65,3 +65,14 @@ export function codeString(c: CodeContent): string {
     }
   }
 }
+
+/** The entries each kind asks for, in order: one list drives the inspector and the setup steps. */
+export type CodeEntryDef = { key: keyof CodeContent; label: string; placeholder?: string; multiline?: boolean };
+export const CODE_ENTRIES: Record<CodeKind, CodeEntryDef[]> = {
+  url: [{ key: "value", label: "Web address", placeholder: "example.com" }],
+  text: [{ key: "value", label: "Text", placeholder: "Anything", multiline: true }],
+  phone: [{ key: "value", label: "Phone number", placeholder: "555 123 4567" }],
+  email: [{ key: "value", label: "Email address", placeholder: "name@example.com" }, { key: "subject", label: "Subject" }, { key: "body", label: "Message", multiline: true }],
+  wifi: [{ key: "ssid", label: "Network name" }, { key: "password", label: "Password" }],
+  contact: [{ key: "name", label: "Name" }, { key: "org", label: "Company" }, { key: "title", label: "Title" }, { key: "phone", label: "Phone" }, { key: "email", label: "Email" }, { key: "url", label: "Web address" }],
+};

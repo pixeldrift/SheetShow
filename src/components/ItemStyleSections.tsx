@@ -22,6 +22,8 @@ export type ImageTools = {
   /** Web addresses this picture would load that aren't saved in the library yet. */
   webCount: (item: DesignItem) => number;
   onCacheWeb: (itemId: string) => void;
+  /** Opens the step-by-step setup for a QR code or barcode. */
+  onCodeSetup?: (itemId: string) => void;
   onCheckWeb: (itemId: string) => void;
 };
 

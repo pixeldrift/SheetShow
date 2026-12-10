@@ -1,9 +1,10 @@
 import type { DesignItem, CodeSpec } from "../../types";
-import { CODE_KINDS, type CodeContent, type CodeKind } from "../../lib/codeContent";
+import { CODE_ENTRIES, CODE_KINDS, type CodeContent, type CodeKind } from "../../lib/codeContent";
 import { MAX_LOGO, contrast, type Ecc, type ModuleShape } from "../../lib/qr";
+import { CodeEntry } from "../CodeEntry";
 import { ColorChip, type ImageTools } from "../ItemStyleSections";
 import { NumberField, Pair, Section } from "../Fields";
-import { codeProblem, codeText } from "../../lib/codeText";
+import { codeAudit, codeProblem, codeText } from "../../lib/codeText";
 import type { RecordMeta } from "../../types";
 
 type Patch = (patch: Partial<DesignItem>, key?: string) => void;
@@ -33,9 +34,17 @@ export function CodeSection({ item, patch, tools }: { item: DesignItem; patch: P
   const problem = codeProblem(spec, said, !!logo);
   const setSymbology = (symbology: "qr" | "code128") => patch({ code: { ...spec, symbology, content: symbology === "code128" ? { kind: "text", value: c.value ?? "" } : spec.content } }, `code:${item.id}:symbology`);
 
+  const audit = codeAudit(spec, tools.records, !!logo);
+  const auditNotes = [
+    audit.blank > 0 && `${audit.blank} of ${audit.total} records would print an empty code`,
+    audit.duplicate > 0 && /\{\{/.test(JSON.stringify(c)) && `${audit.duplicate} records share the same code`,
+    audit.unscannable > 0 && `${audit.unscannable} records have text that can’t be scanned`,
+  ].filter(Boolean) as string[];
+
   return (
     <>
       <Section title="CODE TYPE">
+        {tools.onCodeSetup && <button className="button wide" onClick={() => tools.onCodeSetup!(item.id)}>Set up with steps…</button>}
         <div className="segmented" role="group" aria-label="Code type">
           <button className={!bar ? "active" : ""} aria-pressed={!bar} onClick={() => bar && setSymbology("qr")}>QR code</button>
           <button className={bar ? "active" : ""} aria-pressed={bar} onClick={() => !bar && setSymbology("code128")}>Barcode</button>
@@ -44,9 +53,10 @@ export function CodeSection({ item, patch, tools }: { item: DesignItem; patch: P
       {bar ? (
       <>
       <Section title="BARCODE CONTENT">
-        {text(c.value, (v) => setContent({ value: v }, "value"), "Text or number", "12345")}
+        <CodeEntry label="Text or number" value={c.value} placeholder="12345" columns={tools.columns} onChange={(v) => setContent({ value: v }, "value")} />
         <p className="hint">Letters, digits and common symbols (Code 128). {fields}</p>
         <p className="hint code-says" title={said}>{said ? `Reads as: ${said}` : "Nothing to scan yet."}</p>
+        {auditNotes.map((n) => <p key={n} className="hint warn">{n}</p>)}
         {problem && <p className="hint warn">This text {problem}.</p>}
         <label className="check-row"><input type="checkbox" checked={spec.showText !== false} onChange={(e) => setSpec({ showText: e.target.checked }, "showText")} /> Print the text under the bars</label>
       </Section>
@@ -67,31 +77,15 @@ export function CodeSection({ item, patch, tools }: { item: DesignItem; patch: P
             {CODE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
           </select>
         </Pair>
-        {c.kind === "url" && text(c.value, (v) => setContent({ value: v }, "value"), "Web address", "example.com")}
-        {c.kind === "text" && text(c.value, (v) => setContent({ value: v }, "value"), "Text", "Anything", true)}
-        {c.kind === "phone" && text(c.value, (v) => setContent({ value: v }, "value"), "Phone number", "555 123 4567")}
-        {c.kind === "email" && (<>
-          {text(c.value, (v) => setContent({ value: v }, "value"), "Email address", "name@example.com")}
-          {text(c.subject, (v) => setContent({ subject: v }, "subject"), "Subject")}
-          {text(c.body, (v) => setContent({ body: v }, "body"), "Message", undefined, true)}
-        </>)}
+        {CODE_ENTRIES[c.kind].map((e) => <CodeEntry key={e.key} label={e.label} value={c[e.key] as string | undefined} placeholder={e.placeholder} multiline={e.multiline} columns={tools.columns} onChange={(v) => setContent({ [e.key]: v }, String(e.key))} />)}
         {c.kind === "wifi" && (<>
-          {text(c.ssid, (v) => setContent({ ssid: v }, "ssid"), "Network name")}
-          {text(c.password, (v) => setContent({ password: v }, "password"), "Password")}
           <Pair label="Security">
             <select className="text-input" value={c.security ?? "WPA"} onChange={(e) => setContent({ security: e.target.value as CodeContent["security"] }, "security")}>
               <option value="WPA">WPA / WPA2</option><option value="WEP">WEP</option><option value="none">None</option>
             </select>
           </Pair>
         </>)}
-        {c.kind === "contact" && (<>
-          {text(c.name, (v) => setContent({ name: v }, "name"), "Name")}
-          {text(c.org, (v) => setContent({ org: v }, "org"), "Company")}
-          {text(c.title, (v) => setContent({ title: v }, "title"), "Title")}
-          {text(c.phone, (v) => setContent({ phone: v }, "phone"), "Phone")}
-          {text(c.email, (v) => setContent({ email: v }, "email"), "Email")}
-          {text(c.url, (v) => setContent({ url: v }, "url"), "Web address")}
-        </>)}
+        {auditNotes.map((n) => <p key={n} className="hint warn">{n}</p>)}
         {problem && <p className="hint warn">This text {problem}. Shorten it or lower the error correction.</p>}
         {said.length > 300 && !problem && <p className="hint warn">A lot of text makes a dense code that is hard to scan at small sizes.</p>}
         {fields && <p className="hint">{fields}</p>}

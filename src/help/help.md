@@ -125,7 +125,7 @@ A **data-driven picture** shows a different image for each record. Point it at a
 
 ## QR codes
 
-Open **Shapes** and choose **QR code**. In Properties, pick what the code says (a web address, text, email, phone number, Wi-Fi network or contact) and fill it in. Type `{{field}}` in any entry to make a different code for every record, like `https://example.com/{{ID}}`.
+Open **Shapes** and choose **QR code**. A short set of steps asks what it should do (web address, contact, Wi-Fi…), whether it is the same on every card or different for each record, and then lets you fill it in with a live look at the first few records. Choose **Skip** to place a plain code, and reopen the steps any time with **Set up with steps…** in Properties. Or do it by hand: in Properties, pick what the code says (a web address, text, email, phone number, Wi-Fi network or contact) and fill it in. Type `{{field}}` in any entry to make a different code for every record, like `https://example.com/{{ID}}`.
 
 Change the dot shape and colors under **Code look**. To put a logo in the middle, choose one from your picture library under **Logo in the middle**; the code switches to high error correction so it still scans. Keep a dark code on a light background, leave a little blank border around the code, and always scan a printed sample before printing a full run. Accents and other languages work. If a record's text is too long for a code, Properties warns you and the pre-print check counts it.
 
