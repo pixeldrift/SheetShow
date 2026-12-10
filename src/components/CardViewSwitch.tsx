@@ -15,10 +15,10 @@ const MockupIcon = () => <svg {...icon}><path d="M5 3.2h8.2l-1.9 7.6H3.1z" /><pa
  */
 export function CardViewSwitch({ value, finish, onChange }: { value: CardView; finish: Finish; onChange: (view: CardView) => void }) {
   const options: { value: CardView; label: string; title: string; icon: React.ReactNode }[] = [
-    { value: "bleed", label: "Bleed", title: "Everything that prints, out to the bleed edge", icon: <BleedIcon /> },
+    { value: "bleed", label: "Bleed", title: "Everything that prints", icon: <BleedIcon /> },
     { value: "face", label: "Face", title: "Clipped to the trim edge", icon: <FaceIcon /> },
   ];
-  if (finish !== "plain") options.push({ value: "finish", label: "Mockup", title: "Face as a physical object, in perspective", icon: <MockupIcon /> });
+  if (finish !== "plain") options.push({ value: "finish", label: "Mockup", title: "Face as a physical object", icon: <MockupIcon /> });
   return (
     <div className="card-view-switch" role="group" aria-label="How the card is shown">
       {options.map((o) => (
