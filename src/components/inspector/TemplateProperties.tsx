@@ -3,17 +3,19 @@ import { inchLabel } from "../../lib/bleed";
 import { NumberField, Pair, Section } from "../Fields";
 import { VariantsSection } from "../VariantSections";
 import { StockPicker } from "../StockPicker";
+import { PinPicker } from "../PinPicker";
 import type { Props, MultiInfo } from "./types";
 import { useCardShape } from "../CardShape";
 import { FINISHES, type Finish } from "../../lib/finish";
 import { NO_MIXED } from "./types";
 import type { TextSel } from "./types";
 
-export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, onTemplateRound, templateFinish, onTemplateFinish, templateRadius, onTemplateRadius, onPreset, variants, sheet }: Props) {
+export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, onTemplateRound, templateFinish, onTemplateFinish, templateRadius, onTemplateRadius, onPreset, onPin, variants, sheet }: Props) {
   const round = useCardShape() === "round";
   return (
     <>
       <VariantsSection {...variants} />
+      <PinPicker template={{ width: templateWidth, shape: round ? ("round" as const) : undefined }} onPin={onPin} />
       <Section title="TEMPLATE SIZE">
         <div className="two-col">
           <Pair label={round ? "Diameter" : "Width"}><NumberField value={templateWidth} min={0.1} step={0.05} unit="in" onChange={(n) => onTemplateSize(n, round ? n : templateHeight)} /></Pair>

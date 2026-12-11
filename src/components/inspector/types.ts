@@ -75,6 +75,8 @@ export type Props = {
   templateHeight: number;
   onTemplateSize: (width: number, height: number) => void;
   onPreset: (preset: LabelPreset) => void;
+  /** Sets the template and page layout for a round button pin size. */
+  onPin: (size: import("../../lib/pins").PinSize) => void;
   sheet: Sheet;
   onSheet: (patch: Partial<Sheet>) => void;
   pageCount: number;
