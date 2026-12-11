@@ -5,6 +5,8 @@ import { prettyField } from "../../lib/data";
 import { NumberField, Pair, Section } from "../Fields";
 import { PrinterCalibrationSection } from "../PrinterCalibrationSection";
 import { StockPicker } from "../StockPicker";
+import { PinPicker } from "../PinPicker";
+import { useCardShape } from "../CardShape";
 import type { Props, MultiInfo } from "./types";
 import { NO_MIXED } from "./types";
 import type { TextSel } from "./types";
@@ -64,7 +66,8 @@ function PagesSection({ pages }: { pages: Props["pages"] }) {
   );
 }
 
-export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templateWidth, templateHeight, onPreset, sheet, onSheet, pageCount, overflow, fields, onAudit, auditCount, editedList, onDiscardAllOverrides, onJumpInstance, onResetInstanceById, printer, onCalibrationSheet }: Props) {
+export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templateWidth, templateHeight, onPreset, onPin, sheet, onSheet, pageCount, overflow, fields, onAudit, auditCount, editedList, onDiscardAllOverrides, onJumpInstance, onResetInstanceById, printer, onCalibrationSheet }: Props) {
+  const cardShape = useCardShape();
   const size = sheet.pageWidth === 8.5 && sheet.pageHeight === 11 ? "letter" : sheet.pageWidth === 8.27 && sheet.pageHeight === 11.69 ? "a4" : "custom";
   const card = cards.selected;
   return (
@@ -115,6 +118,7 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
         </div>
         {pages.list.length > 1 && <p className="hint">Every page template uses this paper size.</p>}
       </Section>
+      <PinPicker template={{ width: templateWidth, shape: cardShape }} onPin={onPin} />
       <StockPicker templateWidth={templateWidth} templateHeight={templateHeight} sheet={sheet} onPreset={onPreset} />
       {cards.custom ? (
         <Section title="ARRANGEMENT">

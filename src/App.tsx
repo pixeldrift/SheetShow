@@ -34,6 +34,8 @@ import { saveTo } from "./lib/locations";
 import { VariantBar } from "./components/VariantBar";
 import { cornerRadiusOf, finishFor, finishOf } from "./lib/finish";
 import { cardViewFlags, reviveCardView, type CardView } from "./lib/cardView";
+import { pinWrap, packCircles, type PinSize } from "./lib/pins";
+import { safe } from "./templates/pins";
 import { CodeWizard } from "./components/CodeWizard";
 import { CardViewSwitch } from "./components/CardViewSwitch";
 import { embeddedSize, loadProject, projectFile, projectFileName, readProjectAny, saveProject } from "./lib/storage";
@@ -452,6 +454,15 @@ function App() {
     setViews((v) => ({ template: { ...v.template, fitted: false }, layout: { ...v.layout, fitted: false } }));
   };
 
+  /** A button pin size: a round template at the face size with its safe area and wrap, and a page packed with as many as fit. Artwork is kept. */
+  const applyPin = (size: PinSize) => {
+    const m = safe(size);
+    doc.set((d) => ({ ...d,
+      template: { ...d.template, width: size.face, height: size.face, shape: "round", finish: "button", cornerRadius: undefined, margins: { top: m, right: m, bottom: m, left: m }, bleed: { amount: pinWrap(size), auto: false, policy: "limit" } },
+      sheets: { ...Object.fromEntries(Object.entries(d.sheets).map(([id, s]) => [id, { ...s, pageWidth: 8.5, pageHeight: 11 }])), [activeId]: { ...d.sheets[activeId], pageWidth: 8.5, pageHeight: 11, columns: 1, rows: 1, gapX: 0, gapY: 0, marginX: 0.25, marginY: 0.25, repeatMode: "next", cropMarks: false, placements: packCircles(8.5, 11, size) } } }));
+    setViews((v) => ({ template: { ...v.template, fitted: false }, layout: { ...v.layout, fitted: false } }));
+  };
+
   // ── Dragging a field from the drawer onto the canvas (mouse, touch long-press, pen) ──
   const dropField = (field: string, clientX: number, clientY: number) => {
     const svg = svgRef.current;
@@ -798,7 +809,7 @@ function App() {
                 custom: !!sheet.placements, mode: numberingMode(placements), count: slots, perSheet, selected: arranging ? selectedCard : null, templates: variants.map((v) => ({ id: v.id, name: v.name })),
                 copies: D.copies, onCopies: (copies) => doc.set((d) => ({ ...d, copies })), onFill: fillSeries, onNumberAll: numberAll, onReset: () => resetToGrid(), onAdd: () => addCard(), onNumber: (n) => selectedCard && numberCard(cardPage, selectedCard.id, n), onTemplate: (id) => selectedCard && cardVariant(cardPage, selectedCard.id, id),
                 onPosition: (x, y) => selectedCard && moveCard(cardPage, selectedCard.id, x, y), onDuplicate: () => selectedCard && duplicateCard(cardPage, selectedCard.id), onRotate: (turn) => selectedCard && rotateCard(cardPage, selectedCard.id, turn), onDelete: () => selectedCard && deleteCard(cardPage, selectedCard.id),
-              }} templateMargins={template.margins} onTemplateMargins={(margins) => setTemplate((t) => ({ ...t, margins }))} onPreset={applyPreset}
+              }} templateMargins={template.margins} onTemplateMargins={(margins) => setTemplate((t) => ({ ...t, margins }))} onPreset={applyPreset} onPin={applyPin}
               sheet={sheet} onSheet={(patch) => ("pageWidth" in patch || "pageHeight" in patch ? setPaperSize(patch.pageWidth ?? sheet.pageWidth, patch.pageHeight ?? sheet.pageHeight) : setSheet((s) => ({ ...s, ...patch })))} pageCount={pageCount} overflow={overflow}
               printer={printer} onCalibrationSheet={printCalibration}
               fields={fields} editedList={editedList} onDiscardAllOverrides={discardAllOverrides} onJumpInstance={jumpToInstance} onResetInstanceById={(id) => { resetInstance(id); if (instanceSel?.recordId === id) setInstanceSel(null); }}

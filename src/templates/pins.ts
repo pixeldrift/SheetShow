@@ -22,7 +22,7 @@ function artwork(size: PinSize): DesignItem[] {
 }
 
 /** The safe area: about 8% of the face, in sixteenths of an inch (¹⁄₁₆″ on a 1″ button, ³⁄₁₆″ on 2¼″). */
-const safe = (size: PinSize) => Math.max(0.0625, Math.round((size.face * 0.0833) / 0.0625) * 0.0625);
+export const safe = (size: PinSize) => Math.max(0.0625, Math.round((size.face * 0.0833) / 0.0625) * 0.0625);
 
 const preset = (size: PinSize): TemplatePreset => {
   const project: Project = {
