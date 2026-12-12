@@ -52,6 +52,39 @@ const idCard: TemplatePreset = {
   },
 };
 
+/* ── Student ID (CR80) with a photo placeholder and a barcode strip ────────── */
+const studentItems: DesignItem[] = [
+  box("bg", 0, 0, 3.375, 2.125, "#ffffff"),
+  box("band", 0, 0, 3.375, 0.45, "#1b6e4c"),
+  text("school", 0.15, 0.1, 3.075, 0.28, "Greendale Community College", { fontSize: 11, weight: 800, color: "#ffffff", caps: true, align: "center", letterSpacing: 60, autoFit: "width", minFontSize: 7 }),
+  // A person icon stands in for the photo: a head and shoulders on a soft gray square.
+  box("photo", 0.18, 0.62, 0.9, 1.0, "#e3e9e5", { radius: 6, radiusUnit: "px", stroke: "#1b6e4c", strokeWidth: 1.5 }),
+  box("head", 0.48, 0.74, 0.3, 0.3, "#9aa8a0", { radius: 50, radiusUnit: "pct" }),
+  box("shoulders", 0.33, 1.1, 0.6, 0.5, "#9aa8a0", { radius: 0, radiusUnit: "px", radii: [30, 30, 0, 0] }),
+  field("first", 1.25, 0.6, 1.95, 0.32, "first", { fontSize: 17, weight: 700, color: "#1f2d3a", autoFit: "shrink", minFontSize: 9 }),
+  field("last", 1.25, 0.9, 1.95, 0.32, "last", { fontSize: 17, weight: 800, color: "#1f2d3a", autoFit: "shrink", minFontSize: 9 }),
+  text("role", 1.25, 1.24, 1.95, 0.2, "Student", { fontSize: 9, weight: 700, color: "#1b6e4c", caps: true, letterSpacing: 120 }),
+  text("valid", 1.25, 1.44, 1.95, 0.2, "Valid through {{expires}}", { fontSize: 8, color: "#51606d" }),
+  box("stripline", 0, 1.68, 3.375, 0.012, "#1b6e4c"),
+  code("bar", 0.3, 1.72, 2.775, 0.38, { symbology: "code128", content: { kind: "text", value: "{{id}}" }, showText: true, fg: "#1f2d3a", bg: "#ffffff" }),
+];
+const studentId: TemplatePreset = {
+  id: "student-id", name: "Student ID card",
+  description: "A credit-card-size student ID for Greendale Community College: a person icon where the photo goes, first and last name, and a barcode strip along the bottom with the student number. Eight to a sheet.",
+  stock: "CR80 (3.375 × 2.125 in) · 8 per sheet",
+  project: {
+    version: 1, name: "Student IDs", fileName: "sample-students.csv",
+    records: rows(["first", "last", "id", "expires"], [
+      ["Maya", "Delgado", "20481937", "May 2028"], ["Owen", "Whitaker", "20482214", "May 2028"], ["Priya", "Natarajan", "20483056", "May 2027"],
+      ["Marcus", "Bellamy", "20483390", "Dec 2027"], ["Hana", "Kobayashi", "20484102", "May 2028"], ["Luis", "Ferreira", "20484765", "May 2027"],
+    ]),
+    template: { width: 3.375, height: 2.125, finish: "card", cornerRadius: 0.125 },
+    sheet: sheet({ columns: 2, rows: 4, marginX: 0.875, marginY: 1.25, placements: grid(2, 4, 3.375, 2.125, 0.875, 1.25, (r, c) => ({ number: r * 2 + c + 1 })) }),
+    fonts: [],
+    items: studentItems,
+  },
+};
+
 /* ── Event ticket ───────────────────────────────────────────────────────────── */
 const ticketItems = (color: string): DesignItem[] => [
   box("bg", 0, 0, 5.5, 2, "#ffffff"),
@@ -170,7 +203,8 @@ const shirtItems: DesignItem[] = [
   // A ring with a diamond, between two fine rules.
   box("rule-l", 0.55, 0.78, 1.5, 0.02, INK), box("rule-r", 2.95, 0.78, 1.5, 0.02, INK),
   box("ring", 2.2, 0.5, 0.6, 0.6, "none", { stroke: INK, strokeWidth: 3, radius: 50 }),
-  box("gem", 2.38, 0.28, 0.24, 0.24, INK, { rotation: 45 }),
+  // A real gemstone: the diamond glyph from the Noto Emoji font (a one-color outline, so it prints black).
+  text("gem", 2.15, 0.02, 0.7, 0.55, "\u{1F48E}", { fontFamily: "Noto Emoji", fontSize: 30, weight: 400, color: INK, align: "center" }),
   text("name", 0.2, 1.2, 4.6, 1.6, "{{name}}", { fontFamily: "Great Vibes", fontSize: 110, weight: 400, color: INK, align: "center", autoFit: "fit", minFontSize: 36 }),
   // The label follows a gentle smile under the name.
   text("label", 0.6, 0.05, 3.8, 3.8, "{{label}}", { fontFamily: "Playfair Display", fontSize: 26, weight: 600, color: INK, caps: true, letterSpacing: 220, align: "center", curve: { start: 180, side: "inside" } }),
@@ -178,17 +212,17 @@ const shirtItems: DesignItem[] = [
   box("rule-bl", 1.1, 4.4, 1.1, 0.02, INK), box("rule-br", 2.8, 4.4, 1.1, 0.02, INK),
 ];
 const transfer: TemplatePreset = {
-  id: "iron-on-transfer", name: "Group shirts: bachelorette or reunion (mirrored)",
+  id: "iron-on-transfer", name: "Group shirts, mirrored for iron-on",
   description: "Matching shirts for a bachelorette getaway or family reunion: each person's first name with a label such as Bride, Bridesmaid, Mom or Daughter. Cards are mirror images (Mirror image is on in the page layout) so the design reads correctly after you iron it on. Turn it off for any normal print.",
   stock: "5 × 5 in transfers · 2 per sheet",
   project: {
     version: 1, name: "Group shirts", fileName: "sample-shirts.csv",
-    records: rows(["name", "label"], [["Ashley", "Bride"], ["Madison", "Maid of Honor"], ["Maddie", "Bridesmaid"], ["Carol", "Mom"], ["Riley", "Daughter"], ["Jess", "Bridesmaid"], ["Nana", "Grandma"]]),
+    records: rows(["name", "label"], [["Ashleigh", "Bride"], ["Madison", "Maid of Honor"], ["Maddie", "Bridesmaid"], ["Carol", "Mom"], ["Riley", "Daughter"], ["Jess", "Bridesmaid"], ["Nana", "Grandma"]]),
     template: { width: 5, height: 5, finish: "shirt", material: "#f4b6c2" },
     sheet: sheet({ columns: 1, rows: 2, marginX: 1.75, marginY: 0.5, placements: grid(1, 2, 5, 5, 1.75, 0.5, (r) => ({ number: r + 1, mirror: true })) }),
-    fonts: [{ family: "Great Vibes", source: "google" }, { family: "Playfair Display", source: "google" }],
+    fonts: [{ family: "Great Vibes", source: "google" }, { family: "Playfair Display", source: "google" }, { family: "Noto Emoji", source: "google" }],
     items: shirtItems,
   },
 };
 
-export const PAPER_PRESETS: TemplatePreset[] = [idCard, ticket, thankYou, placeCard, transfer];
+export const PAPER_PRESETS: TemplatePreset[] = [idCard, studentId, ticket, thankYou, placeCard, transfer];
