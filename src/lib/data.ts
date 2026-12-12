@@ -29,10 +29,10 @@ export const starterRecords: RecordRow[] = [
   { first: "Isaac", last: "Mendoza", title: "Delivery Driver", company: "Golden Crumb Bakery", email: "isaac.mendoza@goldencrumb.example" },
 ];
 
-/** The sample design: a business card for each person, with a name made of two fields. */
+/** The sample design: a business card for each person (the color runs to the card's edges, so it works with bleed), with a name made of two fields. */
 export const starterItems: DesignItem[] = [
-  { id: "shape-1", type: "rect", x: 0.18, y: 0.18, w: 3.14, h: 1.64, fill: "#fbfaf7", stroke: "#e7e2d8", visible: true },
-  { id: "shape-2", type: "rect", x: 0.18, y: 0.18, w: 0.09, h: 1.64, fill: "#e28b55", stroke: "none", visible: true },
+  { id: "shape-1", type: "rect", x: 0, y: 0, w: 3.5, h: 2, fill: "#fbfaf7", stroke: "none", visible: true },
+  { id: "shape-2", type: "rect", x: 0, y: 0, w: 0.14, h: 2, fill: "#e28b55", stroke: "none", visible: true },
   { id: "text-1", type: "text", x: 0.42, y: 0.5, w: 2.75, h: 0.28, text: "Company", field: "company", fontSize: 8, color: "#b16b3f", weight: 700, caps: true, letterSpacing: 60, visible: true },
   { id: "text-2", type: "text", x: 0.42, y: 0.86, w: 2.75, h: 0.4, text: "{{first}} {{last}}", fontSize: 22, color: "#26352f", weight: 700, visible: true },
   { id: "text-3", type: "text", x: 0.42, y: 1.23, w: 2.75, h: 0.22, text: "Title", field: "title", fontSize: 10, color: "#66736d", visible: true },
