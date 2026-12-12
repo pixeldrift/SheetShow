@@ -12,7 +12,7 @@ import { TemplateThumbnail } from "./ItemShape";
 import { useCardShape } from "./CardShape";
 import type { Finish } from "../lib/finish";
 import { SheetView } from "./SheetView";
-import { cropMarkLines, footprint, placementsOf, recordAt, sequence } from "../lib/placements";
+import { cardTransform, cropMarkLines, footprint, placementsOf, recordAt, sequence } from "../lib/placements";
 import { smartSnap } from "../lib/smartSnap";
 
 export type { InstanceInfo } from "./SheetView";
@@ -119,7 +119,7 @@ export function LayoutStage(p: Props) {
       {list.map((card, slot) => {
         const index = recordAt(list, card, p.base);
         const fp = footprint(card, templateWidth, templateHeight);
-        const turned = !!card.rotation;
+        const turned = !!card.rotation || !!card.mirror;
         const record = index < p.limit ? records[index] : undefined;
         const meta: RecordMeta | null = record ? { recordNumber: index + 1, pageNumber: p.pageNumber, recordCount: records.length, pageCount: p.pageCount } : null;
         const info = record ? p.instanceFor(record, index, slot, card.variantId) : null;
@@ -166,7 +166,7 @@ export function LayoutStage(p: Props) {
                 </>
               );
               return turned
-                ? <div className="card-rotor" style={{ left: ((fp.w - templateWidth) / 2) * PX_PER_IN, top: ((fp.h - templateHeight) / 2) * PX_PER_IN, width: templateWidth * PX_PER_IN, height: templateHeight * PX_PER_IN, transform: `rotate(${card.rotation}deg)` }}>{inner}</div>
+                ? <div className="card-rotor" style={{ left: ((fp.w - templateWidth) / 2) * PX_PER_IN, top: ((fp.h - templateHeight) / 2) * PX_PER_IN, width: templateWidth * PX_PER_IN, height: templateHeight * PX_PER_IN, transform: cardTransform(card) }}>{inner}</div>
                 : inner;
             })()}
             {p.arrange && p.selectedCard === card.id && (

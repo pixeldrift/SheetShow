@@ -4,13 +4,14 @@ import type { LabelPreset, Template } from "../types";
  * What a template looks like as a physical thing, shown over the artwork in the "as made" view (never printed).
  * "plain" has no extra look. Add a finish by adding it here and drawing it in components/FinishOverlay.
  */
-export type Finish = "plain" | "card" | "sticker" | "badge" | "button";
+export type Finish = "plain" | "card" | "sticker" | "badge" | "button" | "shirt";
 
 export const FINISHES: { id: Finish; label: string; detail: string }[] = [
   { id: "plain", label: "Plain", detail: "No physical look" },
   { id: "card", label: "Card", detail: "Paper with a sheen and a thin edge, for cards and tags" },
   { id: "sticker", label: "Sticker", detail: "Glossy, with softly rounded corners" },
   { id: "badge", label: "Badge", detail: "A card with a slot for a lanyard" },
+  { id: "shirt", label: "T-shirt", detail: "A shirt in the material color, for iron-on transfers" },
   { id: "button", label: "Button", detail: "Round pin with a bevel and highlight" },
 ];
 

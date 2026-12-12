@@ -10,7 +10,7 @@ import { ButtonShading } from "./ButtonShading";
  */
 export function FinishOverlay({ finish, w, h, radius = 0 }: { finish: Finish; w: number; h: number; /** Corner radius, inches. */ radius?: number }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  if (finish === "plain") return null;
+  if (finish === "plain" || finish === "shirt") return null; // a shirt sits behind the artwork (see ShirtBackdrop)
   if (finish === "button") return <ButtonShading cx={w / 2} cy={h / 2} r={w / 2} />;
   const edge = Math.max(1.5, Math.min(w, h) * 0.012), rx = Math.min(radius * PX_PER_IN, Math.min(w, h) / 2);
   const paper = (

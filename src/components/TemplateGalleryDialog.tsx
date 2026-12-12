@@ -16,10 +16,11 @@ function previews(preset: TemplatePreset) {
   const rules = project.rules ?? [];
   const meta = { variants: variants.map(({ id, name }) => ({ id, name })) };
   return variants.flatMap((variant) => {
-    const index = project.records.findIndex((record, i) => pickVariant(rules, meta.variants, record, i, i, "record") === variant.id);
+    // With no rules the templates are placed by hand (like the panels of a folded card): show each with the first record.
+    const index = rules.length === 0 && variants.length > 1 ? 0 : project.records.findIndex((record, i) => pickVariant(rules, meta.variants, record, i, i, "record") === variant.id);
     if (index < 0) return [];
     return [{ key: variant.id, label: variants.length > 1 ? variant.name : "", items: variant.items, record: project.records[index], index }];
-  }).slice(0, 3);
+  }).slice(0, 4);
 }
 
 /** Starting points to learn from: each comes with sample data, a page layout, and live thumbnails. */

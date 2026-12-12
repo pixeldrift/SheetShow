@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Braces, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
+import { Braces, Eye, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
 import { GlobalWorkerOptions } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, InstanceOverride, ItemPatch, LabelPreset, Project, RecordRow, Sheet, Variant, VariantRule, View, Workspace } from "./types";
@@ -274,7 +274,7 @@ function App() {
     setTemplate((t) => ({ ...t, bleed }));
     if (bleed && !standardStock && !bleedHeld && !bleed.auto && bleed.policy === "grow") setSheet((s) => ({ ...s, ...gapsFor(s, bleed.amount) }));
   };
-  const { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, cardVariant, addCard, duplicateCard, deleteCard, resetToGrid, numberAll, fillSeries, selectCard, dropTemplate } = useCards({
+  const { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, mirrorCard, cardVariant, addCard, duplicateCard, deleteCard, resetToGrid, numberAll, fillSeries, selectCard, dropTemplate } = useCards({
     D, template, sheet, activeId, workspace, instanceMode, away, zoom: view.zoom, seq, activeRecordCount: activeRecords.length,
     setSheetOf, setSheet, setSheetIndex, setRecordIndex, setInstanceMode, setInstanceSel, setInspectorOpen,
   });
@@ -332,13 +332,14 @@ function App() {
   /** In a scrolling column or grid: the sheet nearest the middle of the window. */
   const visiblePage = stack ? pageAtCenter(geo, view.pan, view.zoom, pageCount) : currentPage;
   const patchView = useCallback((patch: Partial<View>) => setViews((v) => ({ ...v, [workspace]: { ...v[workspace], ...patch } })), [workspace]);
+  const shirtShown = shownFinish === "shirt";
   const widthOf = (w: Workspace) => (w === "template" ? template.width : stack ? stackW : sheet.pageWidth);
   const heightOf = (w: Workspace) => (w === "template" ? template.height : stack ? stackH : sheet.pageHeight);
 
   /** The zoom that shows the whole thing in the window, however big it is. */
   const rawFit = (w: Workspace) => {
     const el = viewportRef.current;
-    return fitZoomFor({ w: el?.clientWidth ?? 800, h: el?.clientHeight ?? 600 }, { w: widthOf(w), h: heightOf(w) }, w === "layout" && pageView === "scroll");
+    return fitZoomFor({ w: el?.clientWidth ?? 800, h: el?.clientHeight ?? 600 }, { w: widthOf(w) * (w === "template" && shirtShown ? 3.1 : 1), h: heightOf(w) * (w === "template" && shirtShown ? 4.1 : 1) }, w === "layout" && pageView === "scroll");
   };
   const minZoomFor = (w: Workspace) => libMinZoomFor(rawFit(w), MIN_ZOOM);
   const minZoom = minZoomFor(workspace);
@@ -348,6 +349,8 @@ function App() {
   useLayoutEffect(() => {
     if (!view.fitted && viewportRef.current) { const zoom = fitZoom(workspace); patchView({ zoom, pan: pageView === "scroll" && stack ? panFor(currentPage, zoom) : { x: 0, y: 0 }, fitted: true }); }
   }, [workspace, view.fitted]);
+  // A shirt mockup is much bigger than its card: show all of it.
+  useEffect(() => { setViews((v) => ({ ...v, template: { ...v.template, fitted: false } })); }, [shirtShown]);
   // Changing how sheets are shown (or how many there are) refits.
   useEffect(() => { setViews((v) => ({ ...v, layout: { ...v.layout, fitted: false } })); }, [pageView, pageCount, sheet.pageWidth, sheet.pageHeight]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -715,6 +718,16 @@ function App() {
               {exitNote && !recMode && <div className="override-chip exit-note" role="status"><LayoutTemplate size={13} /> {exitNote}</div>}
               {recMode && currentRecord[ID] && <div className="override-chip" role="status"><PencilLine size={13} /> <strong>{peeking ? "Previewing the original" : "Override mode"}</strong> <span className="chip-note">{peeking ? "view only" : "this record only"}</span> <button type="button" onClick={toggleOverride} title="Leave override mode and go back to editing the template. Your changes to this record are kept.">Exit</button></div>}
               {workspace === "layout" && instanceMode && <div className="override-chip" role="status"><PencilLine size={13} /> Overriding a record · click anything on a sheet <button type="button" onClick={toggleOverride}>Done</button></div>}
+              {preview && (workspace === "template" || workspace === "layout") && (
+                <button type="button" className="preview-jump" onClick={() => { const to = workspace === "template" ? "layout" : "template"; switchWorkspace(to); setPreview(true); }}
+                  title={workspace === "template" ? "Preview on page: see this template on the printed sheet" : "Preview template: see one card full size"} aria-label={workspace === "template" ? "Preview on page" : "Preview template"}>
+                  <Eye size={14} />
+                  {workspace === "template"
+                    ? <svg viewBox="0 0 32 40" aria-hidden="true"><rect x="2" y="1.5" width="28" height="37" rx="1.5" /><rect x="6" y="6" width="9" height="6" /><rect x="17" y="6" width="9" height="6" /><rect x="6" y="15" width="9" height="6" /><rect x="17" y="15" width="9" height="6" /><rect x="6" y="24" width="9" height="6" /><rect x="17" y="24" width="9" height="6" /></svg>
+                    : <svg viewBox="0 0 48 32" aria-hidden="true"><rect x="2.5" y="2.5" width="43" height="27" rx="2.5" /><path d="M9 2.5v5M39 2.5v5M9 24.5v5M39 24.5v5M2.5 10h5M2.5 22h5M40.5 10h5M40.5 22h5" /></svg>}
+                  <span className="preview-jump-text">{workspace === "template" ? "Preview on page" : "Preview template"}</span>
+                </button>
+              )}
               {(bleedIn > 0 || templateFinish !== "plain") && preview && <CardViewSwitch value={cardView} finish={templateFinish} onChange={setCardView} />}
               <Viewport
                 containerRef={viewportRef}
@@ -734,7 +747,7 @@ function App() {
                 paperClassName={`${preview && workspace === "layout" ? "preview" : ""}${stack ? " stack" : ""}${workspace === "template" && template.shape === "round" ? " round" : ""}`}
               >
                 {workspace === "template" ? (
-                  <TemplateStage showBleed={showBleed} finish={shownFinish} radius={cardView === "bleed" ? 0 : radiusIn}
+                  <TemplateStage showBleed={showBleed} finish={shownFinish} material={template.material} radius={cardView === "bleed" ? 0 : radiusIn}
                     items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={template.width} height={template.height} zoom={view.zoom}
                     selectedIds={selectedIds} override={{ active: recMode, peek: peeking, onToggle: toggleOverride, onPeek: setPeekOriginal }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
                     cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit}
@@ -800,7 +813,7 @@ function App() {
               fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={{ ...imageTools, onCodeSetup: setCodeWizardId }}
               onDuplicate={duplicateSelected} onDelete={deleteSelected} onReorder={reorderLayer}
               groups={{ wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
-              templateWidth={template.width} templateHeight={template.height} templateRadius={radiusIn} onTemplateRadius={(cornerRadius) => setTemplate((t) => ({ ...t, cornerRadius }))} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
+              templateWidth={template.width} templateHeight={template.height} templateRadius={radiusIn} onTemplateRadius={(cornerRadius) => setTemplate((t) => ({ ...t, cornerRadius }))} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} templateMaterial={template.material} onTemplateMaterial={(material) => setTemplate((t) => ({ ...t, material }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
                 list: D.pages, activeId, plan: D.plan, summary: describePlan(D.plan, (id) => D.pages.find((x) => x.id === id)?.name ?? "Page", seq.length, activeRecords.length), sheetCount: seq.length, perSheet: Object.fromEntries(Object.keys(D.sheets).map((id) => [id, perSheetFor(id)])),
                 onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.map((p) => p.name), D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,
                 onAdd: () => addPage(), onPlan: setPlan,
@@ -808,7 +821,7 @@ function App() {
               cards={{
                 custom: !!sheet.placements, mode: numberingMode(placements), count: slots, perSheet, selected: arranging ? selectedCard : null, templates: variants.map((v) => ({ id: v.id, name: v.name })),
                 copies: D.copies, onCopies: (copies) => doc.set((d) => ({ ...d, copies })), onFill: fillSeries, onNumberAll: numberAll, onReset: () => resetToGrid(), onAdd: () => addCard(), onNumber: (n) => selectedCard && numberCard(cardPage, selectedCard.id, n), onTemplate: (id) => selectedCard && cardVariant(cardPage, selectedCard.id, id),
-                onPosition: (x, y) => selectedCard && moveCard(cardPage, selectedCard.id, x, y), onDuplicate: () => selectedCard && duplicateCard(cardPage, selectedCard.id), onRotate: (turn) => selectedCard && rotateCard(cardPage, selectedCard.id, turn), onDelete: () => selectedCard && deleteCard(cardPage, selectedCard.id),
+                onPosition: (x, y) => selectedCard && moveCard(cardPage, selectedCard.id, x, y), onDuplicate: () => selectedCard && duplicateCard(cardPage, selectedCard.id), onRotate: (turn) => selectedCard && rotateCard(cardPage, selectedCard.id, turn), onMirror: (m) => selectedCard && mirrorCard(cardPage, selectedCard.id, m), onDelete: () => selectedCard && deleteCard(cardPage, selectedCard.id),
               }} templateMargins={template.margins} onTemplateMargins={(margins) => setTemplate((t) => ({ ...t, margins }))} onPreset={applyPreset} onPin={applyPin}
               sheet={sheet} onSheet={(patch) => ("pageWidth" in patch || "pageHeight" in patch ? setPaperSize(patch.pageWidth ?? sheet.pageWidth, patch.pageHeight ?? sheet.pageHeight) : setSheet((s) => ({ ...s, ...patch })))} pageCount={pageCount} overflow={overflow}
               printer={printer} onCalibrationSheet={printCalibration}

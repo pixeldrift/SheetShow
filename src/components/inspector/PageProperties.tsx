@@ -92,6 +92,7 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
               {([0, 90, 180, 270] as const).map((d) => <button key={d} className={(card.rotation ?? 0) === d ? "active" : ""} onClick={() => cards.onRotate(d)}>{d}°</button>)}
             </div>
           </Pair>
+          <label className="check-row"><input type="checkbox" checked={!!card.mirror} onChange={(e) => cards.onMirror(e.target.checked)} /><span>Mirror image (for iron-on transfers)</span></label>
           <div className="two-col spaced">
             <Pair label="Left (inches)"><NumberField value={card.x} min={0} step={0.05} places={3} onChange={(n) => cards.onPosition(n, card.y)} /></Pair>
             <Pair label="Top (inches)"><NumberField value={card.y} min={0} step={0.05} places={3} onChange={(n) => cards.onPosition(card.x, n)} /></Pair>

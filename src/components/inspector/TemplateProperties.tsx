@@ -10,7 +10,7 @@ import { FINISHES, type Finish } from "../../lib/finish";
 import { NO_MIXED } from "./types";
 import type { TextSel } from "./types";
 
-export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, onTemplateRound, templateFinish, onTemplateFinish, templateRadius, onTemplateRadius, onPreset, onPin, variants, sheet }: Props) {
+export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, onTemplateRound, templateFinish, onTemplateFinish, templateMaterial, onTemplateMaterial, templateRadius, onTemplateRadius, onPreset, onPin, variants, sheet }: Props) {
   const round = useCardShape() === "round";
   return (
     <>
@@ -28,6 +28,13 @@ export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo,
             {FINISHES.filter((f) => f.id !== "button" || round).map((f) => <option key={f.id} value={f.id}>{f.label} · {f.detail}</option>)}
           </select>
         </Pair>
+        <Pair label="Printed on">
+          <span className="material-row">
+            <input type="color" aria-label="Color of what it prints on" value={templateMaterial ?? "#ffffff"} onChange={(e) => onTemplateMaterial(e.target.value)} />
+            {templateMaterial && <button type="button" className="button" onClick={() => onTemplateMaterial(undefined)}>None</button>}
+          </span>
+        </Pair>
+        <p className="hint">The color of the shirt or paper stock, shown behind your design while you work. It never prints.</p>
         <p className="hint">Shown in Preview as the Mockup view, with an edge and shading. It never prints.</p>
         {!round && <Pair label="Corner radius"><NumberField value={templateRadius} min={0} max={1} step={0.01} places={3} unit="in" onChange={onTemplateRadius} /></Pair>}
         {!round && <p className="hint">Rounds the corners in the Face and look views. Label stock usually has a small radius. The printed artwork stays square.</p>}
