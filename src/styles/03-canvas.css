@@ -74,3 +74,4 @@
 .preview-jump svg:not(.lucide){width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5}
 .preview-jump-text{display:none}
 @media (min-width:821px){.preview-jump{min-height:26px;min-width:0}.preview-jump-text{display:inline}}
+.material-row{display:inline-flex;align-items:center;gap:8px}.material-row input[type=color]{width:44px;height:32px;padding:0;border:1px solid #d9dfd6;border-radius:6px;background:none}

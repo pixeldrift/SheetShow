@@ -5,6 +5,7 @@ import { PX_PER_IN, round } from "../lib/data";
 import { aabb, boundsOf, centerOf, rotateAbout, type Box, type Transform } from "../lib/align";
 import { useCardShape } from "./CardShape";
 import { FinishOverlay } from "./FinishOverlay";
+import { ShirtBackdrop } from "./ShirtBackdrop";
 import type { Finish } from "../lib/finish";
 import { ItemShape, OVERRIDE, itemFrame } from "./ItemShape";
 import { linePoints, lineFromPoints, type Pt } from "../lib/line";
@@ -37,6 +38,8 @@ type Props = {
   showBleed?: boolean;
   /** Draw the physical look (button bevel, card edge, sticker gloss, badge slot) over the face. */
   finish?: Finish;
+  /** What the card prints on (a color), drawn behind the artwork and never printed. */
+  material?: string;
   /** Corner radius of the face in inches (face and finish views). */
   radius?: number;
   snap: boolean;
@@ -92,7 +95,7 @@ const GUIDE_REACH = 0.08;
 const MIN_SIZE = 0.05;
 
 /** Editable template canvas. Items may be dragged anywhere, including past the template edge and over the rulers. */
-export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
+export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
   const isRound = useCardShape() === "round";
   const bleed = showBleed ? bleedFull : 0; // hidden: nothing is drawn past the finished edge in the preview
   const drag = useRef<Drag | null>(null);
@@ -387,6 +390,9 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
           <rect width={width * PX_PER_IN} height={height * PX_PER_IN} fill="url(#gridPattern)" pointerEvents="none" />
         </>
       )}
+      {finish === "shirt"
+        ? <ShirtBackdrop w={width * PX_PER_IN} h={height * PX_PER_IN} color={material ?? "#f4b6c2"} />
+        : material && <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} rx={isRound ? undefined : (showBleed ? 0 : radius * PX_PER_IN)} fill={material} pointerEvents="none" />}
       {/* Print preview: artwork past the edge of the card is hidden, and only what is selected still shows its editing marks. You can keep selecting and editing. */}
       {(preview || !showBleed) && <defs><clipPath id="previewClip">{isRound ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={(width / 2 + bleed) * PX_PER_IN} /> : <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} rx={!showBleed ? radius * PX_PER_IN : 0} />}</clipPath></defs>}
       <g clipPath={preview || !showBleed ? "url(#previewClip)" : undefined}>

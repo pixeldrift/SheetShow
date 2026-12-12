@@ -50,6 +50,7 @@ export type Props = {
   onTemplateRound: (round: boolean) => void;
   /** The physical look shown in the "as made" view (see lib/finish.ts), and its setter. */
   templateRadius: number; onTemplateRadius: (radius: number) => void;
+  templateMaterial?: string; onTemplateMaterial: (color: string | undefined) => void;
   templateFinish: Finish; onTemplateFinish: (finish: Finish) => void;
   /** Styling part of a text: the highlighted range, and how to restyle just that range (or the whole text when none). */
   text: { sel: TextSel | null; onSelect: (sel: TextSel | null) => void; onChar: (id: string, change: CharStyle) => void; onText: (id: string, text: string, runs?: TextRun[]) => void };

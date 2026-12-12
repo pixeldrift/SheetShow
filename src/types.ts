@@ -121,7 +121,7 @@ export type View = { zoom: number; pan: { x: number; y: number }; fitted: boolea
  */
 export type Bleed = { amount: number; auto: boolean; policy: "limit" | "grow" };
 /** `shape: "round"` makes the template a circle (width = height): the trim, margin and bleed lines are all circles. */
-export type Template = { width: number; height: number; shape?: "round"; /** Corner radius in inches, shown in the face and finish views (never printed). Unset: what its finish usually has (label stock is softly rounded). */ cornerRadius?: number; /** What it looks like as a physical thing in the "as made" view (see lib/finish.ts). Unset: a button when round, otherwise plain. */ finish?: "plain" | "card" | "sticker" | "badge" | "button"; margins?: { top: number; right: number; bottom: number; left: number }; bleed?: Bleed };
+export type Template = { width: number; height: number; shape?: "round"; /** Corner radius in inches, shown in the face and finish views (never printed). Unset: what its finish usually has (label stock is softly rounded). */ cornerRadius?: number; /** What it looks like as a physical thing in the "as made" view (see lib/finish.ts). Unset: a button when round, otherwise plain. */ finish?: "plain" | "card" | "sticker" | "badge" | "button" | "shirt"; /** The color of what it prints on (a pink shirt, a cream paper stock), shown behind the artwork on the canvas and never printed. */ material?: string; margins?: { top: number; right: number; bottom: number; left: number }; bleed?: Bleed };
 
 /**
  * One copy of the individual template on a page. `number` is its position among the records on this sheet: cards with the same

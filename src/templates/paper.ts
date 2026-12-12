@@ -165,9 +165,17 @@ const placeCard: TemplatePreset = {
 };
 
 /* ── Matching group shirts, printed as a mirror image for iron-on paper ─────── */
+const INK = "#111111";
 const shirtItems: DesignItem[] = [
-  text("name", 0.2, 0.9, 4.6, 1.7, "{{name}}", { fontSize: 90, weight: 900, color: "#c2566b", align: "center", autoFit: "fit", minFontSize: 28 }),
-  text("label", 0.2, 2.9, 4.6, 1.1, "{{label}}", { fontSize: 44, weight: 800, color: "#2c3e50", align: "center", caps: true, autoFit: "width", minFontSize: 16 }),
+  // A ring with a diamond, between two fine rules.
+  box("rule-l", 0.55, 0.78, 1.5, 0.02, INK), box("rule-r", 2.95, 0.78, 1.5, 0.02, INK),
+  box("ring", 2.2, 0.5, 0.6, 0.6, "none", { stroke: INK, strokeWidth: 3, radius: 50 }),
+  box("gem", 2.38, 0.28, 0.24, 0.24, INK, { rotation: 45 }),
+  text("name", 0.2, 1.2, 4.6, 1.6, "{{name}}", { fontFamily: "Great Vibes", fontSize: 110, weight: 400, color: INK, align: "center", autoFit: "fit", minFontSize: 36 }),
+  // The label follows a gentle smile under the name.
+  text("label", 0.6, 0.05, 3.8, 3.8, "{{label}}", { fontFamily: "Playfair Display", fontSize: 26, weight: 600, color: INK, caps: true, letterSpacing: 220, align: "center", curve: { start: 180, side: "inside" } }),
+  box("gem2", 2.4, 4.3, 0.2, 0.2, INK, { rotation: 45 }),
+  box("rule-bl", 1.1, 4.4, 1.1, 0.02, INK), box("rule-br", 2.8, 4.4, 1.1, 0.02, INK),
 ];
 const transfer: TemplatePreset = {
   id: "iron-on-transfer", name: "Group shirts: bachelorette or reunion (mirrored)",
@@ -175,10 +183,10 @@ const transfer: TemplatePreset = {
   stock: "5 × 5 in transfers · 2 per sheet",
   project: {
     version: 1, name: "Group shirts", fileName: "sample-shirts.csv",
-    records: rows(["name", "label"], [["Ashley", "Bride"], ["Maddie", "Bridesmaid"], ["Carol", "Mom"], ["Riley", "Daughter"], ["Jess", "Bridesmaid"], ["Nana", "Grandma"]]),
-    template: { width: 5, height: 5 },
+    records: rows(["name", "label"], [["Ashley", "Bride"], ["Madison", "Maid of Honor"], ["Maddie", "Bridesmaid"], ["Carol", "Mom"], ["Riley", "Daughter"], ["Jess", "Bridesmaid"], ["Nana", "Grandma"]]),
+    template: { width: 5, height: 5, finish: "shirt", material: "#f4b6c2" },
     sheet: sheet({ columns: 1, rows: 2, marginX: 1.75, marginY: 0.5, placements: grid(1, 2, 5, 5, 1.75, 0.5, (r) => ({ number: r + 1, mirror: true })) }),
-    fonts: [],
+    fonts: [{ family: "Great Vibes", source: "google" }, { family: "Playfair Display", source: "google" }],
     items: shirtItems,
   },
 };
