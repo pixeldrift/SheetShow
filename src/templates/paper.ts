@@ -164,19 +164,18 @@ const placeCard: TemplatePreset = {
   },
 };
 
-/* ── Iron-on transfer (printed as a mirror image) ───────────────────────────── */
+/* ── Matching group shirts, printed as a mirror image for iron-on paper ─────── */
 const shirtItems: DesignItem[] = [
-  text("team", 0.2, 0.45, 4.6, 0.6, "{{team}}", { fontSize: 30, weight: 800, color: "#1f3a6b", align: "center", caps: true, autoFit: "width", minFontSize: 14 }),
-  text("num", 0.2, 1.2, 4.6, 2.4, "{{number}}", { fontSize: 150, weight: 900, color: "#b3272d", align: "center", autoFit: "fit", minFontSize: 40 }),
-  text("name", 0.2, 3.85, 4.6, 0.7, "{{name}}", { fontSize: 32, weight: 800, color: "#1f3a6b", align: "center", caps: true, autoFit: "width", minFontSize: 14 }),
+  text("name", 0.2, 0.9, 4.6, 1.7, "{{name}}", { fontSize: 90, weight: 900, color: "#c2566b", align: "center", autoFit: "fit", minFontSize: 28 }),
+  text("label", 0.2, 2.9, 4.6, 1.1, "{{label}}", { fontSize: 44, weight: 800, color: "#2c3e50", align: "center", caps: true, autoFit: "width", minFontSize: 16 }),
 ];
 const transfer: TemplatePreset = {
-  id: "iron-on-transfer", name: "Iron-on transfer (mirrored)",
-  description: "Team shirts with a name and number each, laid out as mirror images (in the page layout, each card has Mirror image on) so the design reads correctly after you iron it on. Turn it off for any normal print.",
+  id: "iron-on-transfer", name: "Group shirts: bachelorette or reunion (mirrored)",
+  description: "Matching shirts for a bachelorette getaway or family reunion: each person's first name with a label such as Bride, Bridesmaid, Mom or Daughter. Cards are mirror images (Mirror image is on in the page layout) so the design reads correctly after you iron it on. Turn it off for any normal print.",
   stock: "5 × 5 in transfers · 2 per sheet",
   project: {
-    version: 1, name: "Iron-on transfers", fileName: "sample-team.csv",
-    records: rows(["team", "number", "name"], [["Harbor Hawks", "7", "Chen"], ["Harbor Hawks", "12", "Okafor"], ["Harbor Hawks", "23", "Raman"], ["Harbor Hawks", "9", "Eriksen"]]),
+    version: 1, name: "Group shirts", fileName: "sample-shirts.csv",
+    records: rows(["name", "label"], [["Ashley", "Bride"], ["Maddie", "Bridesmaid"], ["Carol", "Mom"], ["Riley", "Daughter"], ["Jess", "Bridesmaid"], ["Nana", "Grandma"]]),
     template: { width: 5, height: 5 },
     sheet: sheet({ columns: 1, rows: 2, marginX: 1.75, marginY: 0.5, placements: grid(1, 2, 5, 5, 1.75, 0.5, (r) => ({ number: r + 1, mirror: true })) }),
     fonts: [],

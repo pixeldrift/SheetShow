@@ -135,7 +135,7 @@ Choose **Shapes → Barcode** for a Code 128 barcode, the kind most scanners and
 
 ## Cards, tickets and folded pieces
 
-**New from template** also has: an **ID card** (front and back, photo, QR code and barcode), an **event ticket** (the tape and stub color change by ticket type, with seat, date, time and purchase details), a **folded thank-you or invitation card** (front cover, back and two inside pages, printed as Outside then Inside), a **table tent or place card**, and an **iron-on transfer**.
+**New from template** also has: an **ID card** (front and back, photo, QR code and barcode), an **event ticket** (the tape and stub color change by ticket type, with seat, date, time and purchase details), a **folded thank-you or invitation card** (front cover, back and two inside pages, printed as Outside then Inside), a **table tent or place card**, and **group shirts** (a first name and a label like Bride or Mom, mirrored for iron-on transfers).
 
 **Turn and mirror.** In Page layout, pick a card and use **Turn** (0°, 90°, 180°, 270°) or **Mirror image**. Turning the top half of a tent card 180° is what makes both sides stand upright once folded. Mirroring prints a reversed copy, which is what iron-on and transfer paper need. Both apply when you print.
 
