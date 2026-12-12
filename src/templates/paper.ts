@@ -11,39 +11,39 @@ const code = (id: string, x: number, y: number, w: number, h: number, spec: NonN
   ({ id, type: "code", x, y, w, h, code: spec, visible: true, ...o });
 const SERIF = "Georgia, 'Times New Roman', serif";
 
-/* ── ID card (CR80, the credit-card size) ───────────────────────────────────── */
+/* ── Security access card (CR80, the credit-card size, standing upright) ───── */
 const idFront = (color: string): DesignItem[] => [
-  box("bg", 0, 0, 3.375, 2.125, "#ffffff"),
-  box("band", 0, 0, 3.375, 0.5, color),
-  field("org", 0.18, 0.12, 3, 0.28, "org", { fontSize: 11, weight: 700, color: "#ffffff", caps: true, letterSpacing: 80 }),
-  { id: "photo", type: "image", x: 0.18, y: 0.68, w: 0.95, h: 1.2, radius: 6, radiusUnit: "px", stroke: color, strokeWidth: 1.5, imageSource: { mode: "pattern", pattern: "{{name}}" }, visible: true },
-  field("name", 1.3, 0.72, 1.95, 0.5, "name", { fontSize: 16, weight: 700, color: "#1f2d3a", autoFit: "shrink", minFontSize: 10 }),
-  field("title", 1.3, 1.2, 1.95, 0.25, "title", { fontSize: 9.5, color: "#51606d" }),
-  text("idnum", 1.3, 1.62, 1.95, 0.24, "ID {{id}}", { fontSize: 10, weight: 700, color: color }),
+  box("bg", 0, 0, 2.125, 3.375, "#ffffff"),
+  box("band", 0, 0, 2.125, 0.55, color),
+  field("org", 0.12, 0.14, 1.885, 0.28, "org", { fontSize: 10, weight: 700, color: "#ffffff", caps: true, letterSpacing: 80, align: "center", autoFit: "width", minFontSize: 6 }),
+  { id: "photo", type: "image", x: 0.5625, y: 0.75, w: 1.0, h: 1.25, radius: 6, radiusUnit: "px", stroke: color, strokeWidth: 1.5, imageSource: { mode: "pattern", pattern: "{{name}}" }, visible: true },
+  field("name", 0.12, 2.15, 1.885, 0.42, "name", { fontSize: 15, weight: 700, color: "#1f2d3a", align: "center", autoFit: "shrink", minFontSize: 9 }),
+  field("title", 0.12, 2.57, 1.885, 0.25, "title", { fontSize: 9.5, color: "#51606d", align: "center" }),
+  text("idnum", 0.12, 2.95, 1.885, 0.24, "ID {{id}}", { fontSize: 10, weight: 700, color: color, align: "center" }),
 ];
 const idBack = (color: string): DesignItem[] => [
-  box("bg", 0, 0, 3.375, 2.125, "#ffffff"),
-  box("band", 0, 0, 3.375, 0.14, color),
-  code("qr", 0.2, 0.32, 1.1, 1.1, { content: { kind: "text", value: "{{id}}" }, fg: "#1f2d3a", bg: "#ffffff" }),
-  text("return", 1.5, 0.34, 1.7, 0.9, "If found, please return to {{org}}.", { fontSize: 9, color: "#51606d" }),
-  code("bar", 0.2, 1.5, 2.95, 0.5, { symbology: "code128", content: { kind: "text", value: "{{id}}" }, showText: true, fg: "#1f2d3a", bg: "#ffffff" }),
+  box("bg", 0, 0, 2.125, 3.375, "#ffffff"),
+  box("band", 0, 0, 2.125, 0.14, color),
+  code("qr", 0.5125, 0.35, 1.1, 1.1, { content: { kind: "text", value: "{{id}}" }, fg: "#1f2d3a", bg: "#ffffff" }),
+  text("return", 0.2, 1.65, 1.725, 0.8, "If found, please return to {{org}}.", { fontSize: 9, color: "#51606d", align: "center" }),
+  code("bar", 0.2, 2.6, 1.725, 0.55, { symbology: "code128", content: { kind: "text", value: "{{id}}" }, showText: true, fg: "#1f2d3a", bg: "#ffffff" }),
 ];
 const idCard: TemplatePreset = {
-  id: "id-card", name: "ID card",
-  description: "A staff or student ID with a photo (matched by name), then a back with a QR code and barcode of the ID number. The fronts print first, then the backs, with the columns swapped so they line up when you print double-sided.",
-  stock: "CR80 (3.375 × 2.125 in) · 8 per sheet",
+  id: "id-card", name: "Security access card",
+  description: "An upright credit-card-size access or staff card with a photo (matched by name), then a back with a QR code and barcode of the ID number. The fronts print first, then the backs, with the columns swapped so they line up when you print double-sided.",
+  stock: "CR80 (2.125 × 3.375 in), upright · 9 per sheet",
   project: {
-    version: 1, name: "ID cards", fileName: "sample-staff.csv",
+    version: 1, name: "Access cards", fileName: "sample-staff.csv",
     records: rows(["name", "title", "org", "id"], [
       ["Amelia Okonkwo", "Head of Design", "Northwind Studio", "100482"], ["Tomás Villanueva", "Senior Engineer", "Northwind Studio", "100517"],
       ["Priya Raman", "Operations Lead", "Northwind Studio", "100533"], ["Jonas Eriksen", "Account Director", "Northwind Studio", "100561"],
       ["Wanjiru Kamau", "Roaster", "Northwind Studio", "100602"], ["Sofia Marchetti", "Buyer", "Northwind Studio", "100644"],
     ]),
-    template: { width: 3.375, height: 2.125, finish: "card", cornerRadius: 0.125 },
-    sheet: sheet({ columns: 2, rows: 4, marginX: 0.875, marginY: 1.25, placements: grid(2, 4, 3.375, 2.125, 0.875, 1.25, (r, c) => ({ number: r * 2 + c + 1, variantId: "front" })) }),
+    template: { width: 2.125, height: 3.375, finish: "card", cornerRadius: 0.125 },
+    sheet: sheet({ columns: 3, rows: 3, marginX: 1.0625, marginY: 0.4375, placements: grid(3, 3, 2.125, 3.375, 1.0625, 0.4375, (r, c) => ({ number: r * 3 + c + 1, variantId: "front" })) }),
     pages: [
-      { id: "front", name: "Fronts", sheet: sheet({ columns: 2, rows: 4, marginX: 0.875, marginY: 1.25, placements: grid(2, 4, 3.375, 2.125, 0.875, 1.25, (r, c) => ({ number: r * 2 + c + 1, variantId: "front" })) }) },
-      { id: "back", name: "Backs", sheet: sheet({ columns: 2, rows: 4, marginX: 0.875, marginY: 1.25, placements: grid(2, 4, 3.375, 2.125, 0.875, 1.25, (r, c) => ({ number: r * 2 + (1 - c) + 1, variantId: "back" })) }) },
+      { id: "front", name: "Fronts", sheet: sheet({ columns: 3, rows: 3, marginX: 1.0625, marginY: 0.4375, placements: grid(3, 3, 2.125, 3.375, 1.0625, 0.4375, (r, c) => ({ number: r * 3 + c + 1, variantId: "front" })) }) },
+      { id: "back", name: "Backs", sheet: sheet({ columns: 3, rows: 3, marginX: 1.0625, marginY: 0.4375, placements: grid(3, 3, 2.125, 3.375, 1.0625, 0.4375, (r, c) => ({ number: r * 3 + (2 - c) + 1, variantId: "back" })) }) },
     ],
     plan: { group: 0, steps: [{ id: "s1", pageId: "front" }, { id: "s2", pageId: "back" }] },
     fonts: [],
@@ -78,7 +78,7 @@ const studentId: TemplatePreset = {
       ["Maya", "Delgado", "20481937", "May 2028"], ["Owen", "Whitaker", "20482214", "May 2028"], ["Priya", "Natarajan", "20483056", "May 2027"],
       ["Marcus", "Bellamy", "20483390", "Dec 2027"], ["Hana", "Kobayashi", "20484102", "May 2028"], ["Luis", "Ferreira", "20484765", "May 2027"],
     ]),
-    template: { width: 3.375, height: 2.125, finish: "card", cornerRadius: 0.125 },
+    template: { width: 3.375, height: 2.125, finish: "card", cornerRadius: 0.25 },
     sheet: sheet({ columns: 2, rows: 4, marginX: 0.875, marginY: 1.25, placements: grid(2, 4, 3.375, 2.125, 0.875, 1.25, (r, c) => ({ number: r * 2 + c + 1 })) }),
     fonts: [],
     items: studentItems,
