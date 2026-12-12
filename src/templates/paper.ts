@@ -16,7 +16,10 @@ const idFront = (color: string): DesignItem[] => [
   box("bg", 0, 0, 2.125, 3.375, "#ffffff"),
   box("band", 0, 0, 2.125, 0.55, color),
   field("org", 0.12, 0.14, 1.885, 0.28, "org", { fontSize: 10, weight: 700, color: "#ffffff", caps: true, letterSpacing: 80, align: "center", autoFit: "width", minFontSize: 6 }),
-  { id: "photo", type: "image", x: 0.5625, y: 0.75, w: 1.0, h: 1.25, radius: 6, radiusUnit: "px", stroke: color, strokeWidth: 1.5, imageSource: { mode: "pattern", pattern: "{{name}}" }, visible: true },
+  // A person icon stands in for the photo, the same as on the student ID.
+  box("photo", 0.5625, 0.75, 1.0, 1.25, "#e3e9e5", { radius: 6, radiusUnit: "px", stroke: color, strokeWidth: 1.5 }),
+  box("head", 0.9125, 0.9, 0.3, 0.3, "#9aa8a0", { radius: 50, radiusUnit: "pct" }),
+  box("shoulders", 0.7625, 1.28, 0.6, 0.72, "#9aa8a0", { radius: 0, radiusUnit: "px", radii: [30, 30, 0, 0] }),
   field("name", 0.12, 2.15, 1.885, 0.42, "name", { fontSize: 15, weight: 700, color: "#1f2d3a", align: "center", autoFit: "shrink", minFontSize: 9 }),
   field("title", 0.12, 2.57, 1.885, 0.25, "title", { fontSize: 9.5, color: "#51606d", align: "center" }),
   text("idnum", 0.12, 2.95, 1.885, 0.24, "ID {{id}}", { fontSize: 10, weight: 700, color: color, align: "center" }),
@@ -30,7 +33,7 @@ const idBack = (color: string): DesignItem[] => [
 ];
 const idCard: TemplatePreset = {
   id: "id-card", name: "Security access card",
-  description: "An upright credit-card-size access or staff card with a photo (matched by name), then a back with a QR code and barcode of the ID number. The fronts print first, then the backs, with the columns swapped so they line up when you print double-sided.",
+  description: "An upright credit-card-size access or staff card with a a person icon for the photo, then a back with a QR code and barcode of the ID number. The fronts print first, then the backs, with the columns swapped so they line up when you print double-sided.",
   stock: "CR80 (2.125 × 3.375 in), upright · 9 per sheet",
   project: {
     version: 1, name: "Access cards", fileName: "sample-staff.csv",
@@ -39,7 +42,7 @@ const idCard: TemplatePreset = {
       ["Priya Raman", "Operations Lead", "Northwind Studio", "100533"], ["Jonas Eriksen", "Account Director", "Northwind Studio", "100561"],
       ["Wanjiru Kamau", "Roaster", "Northwind Studio", "100602"], ["Sofia Marchetti", "Buyer", "Northwind Studio", "100644"],
     ]),
-    template: { width: 2.125, height: 3.375, finish: "card", cornerRadius: 0.125 },
+    template: { width: 2.125, height: 3.375, finish: "card", cornerRadius: 0.25 },
     sheet: sheet({ columns: 3, rows: 3, marginX: 1.0625, marginY: 0.4375, placements: grid(3, 3, 2.125, 3.375, 1.0625, 0.4375, (r, c) => ({ number: r * 3 + c + 1, variantId: "front" })) }),
     pages: [
       { id: "front", name: "Fronts", sheet: sheet({ columns: 3, rows: 3, marginX: 1.0625, marginY: 0.4375, placements: grid(3, 3, 2.125, 3.375, 1.0625, 0.4375, (r, c) => ({ number: r * 3 + c + 1, variantId: "front" })) }) },
@@ -198,13 +201,27 @@ const placeCard: TemplatePreset = {
 };
 
 /* ── Matching group shirts, printed as a mirror image for iron-on paper ─────── */
+/** A line from one point to another, as an object. */
+const seg = (id: string, x1: number, y1: number, x2: number, y2: number, color: string, width: number): DesignItem =>
+  ({ id, type: "line", x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1), lineFlipY: (x2 - x1) * (y2 - y1) < 0, stroke: color, strokeWidth: width, visible: true });
+/** A brilliant-cut gemstone in a box at (x, y), w wide and h tall. */
+function gem(x: number, y: number, w: number, h: number, color: string): DesignItem[] {
+  const P = (u: number, v: number): [number, number] => [x + u * w, y + v * h];
+  const edges: [string, [number, number], [number, number]][] = [
+    ["top", [0.2, 0], [0.8, 0]], ["tr", [0.8, 0], [1, 0.32]], ["br", [1, 0.32], [0.5, 1]], ["bl", [0.5, 1], [0, 0.32]], ["tl", [0, 0.32], [0.2, 0]],
+    ["girdle", [0, 0.32], [1, 0.32]],
+    ["c1", [0.2, 0], [0.34, 0.32]], ["c2", [0.8, 0], [0.66, 0.32]], ["c3", [0.5, 0], [0.34, 0.32]], ["c4", [0.5, 0], [0.66, 0.32]],
+    ["p1", [0.34, 0.32], [0.5, 1]], ["p2", [0.66, 0.32], [0.5, 1]],
+  ];
+  return edges.map(([id, a, b]) => seg(`gem-${id}`, ...P(...a), ...P(...b), color, 1.6));
+}
 const INK = "#111111";
 const shirtItems: DesignItem[] = [
   // A ring with a diamond, between two fine rules.
   box("rule-l", 0.55, 0.78, 1.5, 0.02, INK), box("rule-r", 2.95, 0.78, 1.5, 0.02, INK),
   box("ring", 2.2, 0.5, 0.6, 0.6, "none", { stroke: INK, strokeWidth: 3, radius: 50 }),
-  // A real gemstone: the diamond glyph from the Noto Emoji font (a one-color outline, so it prints black).
-  text("gem", 2.15, 0.02, 0.7, 0.55, "\u{1F48E}", { fontFamily: "Noto Emoji", fontSize: 30, weight: 400, color: INK, align: "center" }),
+  // A gemstone drawn as fine black lines (crown, girdle and pavilion with facets): a clean vector that prints black.
+  ...gem(2.22, 0.02, 0.56, 0.46, INK),
   text("name", 0.2, 1.2, 4.6, 1.6, "{{name}}", { fontFamily: "Great Vibes", fontSize: 110, weight: 400, color: INK, align: "center", autoFit: "fit", minFontSize: 36 }),
   // The label follows a gentle smile under the name.
   text("label", 0.6, 0.05, 3.8, 3.8, "{{label}}", { fontFamily: "Playfair Display", fontSize: 26, weight: 600, color: INK, caps: true, letterSpacing: 220, align: "center", curve: { start: 180, side: "inside" } }),
@@ -220,7 +237,7 @@ const transfer: TemplatePreset = {
     records: rows(["name", "label"], [["Ashleigh", "Bride"], ["Madison", "Maid of Honor"], ["Maddie", "Bridesmaid"], ["Carol", "Mom"], ["Riley", "Daughter"], ["Jess", "Bridesmaid"], ["Nana", "Grandma"]]),
     template: { width: 5, height: 5, finish: "shirt", material: "#f4b6c2" },
     sheet: sheet({ columns: 1, rows: 2, marginX: 1.75, marginY: 0.5, placements: grid(1, 2, 5, 5, 1.75, 0.5, (r) => ({ number: r + 1, mirror: true })) }),
-    fonts: [{ family: "Great Vibes", source: "google" }, { family: "Playfair Display", source: "google" }, { family: "Noto Emoji", source: "google" }],
+    fonts: [{ family: "Great Vibes", source: "google" }, { family: "Playfair Display", source: "google" }],
     items: shirtItems,
   },
 };
