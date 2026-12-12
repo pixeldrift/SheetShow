@@ -1,0 +1,187 @@
+import type { DesignItem, Placement, Project, Sheet } from "../types";
+import { box, field, rows, sheet, text, type TemplatePreset } from "./presets";
+
+/** Panels on a page in a grid, each with an optional template, turn and mirror; `numberOf(row, col)` picks the record number. */
+function grid(cols: number, rowCount: number, w: number, h: number, mx: number, my: number, each: (row: number, col: number) => Partial<Placement> & { number: number }): Placement[] {
+  const out: Placement[] = [];
+  for (let r = 0; r < rowCount; r++) for (let c = 0; c < cols; c++) out.push({ id: `g${r * cols + c}`, x: mx + c * w, y: my + r * h, ...each(r, c) });
+  return out;
+}
+const code = (id: string, x: number, y: number, w: number, h: number, spec: NonNullable<DesignItem["code"]>, o: Partial<DesignItem> = {}): DesignItem =>
+  ({ id, type: "code", x, y, w, h, code: spec, visible: true, ...o });
+const SERIF = "Georgia, 'Times New Roman', serif";
+
+/* ── ID card (CR80, the credit-card size) ───────────────────────────────────── */
+const idFront = (color: string): DesignItem[] => [
+  box("bg", 0, 0, 3.375, 2.125, "#ffffff"),
+  box("band", 0, 0, 3.375, 0.5, color),
+  field("org", 0.18, 0.12, 3, 0.28, "org", { fontSize: 11, weight: 700, color: "#ffffff", caps: true, letterSpacing: 80 }),
+  { id: "photo", type: "image", x: 0.18, y: 0.68, w: 0.95, h: 1.2, radius: 6, radiusUnit: "px", stroke: color, strokeWidth: 1.5, imageSource: { mode: "pattern", pattern: "{{name}}" }, visible: true },
+  field("name", 1.3, 0.72, 1.95, 0.5, "name", { fontSize: 16, weight: 700, color: "#1f2d3a", autoFit: "shrink", minFontSize: 10 }),
+  field("title", 1.3, 1.2, 1.95, 0.25, "title", { fontSize: 9.5, color: "#51606d" }),
+  text("idnum", 1.3, 1.62, 1.95, 0.24, "ID {{id}}", { fontSize: 10, weight: 700, color: color }),
+];
+const idBack = (color: string): DesignItem[] => [
+  box("bg", 0, 0, 3.375, 2.125, "#ffffff"),
+  box("band", 0, 0, 3.375, 0.14, color),
+  code("qr", 0.2, 0.32, 1.1, 1.1, { content: { kind: "text", value: "{{id}}" }, fg: "#1f2d3a", bg: "#ffffff" }),
+  text("return", 1.5, 0.34, 1.7, 0.9, "If found, please return to {{org}}.", { fontSize: 9, color: "#51606d" }),
+  code("bar", 0.2, 1.5, 2.95, 0.5, { symbology: "code128", content: { kind: "text", value: "{{id}}" }, showText: true, fg: "#1f2d3a", bg: "#ffffff" }),
+];
+const idCard: TemplatePreset = {
+  id: "id-card", name: "ID card",
+  description: "A staff or student ID with a photo (matched by name), then a back with a QR code and barcode of the ID number. The fronts print first, then the backs, with the columns swapped so they line up when you print double-sided.",
+  stock: "CR80 (3.375 × 2.125 in) · 8 per sheet",
+  project: {
+    version: 1, name: "ID cards", fileName: "sample-staff.csv",
+    records: rows(["name", "title", "org", "id"], [
+      ["Amelia Okonkwo", "Head of Design", "Northwind Studio", "100482"], ["Tomás Villanueva", "Senior Engineer", "Northwind Studio", "100517"],
+      ["Priya Raman", "Operations Lead", "Northwind Studio", "100533"], ["Jonas Eriksen", "Account Director", "Northwind Studio", "100561"],
+      ["Wanjiru Kamau", "Roaster", "Northwind Studio", "100602"], ["Sofia Marchetti", "Buyer", "Northwind Studio", "100644"],
+    ]),
+    template: { width: 3.375, height: 2.125, finish: "card", cornerRadius: 0.125 },
+    sheet: sheet({ columns: 2, rows: 4, marginX: 0.875, marginY: 1.25, placements: grid(2, 4, 3.375, 2.125, 0.875, 1.25, (r, c) => ({ number: r * 2 + c + 1, variantId: "front" })) }),
+    pages: [
+      { id: "front", name: "Fronts", sheet: sheet({ columns: 2, rows: 4, marginX: 0.875, marginY: 1.25, placements: grid(2, 4, 3.375, 2.125, 0.875, 1.25, (r, c) => ({ number: r * 2 + c + 1, variantId: "front" })) }) },
+      { id: "back", name: "Backs", sheet: sheet({ columns: 2, rows: 4, marginX: 0.875, marginY: 1.25, placements: grid(2, 4, 3.375, 2.125, 0.875, 1.25, (r, c) => ({ number: r * 2 + (1 - c) + 1, variantId: "back" })) }) },
+    ],
+    plan: { group: 0, steps: [{ id: "s1", pageId: "front" }, { id: "s2", pageId: "back" }] },
+    fonts: [],
+    items: idFront("#2f5f8a"),
+    variants: [{ id: "front", name: "Front", items: idFront("#2f5f8a") }, { id: "back", name: "Back", items: idBack("#2f5f8a") }],
+  },
+};
+
+/* ── Event ticket ───────────────────────────────────────────────────────────── */
+const ticketItems = (color: string): DesignItem[] => [
+  box("bg", 0, 0, 5.5, 2, "#ffffff"),
+  box("tape", 0, 0, 1.35, 2, color),
+  field("type", 0.1, 0.2, 1.15, 0.7, "type", { fontSize: 13, weight: 800, color: "#ffffff", caps: true, align: "center", autoFit: "shrink", minFontSize: 8 }),
+  text("admit", 0.1, 0.95, 1.15, 0.2, "ADMIT ONE", { fontSize: 7.5, weight: 700, color: "#ffffffcc", align: "center", letterSpacing: 120 }),
+  text("number", 0.1, 1.45, 1.15, 0.3, "No. {{ticket}}", { fontSize: 10, weight: 700, color: "#ffffff", align: "center" }),
+  { id: "perf", type: "line", x: 1.35, y: 0, w: 0, h: 2, stroke: "#9aa5ae", strokeWidth: 1, strokeStyle: "dashed", visible: true },
+  field("event", 1.55, 0.14, 2.7, 0.5, "event", { fontSize: 20, weight: 800, color: "#1f2d3a", autoFit: "shrink", minFontSize: 11 }),
+  text("when", 1.55, 0.68, 2.7, 0.24, "{{date}} · {{time}}", { fontSize: 11, weight: 700, color: color }),
+  field("venue", 1.55, 0.94, 2.7, 0.22, "venue", { fontSize: 9.5, color: "#51606d" }),
+  text("seat", 1.55, 1.22, 2.7, 0.26, "Sec {{section}}  ·  Row {{row}}  ·  Seat {{seat}}", { fontSize: 11, weight: 700, color: "#1f2d3a" }),
+  text("bought", 1.55, 1.66, 2.7, 0.2, "Purchased {{purchased}} · Order {{order}}", { fontSize: 7, color: "#7a8793" }),
+  code("qr", 4.3, 0.35, 1.0, 1.0, { content: { kind: "text", value: "{{ticket}}" }, fg: "#1f2d3a", bg: "#ffffff" }),
+  text("price", 4.3, 1.45, 1.0, 0.25, "{{price}}", { fontSize: 11, weight: 700, color: "#1f2d3a", align: "center" }),
+];
+const ticket: TemplatePreset = {
+  id: "event-ticket", name: "Event ticket",
+  description: "A ticket with a colored tape and stub by ticket type (general admission, VIP or reserved), seat, date and time, when it was bought, and a QR code of the ticket number. The type column picks the tape color by rule.",
+  stock: "5.5 × 2 in tickets · 5 per sheet",
+  project: {
+    version: 1, name: "Event tickets", fileName: "sample-tickets.csv",
+    records: rows(["event", "date", "time", "venue", "type", "section", "row", "seat", "ticket", "purchased", "order", "price"], [
+      ["Harbor Jazz Night", "Sat, Oct 18", "7:30 PM", "Pier 9 Theater", "General Admission", "—", "—", "Open", "000101", "Sep 2, 2:14 PM", "A-4410", "$25"],
+      ["Harbor Jazz Night", "Sat, Oct 18", "7:30 PM", "Pier 9 Theater", "VIP", "A", "2", "7", "000102", "Sep 2, 2:15 PM", "A-4410", "$75"],
+      ["Harbor Jazz Night", "Sat, Oct 18", "7:30 PM", "Pier 9 Theater", "Reserved Seat", "C", "11", "14", "000103", "Sep 5, 9:41 AM", "A-4427", "$40"],
+      ["Harbor Jazz Night", "Sat, Oct 18", "7:30 PM", "Pier 9 Theater", "General Admission", "—", "—", "Open", "000104", "Sep 6, 6:03 PM", "A-4431", "$25"],
+    ]),
+    template: { width: 5.5, height: 2 },
+    sheet: sheet({ columns: 1, rows: 5, marginX: 1.5, marginY: 0.5 }),
+    fonts: [],
+    items: ticketItems("#2f5f8a"),
+    variants: [{ id: "ga", name: "General admission", items: ticketItems("#2f5f8a") }, { id: "vip", name: "VIP", items: ticketItems("#a9781b") }, { id: "res", name: "Reserved seat", items: ticketItems("#2f7f6a") }],
+    rules: [{ id: "r-vip", variantId: "vip", kind: "field", field: "type", equals: "VIP" }, { id: "r-res", variantId: "res", kind: "field", field: "type", equals: "Reserved Seat" }],
+  },
+};
+
+/* ── Folded thank-you / invitation card (A2, the most common size that fits letter paper) ── */
+const frame = (color: string): DesignItem[] => [
+  box("bg", 0, 0, 4.25, 5.5, "#fffdf8"),
+  box("frame", 0.25, 0.25, 3.75, 5, "none", { stroke: color, strokeWidth: 1, radius: 4, radiusUnit: "px" }),
+  box("frame2", 0.33, 0.33, 3.59, 4.84, "none", { stroke: color, strokeWidth: 0.5, radius: 3, radiusUnit: "px" }),
+];
+const thankYouItems = (kind: "cover" | "back" | "left" | "right"): DesignItem[] => {
+  const color = "#8a5a44";
+  if (kind === "cover") return [
+    ...frame(color),
+    text("script", 0.6, 1.6, 3.05, 1.2, "Thank You", { fontFamily: SERIF, fontSize: 44, weight: 400, italic: true, color, align: "center", autoFit: "width", minFontSize: 20 }),
+    text("orn", 1.2, 2.95, 1.85, 0.3, "✦  ✦  ✦", { fontSize: 14, color, align: "center" }),
+    text("to", 0.6, 3.5, 3.05, 0.3, "for {{name}}", { fontFamily: SERIF, fontSize: 14, italic: true, color: "#5b4a40", align: "center", autoFit: "width", minFontSize: 8 }),
+  ];
+  if (kind === "back") return [box("bg", 0, 0, 4.25, 5.5, "#fffdf8"), text("from", 0.6, 4.7, 3.05, 0.3, "With love, {{from}}", { fontFamily: SERIF, fontSize: 9, italic: true, color, align: "center" })];
+  if (kind === "left") return [box("bg", 0, 0, 4.25, 5.5, "#fffdf8"), text("mono", 0.6, 2.3, 3.05, 0.8, "{{initial}}", { fontFamily: SERIF, fontSize: 60, italic: true, color: `${color}55`, align: "center" })];
+  return [
+    box("bg", 0, 0, 4.25, 5.5, "#fffdf8"),
+    text("dear", 0.6, 0.9, 3.05, 0.4, "Dear {{name}},", { fontFamily: SERIF, fontSize: 17, italic: true, color }),
+    text("msg", 0.6, 1.5, 3.05, 2.5, "{{message}}", { fontFamily: SERIF, fontSize: 12, color: "#3d3128", lineHeight: 1.5, autoFit: "shrink", minFontSize: 8 }),
+    text("sign", 0.6, 4.35, 3.05, 0.4, "With love,\n{{from}}", { fontFamily: SERIF, fontSize: 12, italic: true, color, align: "right" }),
+  ];
+};
+const thankYou: TemplatePreset = {
+  id: "folded-card", name: "Folded thank-you or invitation card",
+  description: "A folded A2 card with four panels: the front cover, the back, and two inside pages, with a personal message for each person. Two cards fit on a sheet. Print the Outside pages, then put them back in to print the Inside pages. Works the same for invitations.",
+  stock: "A2 folded card (4.25 × 5.5 in per panel) · 2 per sheet",
+  project: {
+    version: 1, name: "Thank-you cards", fileName: "sample-guests.csv",
+    records: rows(["name", "initial", "message", "from"], [
+      ["Maya", "M", "Thank you so much for the beautiful vase. It sits right on our windowsill and makes every morning brighter.", "Alex & Sam"],
+      ["Daniel", "D", "We were so happy you could celebrate with us. Thank you for the thoughtful gift and for making the day even more special.", "Alex & Sam"],
+      ["The Rivera family", "R", "Your generosity means the world to us. We can't wait to have you over for dinner soon.", "Alex & Sam"],
+    ]),
+    template: { width: 4.25, height: 5.5, finish: "card" },
+    sheet: sheet({ columns: 2, rows: 2, marginX: 0, marginY: 0, placements: grid(2, 2, 4.25, 5.5, 0, 0, (r, c) => ({ number: r + 1, variantId: c === 0 ? "back" : "cover" })) }),
+    pages: [
+      { id: "outside", name: "Outside", sheet: sheet({ columns: 2, rows: 2, marginX: 0, marginY: 0, placements: grid(2, 2, 4.25, 5.5, 0, 0, (r, c) => ({ number: r + 1, variantId: c === 0 ? "back" : "cover" })) }) },
+      { id: "inside", name: "Inside", sheet: sheet({ columns: 2, rows: 2, marginX: 0, marginY: 0, placements: grid(2, 2, 4.25, 5.5, 0, 0, (r, c) => ({ number: r + 1, variantId: c === 0 ? "left" : "right" })) }) },
+    ],
+    plan: { group: 0, steps: [{ id: "s1", pageId: "outside" }, { id: "s2", pageId: "inside" }] },
+    fonts: [],
+    items: thankYouItems("cover"),
+    variants: [{ id: "cover", name: "Front cover", items: thankYouItems("cover") }, { id: "back", name: "Back", items: thankYouItems("back") }, { id: "left", name: "Inside left", items: thankYouItems("left") }, { id: "right", name: "Inside right", items: thankYouItems("right") }],
+  },
+};
+
+/* ── Place card / table tent (the top panel is turned upside down so it reads upright once folded) ── */
+const tent = (side: "couple" | "guest"): DesignItem[] => {
+  const color = "#8a6f3d";
+  const base = [box("bg", 0, 0, 3.5, 2, "#fffdf8"), box("frame", 0.12, 0.12, 3.26, 1.76, "none", { stroke: color, strokeWidth: 0.75, radius: 4, radiusUnit: "px" })];
+  if (side === "couple") return [...base,
+    text("names", 0.25, 0.42, 3, 0.7, "Alex & Jordan", { fontFamily: SERIF, fontSize: 26, italic: true, color, align: "center", autoFit: "width", minFontSize: 12 }),
+    text("orn", 1.2, 1.12, 1.1, 0.25, "✦", { fontSize: 12, color, align: "center" }),
+    text("date", 0.25, 1.4, 3, 0.25, "JUNE 14, 2026", { fontSize: 8.5, weight: 600, color: "#5b4a40", letterSpacing: 200, align: "center" })];
+  return [...base,
+    text("res", 0.25, 0.3, 3, 0.25, "RESERVED FOR", { fontSize: 8, weight: 600, color: "#5b4a40", letterSpacing: 220, align: "center" }),
+    text("guest", 0.25, 0.62, 3, 0.6, "{{guest}}", { fontFamily: SERIF, fontSize: 24, color: "#2e2418", align: "center", autoFit: "width", minFontSize: 11 }),
+    text("table", 0.25, 1.38, 3, 0.25, "Table {{table}}", { fontSize: 10, weight: 600, color, align: "center" })];
+};
+const placeCard: TemplatePreset = {
+  id: "place-card", name: "Table tent or place card",
+  description: "A folded tent card: the couple's names on one side and “Reserved for” with the guest's name and table on the other. On the page the top panel is turned upside down (a page layout turn), so when the card folds in half both sides stand upright. Change either side to any two designs.",
+  stock: "3.5 × 2 in per side, folded · 4 per sheet",
+  project: {
+    version: 1, name: "Place cards", fileName: "sample-guest-list.csv",
+    records: rows(["guest", "table"], [["Maya Chen", "4"], ["Daniel Okafor", "4"], ["Priya Raman", "7"], ["Jonas Eriksen", "7"], ["Wanjiru Kamau", "2"], ["Sofia Marchetti", "2"]]),
+    template: { width: 3.5, height: 2, finish: "card" },
+    sheet: sheet({ columns: 2, rows: 4, marginX: 0.75, marginY: 1, placements: grid(2, 4, 3.5, 2, 0.75, 1, (r, c) => ({ number: Math.floor(r / 2) * 2 + c + 1, variantId: r % 2 === 0 ? "couple" : "guest", rotation: r % 2 === 0 ? 180 : undefined })) }),
+    fonts: [],
+    items: tent("couple"),
+    variants: [{ id: "couple", name: "Couple side", items: tent("couple") }, { id: "guest", name: "Guest side", items: tent("guest") }],
+  },
+};
+
+/* ── Iron-on transfer (printed as a mirror image) ───────────────────────────── */
+const shirtItems: DesignItem[] = [
+  text("team", 0.2, 0.45, 4.6, 0.6, "{{team}}", { fontSize: 30, weight: 800, color: "#1f3a6b", align: "center", caps: true, autoFit: "width", minFontSize: 14 }),
+  text("num", 0.2, 1.2, 4.6, 2.4, "{{number}}", { fontSize: 150, weight: 900, color: "#b3272d", align: "center", autoFit: "fit", minFontSize: 40 }),
+  text("name", 0.2, 3.85, 4.6, 0.7, "{{name}}", { fontSize: 32, weight: 800, color: "#1f3a6b", align: "center", caps: true, autoFit: "width", minFontSize: 14 }),
+];
+const transfer: TemplatePreset = {
+  id: "iron-on-transfer", name: "Iron-on transfer (mirrored)",
+  description: "Team shirts with a name and number each, laid out as mirror images (in the page layout, each card has Mirror image on) so the design reads correctly after you iron it on. Turn it off for any normal print.",
+  stock: "5 × 5 in transfers · 2 per sheet",
+  project: {
+    version: 1, name: "Iron-on transfers", fileName: "sample-team.csv",
+    records: rows(["team", "number", "name"], [["Harbor Hawks", "7", "Chen"], ["Harbor Hawks", "12", "Okafor"], ["Harbor Hawks", "23", "Raman"], ["Harbor Hawks", "9", "Eriksen"]]),
+    template: { width: 5, height: 5 },
+    sheet: sheet({ columns: 1, rows: 2, marginX: 1.75, marginY: 0.5, placements: grid(1, 2, 5, 5, 1.75, 0.5, (r) => ({ number: r + 1, mirror: true })) }),
+    fonts: [],
+    items: shirtItems,
+  },
+};
+
+export const PAPER_PRESETS: TemplatePreset[] = [idCard, ticket, thankYou, placeCard, transfer];

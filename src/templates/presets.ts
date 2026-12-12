@@ -12,15 +12,15 @@ export type TemplatePreset = {
   project: Project;
 };
 
-const text = (id: string, x: number, y: number, w: number, h: number, value: string, o: Partial<DesignItem> = {}): DesignItem =>
+export const text = (id: string, x: number, y: number, w: number, h: number, value: string, o: Partial<DesignItem> = {}): DesignItem =>
   ({ id, type: "text", x, y, w, h, text: value, fontSize: 10, color: "#26352f", weight: 500, visible: true, ...o });
-const field = (id: string, x: number, y: number, w: number, h: number, name: string, o: Partial<DesignItem> = {}): DesignItem =>
+export const field = (id: string, x: number, y: number, w: number, h: number, name: string, o: Partial<DesignItem> = {}): DesignItem =>
   text(id, x, y, w, h, fieldDisplayName(name), { field: name, ...o });
-const box = (id: string, x: number, y: number, w: number, h: number, fill: string, o: Partial<DesignItem> = {}): DesignItem =>
+export const box = (id: string, x: number, y: number, w: number, h: number, fill: string, o: Partial<DesignItem> = {}): DesignItem =>
   ({ id, type: "rect", x, y, w, h, fill, stroke: "none", visible: true, ...o });
 
-const sheet = (o: Partial<Sheet>): Sheet => ({ pageWidth: 8.5, pageHeight: 11, columns: 1, rows: 1, gapX: 0, gapY: 0, marginX: 0.25, marginY: 0.25, repeatMode: "next", cropMarks: false, ...o });
-const rows = (header: string[], lines: string[][]): RecordRow[] => lines.map((line) => Object.fromEntries(header.map((h, i) => [h, line[i] ?? ""])));
+export const sheet = (o: Partial<Sheet>): Sheet => ({ pageWidth: 8.5, pageHeight: 11, columns: 1, rows: 1, gapX: 0, gapY: 0, marginX: 0.25, marginY: 0.25, repeatMode: "next", cropMarks: false, ...o });
+export const rows = (header: string[], lines: string[][]): RecordRow[] => lines.map((line) => Object.fromEntries(header.map((h, i) => [h, line[i] ?? ""])));
 
 /* ── Business card ─────────────────────────────────────────────────────────── */
 const card: TemplatePreset = {

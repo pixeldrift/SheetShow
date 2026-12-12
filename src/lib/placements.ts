@@ -95,6 +95,11 @@ export const numberCardIn = (list: Placement[], id: string, number: number): Pla
 
 export const templateOfCardIn = (list: Placement[], id: string, variantId: string | undefined): Placement[] => list.map((c) => (c.id === id ? { ...c, variantId } : c));
 
+/** The CSS transform that turns and/or mirrors a card (mirror first, then the turn), or "" when it is neither. */
+export const cardTransform = (p: Pick<Placement, "rotation" | "mirror">) => [p.rotation ? `rotate(${p.rotation}deg)` : "", p.mirror ? "scaleX(-1)" : ""].filter(Boolean).join(" ");
+
+export const mirrorCardIn = (list: Placement[], id: string, mirror: boolean): Placement[] => list.map((c) => (c.id === id ? { ...c, mirror: mirror || undefined } : c));
+
 /** Turns a card by a quarter (or sets its rotation), keeping its center where it is and the card on the page. */
 export function rotateCardIn(list: Placement[], id: string, turn: number | "next", card: { w: number; h: number }, page: { pageWidth: number; pageHeight: number }): Placement[] {
   return list.map((c) => {

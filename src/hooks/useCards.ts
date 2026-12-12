@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Placement, RecordRow, Sheet } from "../types";
 import type { Doc } from "../lib/document";
 import { PX_PER_IN, clamp, uid } from "../lib/data";
-import { addCardTo, duplicateCardIn, fillWithSeries, gridPlacements, moveCardIn, numberCardIn, placementsOf, removeCardFrom, renumber, rotateCardIn, templateOfCardIn } from "../lib/placements";
+import { addCardTo, duplicateCardIn, fillWithSeries, gridPlacements, moveCardIn, numberCardIn, placementsOf, removeCardFrom, renumber, mirrorCardIn, rotateCardIn, templateOfCardIn } from "../lib/placements";
 
 export type CardSelection = { page: string; id: string } | null;
 
@@ -43,6 +43,7 @@ export function useCards({ D, template, sheet, activeId, workspace, instanceMode
   const moveCard = (pageId: string, id: string, x: number, y: number) => editCards(pageId, (list) => moveCardIn(list, id, x, y), `card-move:${id}`);
   const numberCard = (pageId: string, id: string, number: number) => editCards(pageId, (list) => numberCardIn(list, id, number), `card-number:${id}`);
   const rotateCard = (pageId: string, id: string, turn: number | "next") => editCards(pageId, (list) => rotateCardIn(list, id, turn, card, D.sheets[pageId] ?? sheet));
+  const mirrorCard = (pageId: string, id: string, mirror: boolean) => editCards(pageId, (list) => mirrorCardIn(list, id, mirror));
   const cardVariant = (pageId: string, id: string, variantId: string | undefined) => editCards(pageId, (list) => templateOfCardIn(list, id, variantId));
   const addCard = (variantId?: string, at?: { x: number; y: number }, pageId = activeId) => {
     const id = uid();
@@ -79,5 +80,5 @@ export function useCards({ D, template, sheet, activeId, workspace, instanceMode
     addCard(variantId, { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) }, pageId);
   };
 
-  return { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, cardVariant, addCard, duplicateCard, deleteCard, resetToGrid, numberAll, fillSeries, selectCard, dropTemplate };
+  return { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, mirrorCard, cardVariant, addCard, duplicateCard, deleteCard, resetToGrid, numberAll, fillSeries, selectCard, dropTemplate };
 }

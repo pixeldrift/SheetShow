@@ -66,7 +66,7 @@ export type Props = {
     copies?: number; onCopies: (copies: number | undefined) => void;
     onFill: (series: { variantId: string; count: number }[], same: boolean) => void;
     onNumberAll: (mode: "same" | "each") => void; onReset: () => void; onNumber: (n: number) => void; onTemplate: (id: string | undefined) => void;
-    onPosition: (x: number, y: number) => void; onRotate: (turn: 0 | 90 | 180 | 270) => void; onDuplicate: () => void; onDelete: () => void; onAdd: () => void;
+    onPosition: (x: number, y: number) => void; onRotate: (turn: 0 | 90 | 180 | 270) => void; onMirror: (mirror: boolean) => void; onDuplicate: () => void; onDelete: () => void; onAdd: () => void;
   };
   /** The picture being cropped on the canvas, and the switch for it. */
   crop?: { id: string | null; onToggle: (id: string) => void };
