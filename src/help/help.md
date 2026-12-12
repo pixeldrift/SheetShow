@@ -137,7 +137,7 @@ Choose **Shapes → Barcode** for a Code 128 barcode, the kind most scanners and
 
 **New from template** also has: a **security access card** (upright, front and back, a person icon for the photo, QR code and barcode), a **student ID** (a person icon for the photo, first and last name, and a barcode strip with the student number), an **event ticket** (the tape and stub color change by ticket type, with seat, date, time and purchase details), a **folded thank-you or invitation card** (front cover, back and two inside pages, printed as Outside then Inside), a **table tent or place card**, and **group shirts** (a script first name and a label like Bride, Maid of Honor or Mom, mirrored for iron-on transfers; its Mockup view shows a pink T-shirt).
 
-**Printed on.** In Template properties, **Printed on** sets the color of the shirt or paper stock, shown behind your design while you work (never printed). The **T-shirt** physical look adds a shirt in that color to the Mockup view; shirt sizes vary, and the picture says so.
+**Printed on.** In Template properties, **Printed on** sets the color of the shirt or paper stock, shown behind your design while you work (never printed). Tick **Glossy** beside it to add a plastic sheen in Preview. The **T-shirt** physical look adds a shirt in that color to the Mockup view; shirt sizes vary, and the picture says so.
 
 **Turn and mirror.** In Page layout, pick a card and use **Turn** (0°, 90°, 180°, 270°) or **Mirror image**. Turning the top half of a tent card 180° is what makes both sides stand upright once folded. Mirroring prints a reversed copy, which is what iron-on and transfer paper need. Both apply when you print.
 
