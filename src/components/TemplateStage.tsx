@@ -5,6 +5,7 @@ import { PX_PER_IN, round } from "../lib/data";
 import { aabb, boundsOf, centerOf, rotateAbout, type Box, type Transform } from "../lib/align";
 import { useCardShape } from "./CardShape";
 import { FinishOverlay } from "./FinishOverlay";
+import { GlossSheen } from "./GlossSheen";
 import { ShirtBackdrop } from "./ShirtBackdrop";
 import type { Finish } from "../lib/finish";
 import { ItemShape, OVERRIDE, itemFrame } from "./ItemShape";
@@ -40,6 +41,8 @@ type Props = {
   finish?: Finish;
   /** What the card prints on (a color), drawn behind the artwork and never printed. */
   material?: string;
+  /** Draw a plastic sheen over the face (preview only). */
+  glossy?: boolean;
   /** Corner radius of the face in inches (face and finish views). */
   radius?: number;
   snap: boolean;
@@ -95,7 +98,7 @@ const GUIDE_REACH = 0.08;
 const MIN_SIZE = 0.05;
 
 /** Editable template canvas. Items may be dragged anywhere, including past the template edge and over the rulers. */
-export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
+export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, glossy, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
   const isRound = useCardShape() === "round";
   const bleed = showBleed ? bleedFull : 0; // hidden: nothing is drawn past the finished edge in the preview
   const drag = useRef<Drag | null>(null);
@@ -401,6 +404,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         ))}
       </g>
       {finish && <FinishOverlay finish={finish} w={width * PX_PER_IN} h={height * PX_PER_IN} radius={radius} />}
+      {glossy && <GlossSheen w={width * PX_PER_IN} h={height * PX_PER_IN} radius={radius * PX_PER_IN} round={isRound} />}
       {!preview && margins && (margins.top || margins.right || margins.bottom || margins.left) ? (
         isRound
           ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={Math.max(0, width / 2 - Math.max(margins.top, margins.right, margins.bottom, margins.left)) * PX_PER_IN} fill="none" stroke="#2f7f78" strokeWidth="0.75" strokeDasharray="4 4" opacity="0.4" pointerEvents="none" />

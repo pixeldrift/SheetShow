@@ -332,6 +332,8 @@ function App() {
   /** In a scrolling column or grid: the sheet nearest the middle of the window. */
   const visiblePage = stack ? pageAtCenter(geo, view.pan, view.zoom, pageCount) : currentPage;
   const patchView = useCallback((patch: Partial<View>) => setViews((v) => ({ ...v, [workspace]: { ...v[workspace], ...patch } })), [workspace]);
+  // In the preview, a card with rounded or round corners (or a mockup) sits straight on the canvas, with no white sheet behind its corners.
+  const clearPaper = preview && workspace === "template" && cardView !== "bleed" && (radiusIn > 0 || template.shape === "round" || templateFinish !== "plain");
   const shirtShown = shownFinish === "shirt";
   const widthOf = (w: Workspace) => (w === "template" ? template.width : stack ? stackW : sheet.pageWidth);
   const heightOf = (w: Workspace) => (w === "template" ? template.height : stack ? stackH : sheet.pageHeight);
@@ -736,7 +738,7 @@ function App() {
                 onView={patchView}
                 widthIn={widthOf(workspace)}
                 heightIn={heightOf(workspace)}
-                showRulers={showRulers && !stack}
+                showRulers={showRulers && !stack && !(preview && workspace === "template")}
                 bleedIn={workspace === "template" ? bleedIn : 0}
                 guides={stack ? [] : guides[workspace]}
                 onGuides={(update) => setGuides((g) => ({ ...g, [workspace]: update(g[workspace]) }))}
@@ -744,10 +746,10 @@ function App() {
                 onBackgroundClick={() => { setSelectedIds([]); setInstanceSel(null); setCardSel(null); }}
                 marqueeMode={multiMode && workspace === "template"}
                 onMarquee={workspace === "template" ? onMarquee : undefined}
-                paperClassName={`${preview && workspace === "layout" ? "preview" : ""}${stack ? " stack" : ""}${workspace === "template" && template.shape === "round" ? " round" : ""}`}
+                paperClassName={`${preview && workspace === "layout" ? "preview" : ""}${stack || clearPaper ? " stack" : ""}${workspace === "template" && template.shape === "round" ? " round" : ""}`}
               >
                 {workspace === "template" ? (
-                  <TemplateStage showBleed={showBleed} finish={shownFinish} material={template.material} radius={cardView === "bleed" ? 0 : radiusIn}
+                  <TemplateStage showBleed={showBleed} finish={shownFinish} material={template.material} glossy={preview && !!template.glossy && shownFinish !== "shirt" && !showBleed} radius={cardView === "bleed" ? 0 : radiusIn}
                     items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={template.width} height={template.height} zoom={view.zoom}
                     selectedIds={selectedIds} override={{ active: recMode, peek: peeking, onToggle: toggleOverride, onPeek: setPeekOriginal }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
                     cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit}
@@ -813,7 +815,7 @@ function App() {
               fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={{ ...imageTools, onCodeSetup: setCodeWizardId }}
               onDuplicate={duplicateSelected} onDelete={deleteSelected} onReorder={reorderLayer}
               groups={{ wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
-              templateWidth={template.width} templateHeight={template.height} templateRadius={radiusIn} onTemplateRadius={(cornerRadius) => setTemplate((t) => ({ ...t, cornerRadius }))} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} templateMaterial={template.material} onTemplateMaterial={(material) => setTemplate((t) => ({ ...t, material }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
+              templateWidth={template.width} templateHeight={template.height} templateRadius={radiusIn} onTemplateRadius={(cornerRadius) => setTemplate((t) => ({ ...t, cornerRadius }))} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} templateGlossy={!!template.glossy} onTemplateGlossy={(glossy) => setTemplate((t) => ({ ...t, glossy: glossy || undefined }))} templateMaterial={template.material} onTemplateMaterial={(material) => setTemplate((t) => ({ ...t, material }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
                 list: D.pages, activeId, plan: D.plan, summary: describePlan(D.plan, (id) => D.pages.find((x) => x.id === id)?.name ?? "Page", seq.length, activeRecords.length), sheetCount: seq.length, perSheet: Object.fromEntries(Object.keys(D.sheets).map((id) => [id, perSheetFor(id)])),
                 onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.map((p) => p.name), D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,
                 onAdd: () => addPage(), onPlan: setPlan,
