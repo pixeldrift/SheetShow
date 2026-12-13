@@ -21,9 +21,11 @@ export function FinishOverlay({ finish, w, h, radius = 0 }: { finish: Finish; w:
         <linearGradient id={`${id}e`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.7" /><stop offset="0.45" stopColor="#fff" stopOpacity="0.1" /><stop offset="0.55" stopColor="#000" stopOpacity="0.1" /><stop offset="1" stopColor="#000" stopOpacity="0.3" /></linearGradient>
         <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.4" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
         <filter id={`${id}g`} x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" /><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.5 0" /></filter>
+        <clipPath id={`${id}k`}><rect width={w} height={h} rx={rx} /></clipPath>
       </defs>
       <rect width={w} height={h} rx={rx} fill={`url(#${id}s)`} />
-      <rect width={w} height={h} rx={rx} filter={`url(#${id}g)`} opacity="0.06" />
+      {/* The grain is clipped to the rounded face: a filter fills its whole box, corners included. */}
+      <g clipPath={`url(#${id}k)`}><rect width={w} height={h} filter={`url(#${id}g)`} opacity="0.06" /></g>
       {finish === "sticker" && <rect width={w} height={h * 0.45} rx={rx} fill={`url(#${id}t)`} />}
       <rect x={edge / 2} y={edge / 2} width={w - edge} height={h - edge} rx={Math.max(0, rx - edge / 2)} fill="none" stroke={`url(#${id}e)`} strokeWidth={edge} />
     </>

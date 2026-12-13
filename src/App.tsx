@@ -332,6 +332,8 @@ function App() {
   /** In a scrolling column or grid: the sheet nearest the middle of the window. */
   const visiblePage = stack ? pageAtCenter(geo, view.pan, view.zoom, pageCount) : currentPage;
   const patchView = useCallback((patch: Partial<View>) => setViews((v) => ({ ...v, [workspace]: { ...v[workspace], ...patch } })), [workspace]);
+  // In the preview, a card with rounded or round corners (or a mockup) sits straight on the canvas, with no white sheet behind its corners.
+  const clearPaper = preview && workspace === "template" && cardView !== "bleed" && (radiusIn > 0 || template.shape === "round" || templateFinish !== "plain");
   const shirtShown = shownFinish === "shirt";
   const widthOf = (w: Workspace) => (w === "template" ? template.width : stack ? stackW : sheet.pageWidth);
   const heightOf = (w: Workspace) => (w === "template" ? template.height : stack ? stackH : sheet.pageHeight);
@@ -736,7 +738,7 @@ function App() {
                 onView={patchView}
                 widthIn={widthOf(workspace)}
                 heightIn={heightOf(workspace)}
-                showRulers={showRulers && !stack}
+                showRulers={showRulers && !stack && !(preview && workspace === "template")}
                 bleedIn={workspace === "template" ? bleedIn : 0}
                 guides={stack ? [] : guides[workspace]}
                 onGuides={(update) => setGuides((g) => ({ ...g, [workspace]: update(g[workspace]) }))}
@@ -744,7 +746,7 @@ function App() {
                 onBackgroundClick={() => { setSelectedIds([]); setInstanceSel(null); setCardSel(null); }}
                 marqueeMode={multiMode && workspace === "template"}
                 onMarquee={workspace === "template" ? onMarquee : undefined}
-                paperClassName={`${preview && workspace === "layout" ? "preview" : ""}${stack ? " stack" : ""}${workspace === "template" && template.shape === "round" ? " round" : ""}`}
+                paperClassName={`${preview && workspace === "layout" ? "preview" : ""}${stack || clearPaper ? " stack" : ""}${workspace === "template" && template.shape === "round" ? " round" : ""}`}
               >
                 {workspace === "template" ? (
                   <TemplateStage showBleed={showBleed} finish={shownFinish} material={template.material} glossy={preview && !!template.glossy && shownFinish !== "shirt" && !showBleed} radius={cardView === "bleed" ? 0 : radiusIn}
