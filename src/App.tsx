@@ -33,6 +33,8 @@ import { ImportDialog } from "./components/ImportDialog";
 import { saveTo } from "./lib/locations";
 import { VariantBar } from "./components/VariantBar";
 import { cornerRadiusOf, finishFor, finishOf } from "./lib/finish";
+import { foldViews } from "./lib/fold";
+import { FoldMockup } from "./components/FoldMockup";
 import { cardViewFlags, reviveCardView, type CardView } from "./lib/cardView";
 import { pinWrap, packCircles, type PinSize } from "./lib/pins";
 import { safe } from "./templates/pins";
@@ -269,6 +271,12 @@ function App() {
   const templateFinish = finishOf(template);
   const radiusIn = cornerRadiusOf(template);
   const { view: cardView, showBleed, finish: shownFinish } = cardViewFlags(preview ? cardViewPref : "bleed", templateFinish, bleedIn > 0);
+  // A folded piece (a page with a fold) can be previewed as the piece itself: front, inside and back, side by side.
+  const foldSteps = D.plan.steps.length ? D.plan.steps.map((st) => st.pageId) : D.pages.map((pg) => pg.id);
+  const foldPageId = foldSteps.find((id) => D.sheets[id]?.fold);
+  const foldInfo = workspace === "layout" && preview && foldPageId
+    ? foldViews(foldSteps.map((id) => D.sheets[id]).filter(Boolean), template.width, template.height, (recordIndex % perSheetFor(foldPageId)) + 1) : null;
+  const foldMockup = !!foldInfo && cardViewPref === "finish";
   const bleedLimit = bleedLimits(usedSheets, template.width, template.height, template.shape === "round");
   const changeBleed = (bleed: Project["template"]["bleed"]) => {
     setTemplate((t) => ({ ...t, bleed }));
@@ -730,7 +738,8 @@ function App() {
                   <span className="preview-jump-text">{workspace === "template" ? "Preview on page" : "Preview template"}</span>
                 </button>
               )}
-              {(bleedIn > 0 || templateFinish !== "plain") && preview && <CardViewSwitch value={cardView} finish={templateFinish} onChange={setCardView} />}
+              {(bleedIn > 0 || templateFinish !== "plain" || !!foldInfo) && preview && <CardViewSwitch value={foldMockup ? "finish" : cardView} finish={templateFinish} folded={!!foldInfo} onChange={setCardView} />}
+              {foldMockup && foldInfo && <FoldMockup fold={foldInfo.fold} views={foldInfo.views} record={currentRecord} index={recordIndex} meta={meta} width={template.width} height={template.height} instanceFor={instanceFor} finish={templateFinish} radius={radiusIn} />}
               <Viewport
                 containerRef={viewportRef}
                 minZoom={minZoom}

@@ -4,6 +4,8 @@ import type { Project } from "../types";
 import { TEMPLATE_PRESETS } from "../templates";
 import type { TemplatePreset } from "../templates/presets";
 import { pickVariant } from "../lib/instances";
+import { loadGoogleFont } from "../lib/fonts";
+import { cornerRadiusOf } from "../lib/finish";
 import { TemplateThumbnail } from "./ItemShape";
 import { CardShapeContext } from "./CardShape";
 
@@ -30,6 +32,8 @@ export function TemplateGalleryDialog({ onUse, onClose }: Props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  // The thumbnails use each template's own fonts, so load them while the gallery is open.
+  useEffect(() => { TEMPLATE_PRESETS.forEach((p) => p.project.fonts.filter((f) => f.source !== "local").forEach((f) => loadGoogleFont(f.family))); }, []);
   const cards = useMemo(() => TEMPLATE_PRESETS.map((preset) => ({ preset, shots: previews(preset) })), []);
 
   return (
@@ -48,7 +52,7 @@ export function TemplateGalleryDialog({ onUse, onClose }: Props) {
                   <div className="gallery-thumb">
                     {shots.map((shot) => (
                       <figure key={shot.key} className="gallery-shot" style={{ flexBasis: `${100 / shots.length}%`, maxWidth: shots.length === 1 ? "86%" : undefined }}>
-                        <div className={project.template.shape === "round" ? "gallery-paper round" : "gallery-paper"}><CardShapeContext.Provider value={project.template.shape}>
+                        <div className={project.template.shape === "round" ? "gallery-paper round" : cornerRadiusOf(project.template) > 0 ? "gallery-paper rounded" : "gallery-paper"} style={{ ...(project.template.material ? { background: project.template.material } : null), ...(cornerRadiusOf(project.template) > 0 ? { borderRadius: `${(cornerRadiusOf(project.template) / project.template.width) * 100}% / ${(cornerRadiusOf(project.template) / project.template.height) * 100}%`, overflow: "hidden" } : null) }}><CardShapeContext.Provider value={project.template.shape}>
                           <TemplateThumbnail items={shot.items} record={shot.record} width={project.template.width} height={project.template.height}
                             meta={{ recordNumber: shot.index + 1, pageNumber: 1, recordCount: project.records.length, pageCount: 1 }} />
                         </CardShapeContext.Provider></div>
