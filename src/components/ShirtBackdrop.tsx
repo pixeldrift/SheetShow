@@ -12,6 +12,8 @@ export const SHIRT_BOX = { x0: ux(92), x1: ux(1087), y0: uy(130), y1: uy(945) + 
 /** The room a shirt needs around a card of this width (inches): wide enough, and tall enough to keep the card centered. */
 export const shirtExtent = (w: number) => ({ w: (SHIRT_BOX.x1 - SHIRT_BOX.x0) * w, h: 2 * Math.max(0.5 - SHIRT_BOX.y0, SHIRT_BOX.y1 - 0.5) * w });
 
+import { useId } from "react";
+
 export function ShirtBackdrop({ w, color }: { w: number; h: number; color: string }) {
   const P = ([x, y]: [number, number]) => `${(ux(x) * w).toFixed(1)} ${(uy(y) * w).toFixed(1)}`;
   const L = (pts: [number, number][]) => pts.map((p, i) => `${i ? "L" : "M"}${P(p)}`).join("");
@@ -19,13 +21,25 @@ export function ShirtBackdrop({ w, color }: { w: number; h: number; color: strin
   const collar = `M${P([470, 148])}Q${P([589, 252])} ${P([708, 148])}`;
   const edge = { fill: "none", stroke: "#000", strokeOpacity: 0.55, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
   const fine = { ...edge, strokeOpacity: 0.3, strokeWidth: 1.2 };
+  const id = useId().replace(/[^a-zA-Z0-9]/g, ""), u = w / 480; // u: a card pixel at the default size, so the soft effects scale with the card
   const noteY = (uy(945) + 0.28) * w;
   return (
     <g pointerEvents="none" aria-hidden="true">
-      <path d={body} fill={color} />
-      {/* Fabric shading: a little darker toward the hem and sleeves. */}
-      <path d={body} fill="#000" fillOpacity="0.04" />
-      <path d={body} {...edge} strokeWidth={2.2} />
+      <defs>
+        <clipPath id={`${id}c`}><path d={body} /></clipPath>
+        <filter id={`${id}s`} x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx={0} dy={12 * u} stdDeviation={12 * u} floodColor="#1c2a22" floodOpacity="0.42" /></filter>
+        <filter id={`${id}b`} x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation={2.2 * u} /></filter>
+        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.14" /><stop offset="0.55" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.09" /></linearGradient>
+      </defs>
+      {/* It lies on a surface: a soft shadow under the whole shirt. */}
+      <path d={body} fill={color} filter={`url(#${id}s)`} />
+      <path d={body} fill={`url(#${id}g)`} />
+      {/* A soft bevel: the edge is lit along the top left and shaded along the bottom right, so the fabric has a little thickness. */}
+      <g clipPath={`url(#${id}c)`}>
+        <path d={body} fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth={12 * u} strokeLinejoin="round" filter={`url(#${id}b)`} transform={`translate(${3.5 * u} ${3.5 * u})`} />
+        <path d={body} fill="none" stroke="#000" strokeOpacity="0.36" strokeWidth={12 * u} strokeLinejoin="round" filter={`url(#${id}b)`} transform={`translate(${-3.5 * u} ${-3.5 * u})`} />
+      </g>
+      <path d={body} {...edge} strokeWidth={1.6 * u} strokeOpacity={0.35} />
       {/* The ribbed collar and its trim. */}
       <path d={`${collar}L${P([713, 132])}Q${P([589, 226])} ${P([465, 132])}Z`} fill="#000" fillOpacity="0.07" />
       <path d={collar} {...fine} />
