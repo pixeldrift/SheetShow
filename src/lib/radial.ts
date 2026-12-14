@@ -110,3 +110,15 @@ export function radialPaths(spec: RadialSpec, R: number): RadialPath[] {
   }
   return paths;
 }
+
+/** Where each copy of your own objects goes in a ring: the center of the copy and the angle it faces (degrees clockwise from the top). */
+export function radialCopies(spec: { count: number; inner: number; start?: number; sweep?: number }, R: number): { x: number; y: number; angle: number; index: number }[] {
+  const count = Math.max(1, Math.min(360, Math.round(spec.count || 1)));
+  const delta = Math.max(1, Math.min(360, spec.sweep ?? 360)) / count;
+  const rm = (R + Math.max(0, Math.min(spec.inner, R))) / 2;
+  return Array.from({ length: count }, (_, index) => {
+    const angle = (spec.start ?? 0) + delta * (index + 0.5);
+    const [ux, uy] = out(angle);
+    return { x: ux * rm, y: uy * rm, angle, index };
+  });
+}

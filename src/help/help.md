@@ -129,9 +129,14 @@ Open **Shapes** and choose **QR code**. A short set of steps asks what it should
 
 Change the dot shape and colors under **Code look**. To put a logo in the middle, choose one from your picture library under **Logo in the middle**; the code switches to high error correction so it still scans. Keep a dark code on a light background, leave a little blank border around the code, and always scan a printed sample before printing a full run. Accents and other languages work. If a record's text is too long for a code, Properties warns you and the pre-print check counts it.
 
-### Radial patterns
+### Repeaters
 
-Choose **Shapes → Radial pattern** for shapes repeated evenly around a center: a game board ring, pie slices, a moon-phase wheel or a ring of circles. Under **Radial pattern** pick **Wedges** or **Circles**, then set the number of **Repeats**, the **Outer radius** and **Inner radius** (an inner radius of 0 makes pie slices), the **Spacing** between neighbors (an even gap in inches), **Corner rounding**, the **Start angle** and the **Sweep** (under 360° makes a fan). **Every other fill** alternates two colors. Fill, outline color and thickness work like any other shape.
+A repeater copies something evenly. Add one from **Shapes → Repeater**, or select one or more objects and choose **Repeat this object** (or **Repeat these items**) in Properties to repeat your own design. Switch between **Around a circle** and **Along a line**.
+
+- **Around a circle:** pick **Wedges** or **Circles**, the **Repeats**, the **Outer radius** and **Inner radius** (an inner radius of 0 makes pie slices), the **Spacing** between neighbors, **Corner rounding**, the **Start angle** and the **Sweep** (under 360° makes a fan). Copies of your own objects can turn to face outward. Use it for game boards, wheels and rings of circles.
+- **Along a line:** set the **Length** by resizing the box, and turn the repeater to run the line at any angle. **Even** spreads a number of copies from end to end, **Fixed gap** places them a set distance apart, and **Fill** adds as many as fit.
+
+**Every other fill** alternates two colors. Fill, outline color and thickness work like any other shape. To edit the objects inside a repeater, choose **Unpack into separate objects**, change them, and repeat again.
 
 ### Barcodes
 

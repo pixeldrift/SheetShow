@@ -4,7 +4,8 @@ import { cloneItems, expandToGroups, groupItems, moveLayerTo, nextGroupName, ren
 import { aabb, alignItems, boundsOf, centerOf, distributeItems, rotateAbout, type AlignMode, type Transform } from "../lib/align";
 import { removeItems, transformItems } from "../lib/items";
 import { itemFrame } from "../components/ItemShape";
-import { PX_PER_IN } from "../lib/data";
+import { PX_PER_IN, uid } from "../lib/data";
+import { sourceSize } from "../lib/repeater";
 
 type Options = {
   history: { set: (update: (list: DesignItem[]) => DesignItem[], opts?: { coalesce?: string }) => void };
@@ -48,6 +49,25 @@ export function useSelectionOps({ history, items, selectedItems, selectedIds, se
   const canUngroup = selectedGroupIds.length > 0;
   const groupSelected = () => { if (selectedItems.length > 1) history.set((list) => groupItems(list, selectedIds, nextGroupName(list))); };
   const ungroupSelected = () => history.set((list) => ungroupItems(list, selectedIds));
+  /** Put the selected objects into a repeater: one object that copies them along a line (or around a circle). Unpacking brings them back. */
+  const repeatSelected = () => {
+    if (!selectedItems.length) return;
+    const minX = Math.min(...selectedItems.map((i) => i.x)), minY = Math.min(...selectedItems.map((i) => i.y));
+    const source = selectedItems.map((i) => ({ ...i, x: Number((i.x - minX).toFixed(4)), y: Number((i.y - minY).toFixed(4)), groupId: undefined, groupName: undefined, locked: undefined }));
+    const size = sourceSize(source);
+    const id = uid();
+    const gap = 0.1, count = 4;
+    const repeater: DesignItem = { id, type: "repeater", x: minX, y: minY, w: Number((size.w * count + gap * (count - 1)).toFixed(3)), h: size.h, name: "Repeater", visible: true, repeater: { mode: "linear", shape: "objects", place: "gap", count, gap, inner: 0, source } };
+    history.set((list) => [...removeItems(list, selectedIds), repeater]);
+    setSelectedIds([id]);
+  };
+  const unpackSelected = () => {
+    const item = selectedItems.length === 1 ? selectedItems[0] : undefined;
+    if (!item?.repeater?.source) return;
+    const restored = item.repeater.source.map((s) => ({ ...s, id: uid(), x: Number((s.x + item.x).toFixed(4)), y: Number((s.y + item.y).toFixed(4)) }));
+    history.set((list) => [...removeItems(list, [item.id]), ...restored]);
+    setSelectedIds(restored.map((r) => r.id));
+  };
   const renameGroup = (groupId: string, name: string) => history.set((list) => renameGroupIn(list, groupId, name), { coalesce: `rename-group:${groupId}` });
 
   const selectGroupOf = (id: string) => { const item = items.find((i) => i.id === id); if (item) setSelectedIds(item.groupId ? items.filter((i) => i.groupId === item.groupId).map((i) => i.id) : [id]); };
@@ -105,7 +125,7 @@ export function useSelectionOps({ history, items, selectedItems, selectedIds, se
 
   return {
     deleteSelected, copySelected, cutSelected, pasteItems, duplicateSelected,
-    wholeGroup, canGroup, canUngroup, groupSelected, ungroupSelected, renameGroup, selectGroupOf,
+    wholeGroup, canGroup, canUngroup, groupSelected, ungroupSelected, repeatSelected, unpackSelected, renameGroup, selectGroupOf,
     rotateSelectionBy, align, distribute, onMarquee, arrange, reorderLayer,
     framed, applyTransforms, rotateGroup, clipboard,
   };

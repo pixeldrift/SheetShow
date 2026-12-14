@@ -1,5 +1,5 @@
 import { kindIcon } from "../LayersPanel";
-import { FileText, LayoutTemplate, Group, Ungroup, ChevronRight, Layers, PencilLine } from "lucide-react";
+import { FileText, LayoutTemplate, Group, Repeat, Ungroup, ChevronRight, Layers, PencilLine } from "lucide-react";
 import type { Sheet } from "../../types";
 import { fieldDisplayName } from "../../lib/data";
 import type { Props, MultiInfo } from "./types";
@@ -17,7 +17,7 @@ export function Inspector(props: Props) {
   const head = selectedItems.length > 1
     ? { icon: props.groups.wholeGroup ? <Group size={16} /> : <Layers size={16} />, title: props.groups.wholeGroup ? `Group · ${selectedItems[0].groupName ?? ""}` : `${selectedItems.length} objects`, sub: props.groups.wholeGroup ? "Moves and resizes as one" : "Selected together" }
     : selected
-      ? { icon: kindIcon(selected, 16), title: selected.name?.trim() || (selected.type === "text" ? "Text" : selected.type === "image" ? "Picture" : selected.type === "line" ? "Line" : selected.type === "radial" ? "Radial pattern" : selected.type === "code" ? (selected.code?.symbology === "code128" ? "Barcode" : "QR code") : "Shape"), sub: selected.field ? `Linked to ${fieldDisplayName(selected.field)}` : selected.type === "image" ? (selected.imageSource ? "Different for each record" : "One picture") : selected.type === "text" ? "Typed text" : selected.type === "line" ? "Two ends, color and style" : selected.type === "radial" ? "Wedges or circles repeated around a center" : selected.type === "code" ? "What it says and how it looks" : "Fill, border and corners" }
+      ? { icon: kindIcon(selected, 16), title: selected.name?.trim() || (selected.type === "text" ? "Text" : selected.type === "image" ? "Picture" : selected.type === "line" ? "Line" : selected.type === "repeater" ? "Repeater" : selected.type === "code" ? (selected.code?.symbology === "code128" ? "Barcode" : "QR code") : "Shape"), sub: selected.field ? `Linked to ${fieldDisplayName(selected.field)}` : selected.type === "image" ? (selected.imageSource ? "Different for each record" : "One picture") : selected.type === "text" ? "Typed text" : selected.type === "line" ? "Two ends, color and style" : selected.type === "repeater" ? "Copies spaced evenly around a circle or along a line" : selected.type === "code" ? "What it says and how it looks" : "Fill, border and corners" }
       : workspace === "template"
         ? { icon: <LayoutTemplate size={16} />, title: "Template", sub: "Size and label stock" }
         : { icon: <FileText size={16} />, title: "Page", sub: "Sheet, margins and printing" };
@@ -46,6 +46,9 @@ export function Inspector(props: Props) {
                 </div>
               </div>
             )}
+            {!props.instance && selected.type !== "repeater" && !selected.groupId && (
+              <div className="override-row"><button type="button" className="button wide" onClick={props.groups.onRepeat}><Repeat size={14} /> Repeat this object</button></div>
+            )}
             {props.override && (
               <div className="override-row">
                 <button type="button" className={`button wide${props.override.active ? " primary" : ""}`} onClick={props.override.onToggle}><PencilLine size={14} /> {props.override.active ? "Exit override mode" : "Override this record"}</button>
@@ -61,7 +64,7 @@ export function Inspector(props: Props) {
                 </div>
               </div>
             )}
-          <ItemProperties text={props.text} cropState={props.crop} item={selected} onUpdate={onUpdate} onDuplicate={props.onDuplicate} onDelete={props.onDelete} fontLibrary={props.fontLibrary} imageTools={props.imageTools} fitNote={props.fitNote} instanceMode={!!props.instance} onFitReview={() => props.onAudit(selected!.id)} />
+          <ItemProperties onUnpack={props.groups.onUnpack} text={props.text} cropState={props.crop} item={selected} onUpdate={onUpdate} onDuplicate={props.onDuplicate} onDelete={props.onDelete} fontLibrary={props.fontLibrary} imageTools={props.imageTools} fitNote={props.fitNote} instanceMode={!!props.instance} onFitReview={() => props.onAudit(selected!.id)} />
           </>
         ) : workspace === "template" ? (
           <TemplateSetup {...props} />

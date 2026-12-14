@@ -19,7 +19,7 @@ type Props = {
   multi: boolean; onMulti: () => void;
   /** Page layout: arrows from card to card in record order, and a quick way to add a card. */
   showOrder?: boolean; onShowOrder?: () => void; onAddCard?: () => void;
-  onAddText: () => void; onAddShape: () => void; onAddCircle: () => void; onAddLine: () => void; onAddArrow: () => void; onAddCode: () => void; onAddRadial: () => void; onAddBarcode: () => void; onAddImage: () => void; onAddReference: () => void;
+  onAddText: () => void; onAddShape: () => void; onAddCircle: () => void; onAddLine: () => void; onAddArrow: () => void; onAddCode: () => void; onAddRepeater: () => void; onAddBarcode: () => void; onAddImage: () => void; onAddReference: () => void;
   /** Tool palettes docked into this toolbar. */
   docked?: React.ReactNode;
   /** Page layout: show one sheet, every sheet in a scrolling column, or a grid of sheets. */
@@ -121,7 +121,7 @@ export function Toolbar(p: Props) {
             <button role="menuitem" onClick={chooseShape(p.onAddCircle)}><Circle size={15} /> <span>Circle<small>A round shape you can fill and outline</small></span></button>
             <button role="menuitem" onClick={chooseShape(p.onAddLine)}><Minus size={15} /> <span>Line<small>Drag its two ends anywhere</small></span></button>
             <button role="menuitem" onClick={chooseShape(p.onAddArrow)}><MoveRight size={15} /> <span>Arrow<small>A line with an arrowhead; change the ends in Properties</small></span></button>
-            <button role="menuitem" onClick={chooseShape(p.onAddRadial)}><PieChart size={15} /> <span>Radial pattern<small>Wedges, pie slices or a ring of circles around a center</small></span></button>
+            <button role="menuitem" onClick={chooseShape(p.onAddRepeater)}><PieChart size={15} /> <span>Repeater<small>Repeat shapes or your own objects around a circle or along a line</small></span></button>
             <button role="menuitem" onClick={chooseShape(p.onAddBarcode)}><Barcode size={15} /> <span>Barcode<small>Code 128 for scanners; text or numbers from your data</small></span></button>
             <button role="menuitem" onClick={chooseShape(p.onAddCode)}><QrCode size={15} /> <span>QR code<small>A web address, contact, Wi-Fi and more; can change for every record</small></span></button>
           </div>
@@ -136,6 +136,7 @@ export function Toolbar(p: Props) {
             <button role="menuitem" onClick={choose(p.onAddCircle)}><Circle size={15} /> <span>Circle<small>A round shape; switch it back to a box in Properties</small></span></button>
             <button role="menuitem" onClick={choose(p.onAddLine)}><Minus size={15} /> <span>Line<small>Drag its two ends anywhere</small></span></button>
             <button role="menuitem" onClick={choose(p.onAddArrow)}><MoveRight size={15} /> <span>Arrow<small>A line with an arrowhead</small></span></button>
+            <button role="menuitem" onClick={choose(p.onAddRepeater)}><PieChart size={15} /> <span>Repeater<small>Copies around a circle or along a line</small></span></button>
             <button role="menuitem" onClick={choose(p.onAddBarcode)}><Barcode size={15} /> <span>Barcode<small>Code 128; text or numbers from your data</small></span></button>
             <button role="menuitem" onClick={choose(p.onAddCode)}><QrCode size={15} /> <span>QR code<small>Scannable; can change for every record</small></span></button>
             <button role="menuitem" onClick={choose(p.onAddImage)}><ImageIcon size={15} /> <span>Image or PDF<small>From your library or a file</small></span></button>

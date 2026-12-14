@@ -1,4 +1,4 @@
-import type { RadialSpec } from "./lib/radial";
+import type { RepeaterSpec } from "./lib/repeater";
 import type { TextCurve } from "./lib/curve";
 import type { CodeContent } from "./lib/codeContent";
 import type { Ecc, ModuleShape } from "./lib/qr";
@@ -17,9 +17,9 @@ export type TextRun = { from: number; to: number; style: CharStyle };
 
 export type DesignItem = {
   id: string;
-  type: "text" | "rect" | "image" | "line" | "code" | "radial";
-  /** For a radial pattern: wedges, pie slices or circles repeated evenly around the center of the (square) box. Lengths in inches. */
-  radial?: RadialSpec;
+  type: "text" | "rect" | "image" | "line" | "code" | "repeater";
+  /** For a repeater: shapes or your own objects repeated around a circle (radial) or along a line (linear). Lengths in inches. */
+  repeater?: RepeaterSpec;
   x: number;
   y: number;
   w: number;

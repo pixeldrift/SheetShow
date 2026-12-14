@@ -34,3 +34,33 @@ test("the first segment starts at the top and goes clockwise", () => {
   const xs = nums(first.d);
   assert.ok(xs.some((n) => Math.abs(n - 100) < 0.1)); // its outer corner at 90° is on the right edge (x = 100)
 });
+
+import { linearCopies, sourceSize } from "../src/lib/repeater.ts";
+import { radialCopies } from "../src/lib/radial.ts";
+
+test("linear copies spread evenly from edge to edge", () => {
+  const c = linearCopies({ count: 5, place: "even" }, 500, 50, 50, 50);
+  assert.equal(c.length, 5);
+  assert.equal(c[0].x, 0);
+  assert.equal(c[4].x, 450);
+  assert.equal(c[1].x - c[0].x, 112.5);
+});
+
+test("linear copies a fixed gap apart, or filling the length", () => {
+  const gap = linearCopies({ count: 3, place: "gap", gap: 10 }, 500, 50, 50, 50);
+  assert.deepEqual(gap.map((p) => p.x), [0, 60, 120]);
+  const fill = linearCopies({ count: 1, place: "fill", gap: 10 }, 500, 50, 50, 50);
+  assert.equal(fill.length, 8); // 8 copies need 8*50 + 7*10 = 470
+});
+
+test("one evenly placed copy is centered; copies are centered in the height", () => {
+  const [one] = linearCopies({ count: 1, place: "even" }, 200, 100, 40, 20);
+  assert.equal(one.x, 80);
+  assert.equal(one.y, 40);
+});
+
+test("a source's size is its combined box, and radial copies sit at mid radius", () => {
+  assert.deepEqual(sourceSize([{ x: 0, y: 0, w: 1, h: 2 }, { x: 0.5, y: 0.5, w: 2, h: 1 }] as never), { w: 2.5, h: 2 });
+  const [a] = radialCopies({ count: 4, inner: 50, start: -45 }, 150); // first copy faces straight up
+  assert.ok(Math.abs(a.x) < 0.01 && Math.abs(a.y + 100) < 0.01);
+});
