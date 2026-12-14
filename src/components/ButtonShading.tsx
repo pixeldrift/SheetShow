@@ -13,7 +13,7 @@ export function ButtonShading({ cx, cy, r }: { cx: number; cy: number; r: number
       <defs>
         {/* The dome: light from the upper left, shade toward the lower right. */}
         <radialGradient id={`${id}d`} cx="50%" cy="50%" r="72%" fx="32%" fy="26%">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.4" />
+          <stop offset="0" stopColor="#fff" stopOpacity="0.3" />
           <stop offset="0.45" stopColor="#fff" stopOpacity="0.04" />
           <stop offset="0.75" stopColor="#000" stopOpacity="0.12" />
           <stop offset="1" stopColor="#000" stopOpacity="0.42" />
@@ -25,9 +25,10 @@ export function ButtonShading({ cx, cy, r }: { cx: number; cy: number; r: number
           <stop offset="0.55" stopColor="#000" stopOpacity="0.2" />
           <stop offset="1" stopColor="#000" stopOpacity="0.75" />
         </linearGradient>
-        <radialGradient id={`${id}g`}><stop offset="0" stopColor="#fff" stopOpacity="0.85" /><stop offset="0.5" stopColor="#fff" stopOpacity="0.3" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}g`}><stop offset="0" stopColor="#fff" stopOpacity="0.55" /><stop offset="0.5" stopColor="#fff" stopOpacity="0.2" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
         <radialGradient id={`${id}b`} cx="50%" cy="50%" r="50%" fx="72%" fy="76%"><stop offset="0.7" stopColor="#fff" stopOpacity="0" /><stop offset="0.93" stopColor="#fff" stopOpacity="0.16" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
-        <filter id={`${id}s`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation={r * 0.045} /></filter>
+        {/* The cast shadow is a soft-edged gradient, not a blur filter: Safari cuts a blurred shape inside a mask off at its box. */}
+        <radialGradient id={`${id}s`} cx="50%" cy="50%" r="50%"><stop offset="0.8" stopColor="#000" stopOpacity="0.42" /><stop offset="0.86" stopColor="#000" stopOpacity="0.28" /><stop offset="0.94" stopColor="#000" stopOpacity="0.07" /><stop offset="1" stopColor="#000" stopOpacity="0" /></radialGradient>
         {/* The rim fades out toward the face, so it has no hard inner line. */}
         <radialGradient id={`${id}f`} cx="50%" cy="50%" r="50%"><stop offset="0.9" stopColor="#fff" stopOpacity="0" /><stop offset="0.985" stopColor="#fff" stopOpacity="1" /></radialGradient>
         <mask id={`${id}n`} maskUnits="userSpaceOnUse" x={cx - r} y={cy - r} width={r * 2} height={r * 2}><circle cx={cx} cy={cy} r={r} fill={`url(#${id}f)`} /></mask>
@@ -36,13 +37,13 @@ export function ButtonShading({ cx, cy, r }: { cx: number; cy: number; r: number
         <clipPath id={`${id}c`}><circle cx={cx} cy={cy} r={r} /></clipPath>
       </defs>
       {/* Cast shadow: only the part that falls outside the face, offset away from the light. */}
-      <g mask={`url(#${id}m)`}><circle cx={cx + r * 0.05} cy={cy + r * 0.075} r={r} fill="#000" opacity="0.4" filter={`url(#${id}s)`} /></g>
+      <g mask={`url(#${id}m)`}><circle cx={cx + r * 0.05} cy={cy + r * 0.075} r={r * 1.2} fill={`url(#${id}s)`} /></g>
       <g clipPath={`url(#${id}c)`}>
         <circle cx={cx} cy={cy} r={r} fill={`url(#${id}d)`} />
         <circle cx={cx} cy={cy} r={r} fill={`url(#${id}b)`} />
         {/* Glossy highlight where the light strikes. */}
         <ellipse cx={cx - r * 0.34} cy={cy - r * 0.4} rx={r * 0.42} ry={r * 0.23} transform={`rotate(-38 ${cx - r * 0.34} ${cy - r * 0.4})`} fill={`url(#${id}g)`} />
-        <ellipse cx={cx - r * 0.5} cy={cy - r * 0.3} rx={r * 0.05} ry={r * 0.03} transform={`rotate(-38 ${cx - r * 0.5} ${cy - r * 0.3})`} fill="#fff" opacity="0.7" />
+        <ellipse cx={cx - r * 0.5} cy={cy - r * 0.3} rx={r * 0.05} ry={r * 0.03} transform={`rotate(-38 ${cx - r * 0.5} ${cy - r * 0.3})`} fill="#fff" opacity="0.45" />
       </g>
       {/* The crimped rim as a soft bevel (no line between it and the face). */}
       <circle cx={cx} cy={cy} r={r - rim / 2} fill="none" stroke={`url(#${id}r)`} strokeWidth={rim} mask={`url(#${id}n)`} />

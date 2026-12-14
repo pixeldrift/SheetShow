@@ -1,13 +1,14 @@
 import type { Plan, Sheet } from "../types";
 import { numbering, placementsOf } from "./placements";
+import { tileGrid } from "./tiles";
 
 /** One printed sheet: which page design, and which records it shows (from `base`, up to but not past `limit`). */
-export type SheetRef = { pageId: string; base: number; limit: number; group: number };
+export type SheetRef = { pageId: string; base: number; limit: number; group: number; /** For a tiled page: which tile of the design this sheet prints (0-based). */ tile?: number };
 
 export const defaultPlan = (firstPageId: string): Plan => ({ group: 0, steps: [{ id: "s1", pageId: firstPageId }] });
 
 /** How many different records one sheet of this page design shows. */
-export const perSheetOf = (sheet: Sheet, w: number, h: number) => numbering(placementsOf(sheet, w, h)).perSheet;
+export const perSheetOf = (sheet: Sheet, w: number, h: number) => sheet.tile ? 1 : numbering(placementsOf(sheet, w, h)).perSheet;
 
 /**
  * Every sheet that prints, in order. Records go in packets of `plan.group` (all of them when 0); within a packet, each step prints
@@ -17,7 +18,8 @@ export const perSheetOf = (sheet: Sheet, w: number, h: number) => numbering(plac
 export function buildSequence(plan: Plan, sheets: Record<string, Sheet>, w: number, h: number, recordCount: number): SheetRef[] {
   const steps = plan.steps.filter((s) => sheets[s.pageId]);
   if (!steps.length) return [];
-  if (recordCount === 0) return [{ pageId: steps[0].pageId, base: 0, limit: 0, group: 0 }];
+  const tiles = (id: string) => (sheets[id].tile ? tileGrid(sheets[id], w, h).count : 0);
+  if (recordCount === 0) return tiles(steps[0].pageId) ? Array.from({ length: tiles(steps[0].pageId) }, (_, tile) => ({ pageId: steps[0].pageId, base: 0, limit: 0, group: 0, tile })) : [{ pageId: steps[0].pageId, base: 0, limit: 0, group: 0 }];
   const per = new Map(Object.entries(sheets).map(([id, s]) => [id, perSheetOf(s, w, h)]));
   const size = plan.group > 0 ? plan.group : recordCount;
   const out: SheetRef[] = [];
@@ -25,6 +27,8 @@ export function buildSequence(plan: Plan, sheets: Record<string, Sheet>, w: numb
     const count = Math.min(size, recordCount - start);
     for (const step of steps) {
       if (step.when && !(packet + 1 >= step.when.start && (packet + 1 - step.when.start) % Math.max(1, step.when.every) === 0)) continue;
+      const nt = tiles(step.pageId);
+      if (nt) { for (let j = 0; j < count; j++) for (let tile = 0; tile < nt; tile++) out.push({ pageId: step.pageId, base: start + j, limit: start + count, group: packet, tile }); continue; }
       const k = per.get(step.pageId) ?? 1;
       for (let j = 0; j < Math.ceil(count / k); j++) out.push({ pageId: step.pageId, base: start + j * k, limit: start + count, group: packet });
     }

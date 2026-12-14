@@ -37,7 +37,7 @@ function Thumb({ ref_, K, p, width }: { ref_: SheetRef; K: number; p: Props; wid
         {near && (
           <span style={{ display: "block", width: sheet.pageWidth * PX_PER_IN, transform: `scale(${scale})`, transformOrigin: "0 0" }}>
             <SheetView sheet={sheet} templateWidth={p.templateWidth} templateHeight={p.templateHeight} records={p.records} instanceFor={p.instanceFor} pageId={ref_.pageId}
-              base={ref_.base} limit={ref_.limit} pageNumber={K + 1} pageCount={p.seq.length} bleed={p.bleed} />
+              base={ref_.base} limit={ref_.limit} tile={ref_.tile} pageNumber={K + 1} pageCount={p.seq.length} bleed={p.bleed} />
           </span>
         )}
       </span>

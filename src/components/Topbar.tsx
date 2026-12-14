@@ -1,4 +1,5 @@
-import { LOCATIONS } from "../lib/locations";
+import { driveLinksConfigured as linksOn } from "../lib/drive";
+import { GOOGLE_DRIVE as drive } from "../lib/locations";
 import { useRef, useState } from "react";
 import { Cloud, FileDown, ChevronDown, CircleHelp, Download, FilePlus, FileText, Files, FolderOpen, LayoutTemplate, Printer, Table2 } from "lucide-react";
 import type { Workspace } from "../types";
@@ -8,10 +9,10 @@ type Tab = Workspace | "data" | "output";
 type Props = {
   workspace: Tab; onWorkspace: (tab: Tab) => void; onPrint: (asPdf?: boolean) => void; onHelp: () => void;
   name: string; onName: (name: string) => void; saveState: "saved" | "error";
-  onNew: () => void; onGallery: () => void; onOpen: (file: File) => void; onSave: () => void;
+  onNew: () => void; onGallery: () => void; onOpen: (file: File) => void; onSave: () => void; onSaveDrive: () => void; onOpenDrive: () => void; onOpenLink: () => void;
 };
 
-export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, saveState, onNew, onGallery, onOpen, onSave }: Props) {
+export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, saveState, onNew, onGallery, onOpen, onSave, onSaveDrive, onOpenDrive, onOpenLink }: Props) {
   const [menu, setMenu] = useState(false);
   const openRef = useRef<HTMLInputElement>(null);
   const tab = (id: Tab, label: string, title: string, icon: React.ReactNode) => (
@@ -38,7 +39,15 @@ export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, 
                 <button role="menuitem" onClick={() => { setMenu(false); if (window.confirm("Start a new project? Unsaved changes in this browser will be replaced.")) onNew(); }}><FilePlus size={15} /> New project</button>
                 <button role="menuitem" onClick={() => { setMenu(false); openRef.current?.click(); }}><FolderOpen size={15} /> Open from file…</button>
                 <button role="menuitem" onClick={() => { setMenu(false); onSave(); }}><Download size={15} /> Save to file</button>
-                {LOCATIONS.filter((l) => !l.available).map((l) => <button key={l.id} role="menuitem" disabled title={l.detail}><Cloud size={15} /> <span>{l.label}</span> <small>coming soon</small></button>)}
+                {linksOn()
+                  ? <button role="menuitem" onClick={() => { setMenu(false); onOpenLink(); }}><Cloud size={15} /> Open from a Drive link…</button>
+                  : <button role="menuitem" disabled title="Needs a Google API key when SheetShow is built. See docs/google-drive.md."><Cloud size={15} /> <span>Drive link</span> <small>not set up</small></button>}
+                {drive.available
+                  ? <>
+                      <button role="menuitem" onClick={() => { setMenu(false); onOpenDrive(); }}><Cloud size={15} /> Open from Google Drive…</button>
+                      <button role="menuitem" onClick={() => { setMenu(false); onSaveDrive(); }}><Cloud size={15} /> Save to Google Drive</button>
+                    </>
+                  : <button role="menuitem" disabled title="Needs a Google client ID when SheetShow is built. See docs/google-drive.md."><Cloud size={15} /> <span>Google Drive</span> <small>not set up</small></button>}
                 <button role="menuitem" onClick={() => { setMenu(false); onHelp(); }}><CircleHelp size={15} /> Help and guides</button>
               </div>
             </>

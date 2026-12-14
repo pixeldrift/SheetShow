@@ -1,4 +1,5 @@
 import { downloadBlob } from "./storage";
+import { driveConfigured, saveToDrive } from "./drive";
 
 /**
  * Where a project can be saved to and opened from. The editor only talks to this list, so a new place (Google Drive, accounts,
@@ -27,8 +28,10 @@ export const DEVICE: ProjectLocation = {
 export const GOOGLE_DRIVE: ProjectLocation = {
   id: "google-drive",
   label: "Google Drive",
-  detail: "Save to your own Drive and reopen from anywhere. Coming soon.",
-  available: false,
+  detail: "Save to your own Drive and reopen from anywhere. SheetShow only sees the files it saves.",
+  /** On when this copy of SheetShow was built with a Google client ID. */
+  get available() { return driveConfigured(); },
+  save: saveToDrive,
 };
 
 /** In the order they are offered. Add a place by adding it here (and turning `available` on once it works). */

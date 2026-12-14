@@ -129,6 +129,33 @@ Open **Shapes** and choose **QR code**. A short set of steps asks what it should
 
 Change the dot shape and colors under **Code look**. To put a logo in the middle, choose one from your picture library under **Logo in the middle**; the code switches to high error correction so it still scans. Keep a dark code on a light background, leave a little blank border around the code, and always scan a printed sample before printing a full run. Accents and other languages work. If a record's text is too long for a code, Properties warns you and the pre-print check counts it.
 
+### Repeaters
+
+A repeater copies something evenly. Add one from **Shapes → Repeater**, or select one or more objects and choose **Repeat this object** (or **Repeat these items**) in Properties to repeat your own design. Switch between **Around a circle** and **Along a line**.
+
+- **Around a circle:** pick **Wedges** or **Circles**, the **Repeats**, the **Outer radius** and **Inner radius** (an inner radius of 0 makes pie slices), the **Spacing** between neighbors, **Corner rounding**, the **Start angle** and the **Sweep** (under 360° makes a fan). Copies of your own objects can turn to face outward. Use it for game boards, wheels and rings of circles.
+- **Along a line:** set the **Length** by resizing the box, and turn the repeater to run the line at any angle. **Even** spreads a number of copies from end to end, **Fixed gap** places them a set distance apart, and **Fill** adds as many as fit.
+
+**Every other fill** alternates two colors. Fill, outline color and thickness work like any other shape. To edit the objects inside a repeater, choose **Unpack into separate objects**, change them, and repeat again.
+
+### Printing a large design across several pages
+
+For a game board, banner or mural bigger than your paper, make the template its full size under **Template size** (a 24 × 24 in board, for example). Then, in **Page layout → Tile a large design**, turn on **Print the template across several pages**. The design is cut into pages that match your paper size (Letter, Tabloid, A4, A3 or custom), and a small map shows the cut with each page numbered in print order.
+
+- **Overlap** repeats a strip of the design on neighboring pages, so you can trim and line them up. Dashed guides show where the next page begins.
+- **Page margin** is the border your printer cannot print on. Each page keeps the design inside it.
+- **Corner ticks and a tile label** (for example, "Tile 3 of 9 · row 1, column 3") help you assemble the pages in order.
+
+With several records, every tile of the design prints for the first record, then every tile for the next.
+
+### Saving to Google Drive
+
+When your copy of SheetShow is set up for it, the project menu has **Save to Google Drive** and **Open from Google Drive…**. The first time, Google asks you to sign in and allow SheetShow to save files. SheetShow can only see the files it saved itself, never the rest of your Drive. Saving again replaces the file with the same name (Drive keeps earlier versions under **Manage versions**), and your pictures travel inside the file. Choose **Disconnect Google** in the open window to sign out. If the menu says Google Drive is "not set up," see `docs/google-drive.md`.
+
+### Opening a shared Drive link
+
+If someone shares a project (or a folder of projects) from Google Drive with **Anyone with the link**, choose **Open from a Drive link…** in the project menu, paste the link and pick the project. No sign-in is needed. A SheetShow link ending in `?drive=` and the Drive file or folder id opens the same window by itself. To bring in shared data, use **Data → Google Sheet** with a sheet shared the same way. That is a one-time copy into your project, so later changes to the sheet don't change your records until you import again.
+
 ### Barcodes
 
 Choose **Shapes → Barcode** for a Code 128 barcode, the kind most scanners and inventory systems read. It says plain text or numbers (letters, digits and common symbols, no accents), and `{{field}}` tags work, so each record can have its own number. You can switch a code between QR and Barcode under **Code type**. Keep the barcode wide, dark on light, with blank space on both sides, and test-scan a printed sample.

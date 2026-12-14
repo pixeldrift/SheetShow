@@ -42,6 +42,9 @@ import { safe } from "./templates/pins";
 import { CodeWizard } from "./components/CodeWizard";
 import { CardViewSwitch } from "./components/CardViewSwitch";
 import { embeddedSize, loadProject, projectFile, projectFileName, readProjectAny, saveProject } from "./lib/storage";
+import { DriveLinkDialog } from "./components/DriveLinkDialog";
+import { driveLinksConfigured, parseDriveLink } from "./lib/drive";
+import { DriveOpenDialog } from "./components/DriveOpenDialog";
 import { SaveDialog } from "./components/SaveDialog";
 import { useImageLibrary } from "./hooks/useImageLibrary";
 import { ImageContext } from "./components/ImageContext";
@@ -292,7 +295,7 @@ function App() {
     doc, D, sheet, seq, activeRecordCount: activeRecords.length, setSheetIndex, setRecordIndex, setCardSel,
   });
   // "Repeat same record" prints one full sheet per record; "next record" fills each sheet with the following records.
-  const overflow = placements.some((p) => { const f = footprint(p, template.width, template.height); return p.x + f.w > sheet.pageWidth + 0.005 || p.y + f.h > sheet.pageHeight + 0.005 || p.x < -0.005 || p.y < -0.005; });
+  const overflow = !sheet.tile && placements.some((p) => { const f = footprint(p, template.width, template.height); return p.x + f.w > sheet.pageWidth + 0.005 || p.y + f.h > sheet.pageHeight + 0.005 || p.x < -0.005 || p.y < -0.005; });
   const pagedNav = workspace === "layout"; // in page view the arrows turn pages
 
   // ── Alternating templates + per-record edits ────────────────────────────
@@ -426,6 +429,7 @@ function App() {
   const addCircle = () => addItem({ id: uid(), type: "rect", x: 0.5, y: 0.4, w: 1, h: 1, fill: "#e9eee9", stroke: "#cbd5cc", radius: 50, radiusUnit: "pct", visible: true });
   const [codeWizardId, setCodeWizardId] = useState<string | null>(null);
   const addCode = () => { const id = uid(); addItem({ id, type: "code", x: 0.5, y: 0.4, w: 1, h: 1, code: { content: { kind: "url", value: "example.com" }, fg: "#000000", bg: "#ffffff" }, name: "QR code", visible: true }); setCodeWizardId(id); };
+  const addRepeater = () => addItem({ id: uid(), type: "repeater", x: 0.5, y: 0.2, w: 1.6, h: 1.6, repeater: { count: 8, inner: 0.35, gap: 0.03, corner: 0.06 }, fill: "#e9eee9", stroke: "#34443d", strokeWidth: 1.5, name: "Repeater", visible: true });
   const addBarcode = () => addItem({ id: uid(), type: "code", x: 0.5, y: 1.2, w: 2.2, h: 0.7, code: { symbology: "code128", content: { kind: "text", value: "{{Record number}}" }, showText: true, fg: "#000000", bg: "#ffffff" }, name: "Barcode", visible: true });
   const addArrow = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, capEnd: "arrow", visible: true });
   const addLine = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, visible: true });
@@ -534,6 +538,16 @@ function App() {
     try { await saveTo(place, { name: projectFileName(docName), blob: await projectFile(snapshot(), library.assets, library.blobOf, options) }); }
     catch (error) { window.alert(error instanceof Error ? error.message : "The project could not be saved."); }
   };
+  /** One tap: the project goes to Google Drive (pictures included, shrunk), replacing the copy saved under the same name before. */
+  const saveToDriveNow = async () => { await writeFile({ pictures: library.assets.length > 0, shrink: true }, "google-drive"); };
+  const [driveOpen, setDriveOpen] = useState(false);
+  // A link like …/SheetShow/?drive=<file or folder id> opens the Drive link window with that address ready; the person confirms before anything is replaced.
+  const [linkOpen, setLinkOpen] = useState<string | null>(() => {
+    if (!driveLinksConfigured()) return null;
+    const id = new URLSearchParams(window.location.search).get("drive");
+    return id && parseDriveLink(id) ? id : null;
+  });
+  useEffect(() => { if (linkOpen !== null && new URLSearchParams(window.location.search).has("drive")) { const u = new URL(window.location.href); u.searchParams.delete("drive"); window.history.replaceState(null, "", u.toString()); } }, [linkOpen]);
   const saveToFile = () => { if (library.assets.length) dialogs.set("save", true); else void writeFile({ pictures: false, shrink: false }); };
 
   const dataActions = useDataActions({ doc, editRecords, records, fields, items, fileName, setDataSort });
@@ -617,7 +631,7 @@ function App() {
   }); };
 
   const meta = { recordNumber: recordIndex + 1, pageNumber: currentPage + 1, recordCount: activeRecords.length, pageCount };
-  const { deleteSelected, copySelected, cutSelected, pasteItems, duplicateSelected, wholeGroup, canGroup, canUngroup, groupSelected, ungroupSelected, renameGroup, selectGroupOf, rotateSelectionBy, align, distribute, onMarquee, arrange, reorderLayer, framed, rotateGroup, clipboard } = useSelectionOps({
+  const { deleteSelected, copySelected, cutSelected, pasteItems, duplicateSelected, wholeGroup, canGroup, canUngroup, groupSelected, ungroupSelected, repeatSelected, unpackSelected, renameGroup, selectGroupOf, rotateSelectionBy, align, distribute, onMarquee, arrange, reorderLayer, framed, rotateGroup, clipboard } = useSelectionOps({
     history, items, selectedItems, selectedIds, setSelectedIds, setWorkspace, template, currentRecord, meta, addItems,
   });
 
@@ -667,7 +681,7 @@ function App() {
   const renderSheet = (K: number) => {
     const ref = seq[K] ?? { pageId: mainId, base: 0, limit: 0, group: 0 };
     return (
-      <LayoutStage bleed={bleedIn} showBleed={showBleed} finish={shownFinish} radius={cardView === "bleed" ? 0 : radiusIn} pageId={ref.pageId} base={ref.base} limit={ref.limit} arrange={arranging} selectedCard={cardSel?.page === ref.pageId ? cardSel.id : null} onSelectCard={(id) => selectCard(ref.pageId, id, K)} onMoveCard={(id, x, y) => moveCard(ref.pageId, id, x, y)} onNumberCard={(id, n) => numberCard(ref.pageId, id, n)} onRotateCard={(id) => rotateCard(ref.pageId, id, "next")} onCardDragEnd={doc.breakGroup} showOrder={showOrder}
+      <LayoutStage bleed={bleedIn} showBleed={showBleed} finish={shownFinish} radius={cardView === "bleed" ? 0 : radiusIn} pageId={ref.pageId} base={ref.base} limit={ref.limit} tile={ref.tile} arrange={arranging} selectedCard={cardSel?.page === ref.pageId ? cardSel.id : null} onSelectCard={(id) => selectCard(ref.pageId, id, K)} onMoveCard={(id, x, y) => moveCard(ref.pageId, id, x, y)} onNumberCard={(id, n) => numberCard(ref.pageId, id, n)} onRotateCard={(id) => rotateCard(ref.pageId, id, "next")} onCardDragEnd={doc.breakGroup} showOrder={showOrder}
                     sheet={D.sheets[ref.pageId] ?? sheet} templateWidth={template.width} templateHeight={template.height} records={activeRecords} instanceFor={instanceFor}
                     pageNumber={K + 1} pageCount={pageCount} showGrid={showGrid} preview={preview}
                     offset={printer} edit={instanceMode} zoom={view.zoom} selected={instanceSel} editing={editingText}
@@ -683,7 +697,7 @@ function App() {
     <ImageContext.Provider value={{ resolver: library.resolver, urlFor: library.urlFor }}>
     <CardShapeContext.Provider value={template.shape}>
     <div className="app-shell">
-      <Topbar workspace={showOutput ? "output" : showData ? "data" : workspace} onWorkspace={(tab) => { if (tab === "data") { setShowData(true); setShowOutput(false); setSelectedIds([]); } else if (tab === "output") { setShowOutput(true); setShowData(false); setSelectedIds([]); } else { setShowData(false); setShowOutput(false); switchWorkspace(tab); } }} onPrint={printNow} onHelp={() => dialogs.set("help", true)} name={docName} onName={setDocName} saveState={saveState} onNew={() => dialogs.set("newProject", true)} onGallery={() => dialogs.set("gallery", true)} onOpen={openProject} onSave={saveToFile} />
+      <Topbar workspace={showOutput ? "output" : showData ? "data" : workspace} onWorkspace={(tab) => { if (tab === "data") { setShowData(true); setShowOutput(false); setSelectedIds([]); } else if (tab === "output") { setShowOutput(true); setShowData(false); setSelectedIds([]); } else { setShowData(false); setShowOutput(false); switchWorkspace(tab); } }} onPrint={printNow} onHelp={() => dialogs.set("help", true)} name={docName} onName={setDocName} saveState={saveState} onNew={() => dialogs.set("newProject", true)} onGallery={() => dialogs.set("gallery", true)} onOpen={openProject} onSave={saveToFile} onSaveDrive={saveToDriveNow} onOpenDrive={() => setDriveOpen(true)} onOpenLink={() => setLinkOpen("")} />
 
       {showData && (
         <main className="workspace">
@@ -710,7 +724,7 @@ function App() {
           preview={preview} onPreview={() => setPreview((v) => !v)}
           multi={multiMode} onMulti={() => setMultiMode((v) => !v)}
           zoom={view.zoom} minZoom={minZoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset} onFit={fitView}
-          showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddArrow={addArrow} onAddCode={addCode} onAddBarcode={addBarcode} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
+          showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddArrow={addArrow} onAddCode={addCode} onAddRepeater={addRepeater} onAddBarcode={addBarcode} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
         />
 
         <div className={`content-frame${dataOpen ? " data-open" : ""}${inspectorOpen ? " inspector-open" : ""}${drawers.live ? " drawer-live" : ""}`} style={drawers.vars}>
@@ -824,7 +838,7 @@ function App() {
               fitNote={inLayoutEdit && instItem?.type === "text" && instRecord ? (() => { const p = textProblem(instItem, instRecord, metaFor(instIndex), cardSize); return p ? { bad: true, text: p.kind === "truncated" ? "This text is being cut off." : p.kind === "outside" ? "This text runs off the card." : "This text spills out of its box." } : { bad: false, text: "This text fits." }; })() : fitNote}
               fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={{ ...imageTools, onCodeSetup: setCodeWizardId }}
               onDuplicate={duplicateSelected} onDelete={deleteSelected} onReorder={reorderLayer}
-              groups={{ wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
+              groups={{ wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRepeat: repeatSelected, onUnpack: unpackSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
               templateWidth={template.width} templateHeight={template.height} templateRadius={radiusIn} onTemplateRadius={(cornerRadius) => setTemplate((t) => ({ ...t, cornerRadius }))} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} templateGlossy={!!template.glossy} onTemplateGlossy={(glossy) => setTemplate((t) => ({ ...t, glossy: glossy || undefined }))} templateMaterial={template.material} onTemplateMaterial={(material) => setTemplate((t) => ({ ...t, material }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
                 list: D.pages, activeId, plan: D.plan, summary: describePlan(D.plan, (id) => D.pages.find((x) => x.id === id)?.name ?? "Page", seq.length, activeRecords.length), sheetCount: seq.length, perSheet: Object.fromEntries(Object.keys(D.sheets).map((id) => [id, perSheetFor(id)])),
                 onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.map((p) => p.name), D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,
@@ -891,6 +905,8 @@ function App() {
         return <CodeWizard initial={target.code} columns={fields} records={activeRecords} hasLogo={!!target.assetId} onCancel={() => setCodeWizardId(null)}
           onDone={(spec) => { const bar = spec.symbology === "code128"; updateItem(target.id, { code: spec, name: bar ? "Barcode" : "QR code", ...(bar && target.w === target.h ? { w: 2.2, h: 0.7 } : {}), ...(!bar && target.w > target.h * 1.3 ? { w: target.h, h: target.h } : {}) }); setCodeWizardId(null); }} />;
       })()}
+      {linkOpen !== null && <DriveLinkDialog initial={linkOpen || undefined} onCancel={() => setLinkOpen(null)} onOpen={(file) => { setLinkOpen(null); void openProject(file); }} />}
+      {driveOpen && <DriveOpenDialog onCancel={() => setDriveOpen(false)} onOpen={(file) => { setDriveOpen(false); void openProject(file); }} />}
       {dialogs.save && <SaveDialog pictureCount={library.assets.length} size={embeddedSize(library.assets, library.blobOf)} fileName={projectFileName(docName)} onSave={writeFile} onCancel={() => dialogs.set("save", false)} />}
       {dialogs.welcome && <WelcomeDialog onClose={() => dialogs.set("welcome", false)} onGo={(place) => { if (place === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(place); } }} />}
       {dialogs.help && <HelpDialog topic={helpTopic} onClose={() => { setHelpTopic(undefined); dialogs.set("help", false); }} onReplayWelcome={() => { dialogs.set("help", false); dialogs.set("welcome", true); }} onStartTour={(id) => { dialogs.set("help", false); if (id === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(id); } window.setTimeout(() => setTour(id), 350); }} />}

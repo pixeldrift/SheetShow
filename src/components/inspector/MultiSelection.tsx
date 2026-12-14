@@ -1,4 +1,4 @@
-import { Group, Ungroup, Copy, RotateCcw, RotateCw, Trash2 } from "lucide-react";
+import { Group, Repeat, Ungroup, Copy, RotateCcw, RotateCw, Trash2 } from "lucide-react";
 import type { DesignItem } from "../../types";
 import { Section } from "../Fields";
 import type { Props, MultiInfo } from "./types";
@@ -33,6 +33,10 @@ export function MultiProperties({ count, onRotateBy, onDuplicate, onDelete, grou
           <p className="hint">A group moves, turns, scales, aligns and copies as one object. Shortcut: Ctrl/⌘+G.</p>
         </Section>
       )}
+      <Section title="REPEAT">
+        <button className="button wide" onClick={groups.onRepeat}><Repeat size={14} /> Repeat these {count} items</button>
+        <p className="hint">Copies them evenly along a line or around a circle. Spacing and count are set on the repeater.</p>
+      </Section>
       <Section title="ROTATE AS GROUP">
         <div className="icon-row">
           <button title="Rotate group 90° counter-clockwise" aria-label="Rotate group 90° counter-clockwise" onClick={() => onRotateBy(-90)}><RotateCcw size={16} /></button>

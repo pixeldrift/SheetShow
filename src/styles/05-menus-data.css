@@ -103,3 +103,7 @@ tr.selected .cell{background:transparent}
 .fold-lines{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .fold-lines line{stroke:#6b7a72;stroke-width:.012;stroke-dasharray:.07 .05;stroke-linecap:round}
 .fold-lines text{fill:#6b7a72;font:600 .1px Inter,sans-serif;letter-spacing:.01px}
+.drive-list{display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto}
+.drive-row{display:flex;align-items:center;gap:10px;text-align:left;min-height:44px;justify-content:flex-start}
+.drive-row span{display:flex;flex-direction:column;gap:2px}
+.drive-row small{color:var(--muted,#6b746e);font-weight:400}

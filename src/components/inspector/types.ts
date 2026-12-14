@@ -16,7 +16,7 @@ export type Props = {
   imageTools: ImageTools;
   /** Grouping: the selection is exactly one group / could be grouped, plus the actions. */
   groups: {
-    wholeGroup: boolean; canGroup: boolean; onGroup: () => void; onUngroup: () => void;
+    wholeGroup: boolean; canGroup: boolean; onGroup: () => void; onUngroup: () => void; onRepeat: () => void; onUnpack: () => void;
     onRename: (groupId: string, name: string) => void; onUpdateMany: (ids: string[], patch: Partial<DesignItem>, coalesce?: string) => void; onSelectGroupOf: (id: string) => void;
   };
   /** Alternating templates editor. */
