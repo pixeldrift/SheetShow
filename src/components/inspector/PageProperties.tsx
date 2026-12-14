@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DEFAULT_TILE, tileGrid } from "../../lib/tiles";
 import { ChevronDown, LayoutGrid, Plus, AlertTriangle, Copy, Hash, ListFilter, RotateCcw, Trash2, X, PencilLine } from "lucide-react";
 import type { Plan, Sheet } from "../../types";
 import { FOLDS } from "../../lib/fold";
@@ -69,7 +70,7 @@ function PagesSection({ pages }: { pages: Props["pages"] }) {
 
 export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templateWidth, templateHeight, onPreset, onPin, sheet, onSheet, pageCount, overflow, fields, onAudit, auditCount, editedList, onDiscardAllOverrides, onJumpInstance, onResetInstanceById, printer, onCalibrationSheet }: Props) {
   const cardShape = useCardShape();
-  const size = sheet.pageWidth === 8.5 && sheet.pageHeight === 11 ? "letter" : sheet.pageWidth === 8.27 && sheet.pageHeight === 11.69 ? "a4" : "custom";
+  const size = sheet.pageWidth === 8.5 && sheet.pageHeight === 11 ? "letter" : sheet.pageWidth === 11 && sheet.pageHeight === 17 ? "tabloid" : sheet.pageWidth === 11.69 && sheet.pageHeight === 16.54 ? "a3" : sheet.pageWidth === 8.27 && sheet.pageHeight === 11.69 ? "a4" : "custom";
   const card = cards.selected;
   return (
     <>
@@ -111,8 +112,10 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
         <select className="select" value={size} onChange={(e) => {
           if (e.target.value === "letter") onSheet({ pageWidth: 8.5, pageHeight: 11 });
           else if (e.target.value === "a4") onSheet({ pageWidth: 8.27, pageHeight: 11.69 });
+          else if (e.target.value === "tabloid") onSheet({ pageWidth: 11, pageHeight: 17 });
+          else if (e.target.value === "a3") onSheet({ pageWidth: 11.69, pageHeight: 16.54 });
         }}>
-          <option value="letter">US Letter · 8.5 × 11 in</option><option value="a4">A4 · 8.27 × 11.69 in</option><option value="custom">Custom</option>
+          <option value="letter">US Letter · 8.5 × 11 in</option><option value="tabloid">Tabloid · 11 × 17 in</option><option value="a4">A4 · 8.27 × 11.69 in</option><option value="a3">A3 · 11.69 × 16.54 in</option><option value="custom">Custom</option>
         </select>
         <div className="two-col spaced">
           <Pair label="Width"><NumberField value={sheet.pageWidth} min={1} step={0.05} unit="in" onChange={(n) => onSheet({ pageWidth: n })} /></Pair>
@@ -120,9 +123,10 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
         </div>
         {pages.list.length > 1 && <p className="hint">Every page template uses this paper size.</p>}
       </Section>
-      <PinPicker template={{ width: templateWidth, shape: cardShape }} onPin={onPin} />
-      <StockPicker templateWidth={templateWidth} templateHeight={templateHeight} sheet={sheet} onPreset={onPreset} />
-      {cards.custom ? (
+      <TileSection sheet={sheet} onSheet={onSheet} templateWidth={templateWidth} templateHeight={templateHeight} />
+      {!sheet.tile && <PinPicker template={{ width: templateWidth, shape: cardShape }} onPin={onPin} />}
+      {!sheet.tile && <StockPicker templateWidth={templateWidth} templateHeight={templateHeight} sheet={sheet} onPreset={onPreset} />}
+      {sheet.tile ? null : cards.custom ? (
         <Section title="ARRANGEMENT">
           <p className="hint first"><strong>Custom layout</strong> · {cards.count} {cards.count === 1 ? "card" : "cards"}. Drag cards on the sheet, or add more from the Templates drawer.</p>
           <div className="property-actions">
@@ -196,15 +200,15 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
         <label className="check-row"><input type="checkbox" checked={sheet.cropMarks} onChange={(e) => onSheet({ cropMarks: e.target.checked })} /> Crop marks in the page margins</label>
         <p className="hint">Shown in print preview and on printed sheets. They need roughly ¼″ of margin to appear.</p>
       </Section>
-      <Section title="RECORD NUMBERING">
+      {!sheet.tile && <Section title="RECORD NUMBERING">
         <div className="mode-options">
           <button className={cards.mode === "same" ? "mode-option active" : "mode-option"} onClick={() => cards.onNumberAll("same")}><Copy size={15} /><span><strong>One record per sheet</strong><small>Number every card 1: the whole sheet shows one record</small></span></button>
           <button className={cards.mode === "each" ? "mode-option active" : "mode-option"} onClick={() => cards.onNumberAll("each")}><ListFilter size={15} /><span><strong>Each card a new record</strong><small>Number the cards 1, 2, 3… in reading order</small></span></button>
           <div className={cards.mode === "custom" ? "mode-option active static" : "mode-option static dim"} aria-current={cards.mode === "custom"}><Hash size={15} /><span><strong>Custom</strong><small>{cards.mode === "custom" ? `${cards.perSheet} ${cards.perSheet === 1 ? "record" : "records"} per sheet. Pick a card to change its number.` : "Appears when you change a card's number by hand"}</small></span></div>
         </div>
-      </Section>
-      {overflow && <p className="warning"><AlertTriangle size={14} /> Some cards don’t fit on the page. Move them, or reduce the margins, spacing, or the number of rows and columns.</p>}
-      <div className="output-summary"><div><span>Cards per sheet</span><strong>{cards.count}</strong></div><div><span>Sheets to print</span><strong>{pageCount}</strong></div></div>
+      </Section>}
+      {overflow && !sheet.tile && <p className="warning"><AlertTriangle size={14} /> Some cards don’t fit on the page. Move them, or reduce the margins, spacing, or the number of rows and columns.</p>}
+      <div className="output-summary"><div><span>{sheet.tile ? "Pages per design" : "Cards per sheet"}</span><strong>{sheet.tile ? tileGrid(sheet, templateWidth, templateHeight).count : cards.count}</strong></div><div><span>Sheets to print</span><strong>{pageCount}</strong></div></div>
     </>
   );
 }
@@ -235,5 +239,46 @@ function SeriesSection({ cards }: { cards: Props["cards"] }) {
         <p className="hint">For designs that are pictures only. Turn it off to print your records again.</p>
       </Section>
     </>
+  );
+}
+
+/** Print one large design (a game board, a mural, a banner) across several pages that line up, with a little overlap. */
+function TileSection({ sheet, onSheet, templateWidth, templateHeight }: { sheet: Sheet; onSheet: (patch: Partial<Sheet>) => void; templateWidth: number; templateHeight: number }) {
+  const on = !!sheet.tile;
+  const g = tileGrid(sheet, templateWidth, templateHeight);
+  const fmt = (n: number) => String(Number(n.toFixed(2)));
+  // A map of the whole design with each page's window outlined, numbered in print order.
+  const tiles = Array.from({ length: g.count }, (_, i) => ({ i, col: i % g.cols, row: Math.floor(i / g.cols) }));
+  const mapW = 260, scale = mapW / templateWidth, mapH = Math.min(260, templateHeight * scale), k = Math.min(scale, mapH / templateHeight);
+  return (
+    <Section title="TILE A LARGE DESIGN" defaultOpen={on}>
+      <label className="check-row">
+        <input type="checkbox" checked={on} onChange={(e) => onSheet(e.target.checked ? { tile: DEFAULT_TILE, cropMarks: false, ...(sheet.marginX < 0.25 || sheet.marginY < 0.25 ? { marginX: Math.max(0.25, sheet.marginX), marginY: Math.max(0.25, sheet.marginY) } : {}) } : { tile: undefined })} />
+        <span>Print the template across several pages</span>
+      </label>
+      {!on && <p className="hint">For a design bigger than the paper: a game board, a banner, a mural. Make the template its full size, then it is cut into pages you trim and tape together.</p>}
+      {on && sheet.tile && (
+        <>
+          <div className="two-col">
+            <Pair label="Overlap"><NumberField value={sheet.tile.overlap} min={0} max={2} step={0.05} unit="in" onChange={(n) => onSheet({ tile: { ...sheet.tile!, overlap: Math.max(0, n) } })} /></Pair>
+            <Pair label="Page margin"><NumberField value={sheet.marginX} min={0} max={2} step={0.05} unit="in" onChange={(n) => onSheet({ marginX: n, marginY: n })} /></Pair>
+          </div>
+          <label className="check-row"><input type="checkbox" checked={sheet.tile.marks !== false} onChange={(e) => onSheet({ tile: { ...sheet.tile!, marks: e.target.checked } })} /><span>Corner ticks, overlap guides and a tile label</span></label>
+          <p className="hint"><strong>{fmt(templateWidth)} × {fmt(templateHeight)} in</strong> prints on <strong>{g.cols} × {g.rows} = {g.count}</strong> {g.count === 1 ? "page" : "pages"}. Margin is the unprintable border of your printer; overlap is the strip repeated on neighboring pages so you can trim and line them up. Dashed guides show where the next page begins.</p>
+          <svg className="tile-map" viewBox={`0 0 ${templateWidth * k} ${templateHeight * k}`} width="100%" style={{ maxWidth: mapW, display: "block" }} role="img" aria-label={`The design cut into ${g.cols} by ${g.rows} pages`}>
+            <rect width={templateWidth * k} height={templateHeight * k} fill="#fff" stroke="#8f968d" />
+            {tiles.map((t) => {
+              const x = t.col * g.stepX, y = t.row * g.stepY, w = Math.min(g.areaW, templateWidth - x), h = Math.min(g.areaH, templateHeight - y);
+              return (
+                <g key={t.i}>
+                  <rect x={x * k} y={y * k} width={w * k} height={h * k} fill="rgba(215,125,78,.10)" stroke="#d77d4e" strokeWidth={1} />
+                  <text x={(x + w / 2) * k} y={(y + h / 2) * k} textAnchor="middle" dominantBaseline="middle" fontSize={Math.max(8, Math.min(w, h) * k * 0.3)} fill="#a8572e">{t.i + 1}</text>
+                </g>
+              );
+            })}
+          </svg>
+        </>
+      )}
+    </Section>
   );
 }

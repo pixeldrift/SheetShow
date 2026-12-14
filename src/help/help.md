@@ -138,6 +138,16 @@ A repeater copies something evenly. Add one from **Shapes → Repeater**, or sel
 
 **Every other fill** alternates two colors. Fill, outline color and thickness work like any other shape. To edit the objects inside a repeater, choose **Unpack into separate objects**, change them, and repeat again.
 
+### Printing a large design across several pages
+
+For a game board, banner or mural bigger than your paper, make the template its full size under **Template size** (a 24 × 24 in board, for example). Then, in **Page layout → Tile a large design**, turn on **Print the template across several pages**. The design is cut into pages that match your paper size (Letter, Tabloid, A4, A3 or custom), and a small map shows the cut with each page numbered in print order.
+
+- **Overlap** repeats a strip of the design on neighboring pages, so you can trim and line them up. Dashed guides show where the next page begins.
+- **Page margin** is the border your printer cannot print on. Each page keeps the design inside it.
+- **Corner ticks and a tile label** (for example, "Tile 3 of 9 · row 1, column 3") help you assemble the pages in order.
+
+With several records, every tile of the design prints for the first record, then every tile for the next.
+
 ### Barcodes
 
 Choose **Shapes → Barcode** for a Code 128 barcode, the kind most scanners and inventory systems read. It says plain text or numbers (letters, digits and common symbols, no accents), and `{{field}}` tags work, so each record can have its own number. You can switch a code between QR and Barcode under **Code type**. Keep the barcode wide, dark on light, with blank space on both sides, and test-scan a printed sample.

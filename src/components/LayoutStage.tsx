@@ -68,6 +68,8 @@ type Props = {
   onCardDragEnd?: () => void;
   /** Thin arrows from card to card in the order their records come. */
   showOrder?: boolean;
+  /** For a tiled page design: which tile this sheet shows. */
+  tile?: number;
 };
 
 /** Slots are placed at their true physical positions (margin + column × (size + gap)) in inches. */
@@ -111,8 +113,8 @@ export function LayoutStage(p: Props) {
   useEffect(() => { if (preview) setMenuFor(null); }, [preview]);
 
   // Preview and print draw the sheet with the plain renderer, so what you preview is what the print run and a host would draw.
-  if (preview && !(p.arrange && p.selectedCard)) {
-    return <SheetView sheet={sheet} templateWidth={templateWidth} templateHeight={templateHeight} records={records} instanceFor={p.instanceFor} pageId={p.pageId} base={p.base} limit={p.limit} pageNumber={p.pageNumber} pageCount={p.pageCount} bleed={shownBleed} finish={p.finish} radius={p.radius} offset={p.offset} zoom={p.zoom} />;
+  if ((preview && !(p.arrange && p.selectedCard)) || sheet.tile) {
+    return <SheetView tile={p.tile} sheet={sheet} templateWidth={templateWidth} templateHeight={templateHeight} records={records} instanceFor={p.instanceFor} pageId={p.pageId} base={p.base} limit={p.limit} pageNumber={p.pageNumber} pageCount={p.pageCount} bleed={shownBleed} finish={p.finish} radius={p.radius} offset={p.offset} zoom={p.zoom} />;
   }
 
   return (

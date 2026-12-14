@@ -1,3 +1,4 @@
+import type { TileSpec } from "./lib/tiles";
 import type { RepeaterSpec } from "./lib/repeater";
 import type { TextCurve } from "./lib/curve";
 import type { CodeContent } from "./lib/codeContent";
@@ -145,6 +146,8 @@ export type Sheet = {
   /** A hand-arranged page. Unset means the columns, rows, gaps and margins above lay the cards out. */
   placements?: Placement[];
   cropMarks: boolean;
+  /** Set to print the template (a large design) across several pages, each showing one window of it. */
+  tile?: TileSpec;
   /** How this page folds, so the editor can draw the fold lines and the Mockup can show the folded piece. */
   fold?: "side" | "top" | "tent";
   /** Output order: sort records by this field (unset = the data table's order). */
