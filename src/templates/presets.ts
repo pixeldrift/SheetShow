@@ -158,27 +158,28 @@ const priceItems = (sale: boolean): DesignItem[] => [
   field("details", 0.12, 0.28, 2.4, 0.16, "details", { fontSize: 7.5, color: "#5d6b76", overflow: "truncate" }),
   // The unit price sits above the SKU. On sale, the regular price is smaller and gray, to the left of the sale price.
   ...(sale
-    ? [text("reg", 0.12, 0.5, 0.85, 0.2, "Reg ${{price}}", { fontSize: 8.5, color: "#8a96a0" }), text("price", 0.98, 0.42, 1.5, 0.3, "${{sale_price}}", { fontSize: 16, weight: 800, color: "#c0392b" })]
-    : [text("price", 0.12, 0.42, 2.4, 0.3, "${{price}}", { fontSize: 16, weight: 800, color: "#1d2b36" })]),
-  text("sku", 0.12, 0.735, 2.4, 0.12, "SKU {{sku}}", { fontSize: 6.5, color: "#8a96a0" }),
+    ? [text("reg", 0.12, 0.47, 0.85, 0.2, "Reg ${{price}}", { fontSize: 8.5, color: "#8a96a0" }), text("price", 0.98, 0.4, 1.5, 0.28, "${{sale_price}}", { fontSize: 15, weight: 800, color: "#c0392b" })]
+    : [text("price", 0.12, 0.4, 2.4, 0.28, "${{price}}", { fontSize: 15, weight: 800, color: "#1d2b36" })]),
+  field("unit", 0.12, 0.665, 2.4, 0.12, "unit_price", { fontSize: 6.5, weight: 600, color: "#5d6b76" }),
+  text("sku", 0.12, 0.775, 2.4, 0.1, "SKU {{sku}}", { fontSize: 6, color: "#8a96a0" }),
   // A skinny barcode along the bottom.
-  { id: "bar", type: "code", x: 0.12, y: 0.865, w: 2.39, h: 0.1, code: { symbology: "code128", content: { kind: "text", value: "{{sku}}" }, showText: false, fg: "#1d2b36", bg: "#ffffff" }, visible: true },
+  { id: "bar", type: "code", x: 0.12, y: 0.885, w: 2.39, h: 0.085, code: { symbology: "code128", content: { kind: "text", value: "{{sku}}" }, showText: false, fg: "#1d2b36", bg: "#ffffff" }, visible: true },
   ...(sale ? [box("sale", 2.025, 0, 0.6, 0.2, "#c0392b"), text("sale-t", 2.025, 0.03, 0.6, 0.15, "SALE", { fontSize: 8, weight: 700, color: "#ffffff", align: "center" })] : []),
 ];
 const price: TemplatePreset = {
   id: "price-tags",
   name: "Price tags",
-  description: "A name with its details (size, color) underneath, the unit price above the SKU, and a skinny barcode along the bottom. Items marked sale=yes show the regular price in small gray type beside a red sale price, with a SALE flag.",
+  description: "A name with its details (size, color) underneath, the price per ounce (unit price) above the SKU, and a skinny barcode along the bottom. Items marked sale=yes show the regular price in small gray type beside a red sale price, with a SALE flag.",
   stock: "Avery 5160 · 30 per sheet",
   project: {
     version: 1, name: "Price tags", fileName: "sample-products.csv",
-    records: rows(["name", "details", "sku", "price", "sale", "sale_price"], [
-      ["Wildflower honey", "12 oz jar · Clover", "HN-1201", "8.50", "no", ""],
-      ["Strawberry jam", "8 oz jar · Small batch", "JM-0408", "6.25", "yes", "4.99"],
-      ["Sourdough loaf", "Country white · 1 lb", "BK-0113", "7.00", "no", ""],
-      ["Cold-pressed apple cider", "Half gallon · Fall blend", "CD-0622", "9.75", "yes", "7.50"],
-      ["Beeswax candle", "Color: Natural · Size: Large", "CN-3310", "12.00", "no", ""],
-      ["Smoked sea salt", "3 oz tin · Applewood", "SS-0090", "5.50", "no", ""],
+    records: rows(["name", "details", "unit_price", "sku", "price", "sale", "sale_price"], [
+      ["Wildflower honey", "12 oz jar · Clover", "$0.71 / oz", "HN-1201", "8.50", "no", "7.50"],
+      ["Strawberry jam", "8 oz jar · Small batch", "$0.62 / oz", "JM-0408", "6.25", "yes", "4.99"],
+      ["Sourdough loaf", "Country white · 1 lb", "$0.44 / oz", "BK-0113", "7.00", "no", "6.00"],
+      ["Cold-pressed apple cider", "Half gallon · Fall blend", "$0.12 / oz", "CD-0622", "9.75", "yes", "7.50"],
+      ["Beeswax candle", "Color: Natural · Size: Large", "$12.00 / each", "CN-3310", "12.00", "no", "10.00"],
+      ["Smoked sea salt", "3 oz tin · Applewood", "$1.83 / oz", "SS-0090", "5.50", "no", "4.75"],
     ]),
     template: { width: 2.625, height: 1, finish: "sticker" },
     sheet: sheet({ columns: 3, rows: 10, gapX: 0.125, marginX: 0.1875, marginY: 0.5 }),
