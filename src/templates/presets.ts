@@ -154,17 +154,18 @@ const cage: TemplatePreset = {
 
 /* ── Price tags (two templates: regular / sale) ────────────────────────────── */
 const priceItems = (sale: boolean): DesignItem[] => [
-  field("name", 0.12, 0.05, sale ? 1.85 : 2.4, 0.26, "name", { fontSize: 11, weight: 700, autoFit: "shrink", minFontSize: 7, color: "#1d2b36" }),
-  field("details", 0.12, 0.28, 2.4, 0.16, "details", { fontSize: 7.5, color: "#5d6b76", overflow: "truncate" }),
-  // The unit price sits above the SKU. On sale, the regular price is smaller and gray, to the left of the sale price.
+  // Left: what it is. Right: the price, the biggest thing on the tag.
+  field("name", 0.12, 0.07, 1.3, 0.36, "name", { fontSize: 10, weight: 700, autoFit: "shrink", minFontSize: 7, color: "#1d2b36" }),
+  field("details", 0.12, 0.44, 1.3, 0.14, "details", { fontSize: 7, color: "#5d6b76", overflow: "truncate" }),
+  field("unit", 0.12, 0.62, 1.3, 0.11, "unit_price", { fontSize: 6.5, weight: 600, color: "#5d6b76" }),
+  text("sku", 0.12, 0.735, 1.3, 0.1, "SKU {{sku}}", { fontSize: 6, color: "#8a96a0" }),
+  // On sale, the regular price is small and gray, just above the red sale price.
   ...(sale
-    ? [text("reg", 0.12, 0.47, 0.85, 0.2, "Reg ${{price}}", { fontSize: 8.5, color: "#8a96a0" }), text("price", 0.98, 0.4, 1.5, 0.28, "${{sale_price}}", { fontSize: 15, weight: 800, color: "#c0392b" })]
-    : [text("price", 0.12, 0.4, 2.4, 0.28, "${{price}}", { fontSize: 15, weight: 800, color: "#1d2b36" })]),
-  field("unit", 0.12, 0.665, 2.4, 0.12, "unit_price", { fontSize: 6.5, weight: 600, color: "#5d6b76" }),
-  text("sku", 0.12, 0.775, 2.4, 0.1, "SKU {{sku}}", { fontSize: 6, color: "#8a96a0" }),
+    ? [text("reg", 1.4, 0.2, 1.1, 0.13, "Reg ${{price}}", { fontSize: 8, color: "#8a96a0", align: "right" }), text("price", 1.2, 0.3, 1.3, 0.52, "${{sale_price}}", { fontSize: 28, weight: 800, color: "#c0392b", align: "right", autoFit: "width", minFontSize: 14 })]
+    : [text("price", 1.2, 0.22, 1.3, 0.6, "${{price}}", { fontSize: 34, weight: 800, color: "#1d2b36", align: "right", autoFit: "width", minFontSize: 14 })]),
   // A skinny barcode along the bottom.
   { id: "bar", type: "code", x: 0.12, y: 0.885, w: 2.39, h: 0.085, code: { symbology: "code128", content: { kind: "text", value: "{{sku}}" }, showText: false, fg: "#1d2b36", bg: "#ffffff" }, visible: true },
-  ...(sale ? [box("sale", 2.025, 0, 0.6, 0.2, "#c0392b"), text("sale-t", 2.025, 0.03, 0.6, 0.15, "SALE", { fontSize: 8, weight: 700, color: "#ffffff", align: "center" })] : []),
+  ...(sale ? [box("sale", 2.025, 0, 0.6, 0.18, "#c0392b"), text("sale-t", 2.025, 0.025, 0.6, 0.15, "SALE", { fontSize: 8, weight: 700, color: "#ffffff", align: "center" })] : []),
 ];
 const price: TemplatePreset = {
   id: "price-tags",

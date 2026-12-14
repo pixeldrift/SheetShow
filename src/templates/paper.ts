@@ -38,9 +38,9 @@ const idCard: TemplatePreset = {
   project: {
     version: 1, name: "Access cards", fileName: "sample-staff.csv",
     records: rows(["name", "title", "org", "id"], [
-      ["Amelia Okonkwo", "Head of Design", "Northwind Studio", "100482"], ["Tomás Villanueva", "Senior Engineer", "Northwind Studio", "100517"],
-      ["Priya Raman", "Operations Lead", "Northwind Studio", "100533"], ["Jonas Eriksen", "Account Director", "Northwind Studio", "100561"],
-      ["Wanjiru Kamau", "Roaster", "Northwind Studio", "100602"], ["Sofia Marchetti", "Buyer", "Northwind Studio", "100644"],
+      ["Amelia Okonkwo", "Director of Portal Research", "Aperture Science", "100482"], ["Tomás Villanueva", "Senior Test Engineer", "Aperture Science", "100517"],
+      ["Priya Raman", "Head of Gel Development", "Aperture Science", "100533"], ["Jonas Eriksen", "Chief Cake Decorator", "Aperture Science", "100561"],
+      ["Wanjiru Kamau", "Materials Research Lead", "Aperture Science", "100602"], ["Sofia Marchetti", "Quantum Systems Developer", "Aperture Science", "100644"],
     ]),
     template: { width: 2.125, height: 3.375, finish: "card", cornerRadius: 0.25 },
     sheet: sheet({ columns: 3, rows: 3, marginX: 1.0625, marginY: 0.4375, placements: grid(3, 3, 2.125, 3.375, 1.0625, 0.4375, (r, c) => ({ number: r * 3 + c + 1, variantId: "front" })) }),
@@ -50,8 +50,8 @@ const idCard: TemplatePreset = {
     ],
     plan: { group: 0, steps: [{ id: "s1", pageId: "front" }, { id: "s2", pageId: "back" }] },
     fonts: [],
-    items: idFront("#2f5f8a"),
-    variants: [{ id: "front", name: "Front", items: idFront("#2f5f8a") }, { id: "back", name: "Back", items: idBack("#2f5f8a") }],
+    items: idFront("#d9661a"),
+    variants: [{ id: "front", name: "Front", items: idFront("#d9661a") }, { id: "back", name: "Back", items: idBack("#d9661a") }],
   },
 };
 

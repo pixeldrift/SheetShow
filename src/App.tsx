@@ -35,6 +35,7 @@ import { VariantBar } from "./components/VariantBar";
 import { cornerRadiusOf, finishFor, finishOf } from "./lib/finish";
 import { foldViews } from "./lib/fold";
 import { FoldMockup } from "./components/FoldMockup";
+import { shirtExtent } from "./components/ShirtBackdrop";
 import { cardViewFlags, reviveCardView, type CardView } from "./lib/cardView";
 import { pinWrap, packCircles, type PinSize } from "./lib/pins";
 import { safe } from "./templates/pins";
@@ -349,7 +350,7 @@ function App() {
   /** The zoom that shows the whole thing in the window, however big it is. */
   const rawFit = (w: Workspace) => {
     const el = viewportRef.current;
-    return fitZoomFor({ w: el?.clientWidth ?? 800, h: el?.clientHeight ?? 600 }, { w: widthOf(w) * (w === "template" && shirtShown ? 3.1 : 1), h: heightOf(w) * (w === "template" && shirtShown ? 4.1 : 1) }, w === "layout" && pageView === "scroll");
+    return fitZoomFor({ w: el?.clientWidth ?? 800, h: el?.clientHeight ?? 600 }, w === "template" && shirtShown ? shirtExtent(template.width) : { w: widthOf(w), h: heightOf(w) }, w === "layout" && pageView === "scroll");
   };
   const minZoomFor = (w: Workspace) => libMinZoomFor(rawFit(w), MIN_ZOOM);
   const minZoom = minZoomFor(workspace);
