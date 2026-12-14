@@ -100,3 +100,6 @@ tr.selected .cell{background:transparent}
 .col-menu{top:34px;left:6px}.col-menu button.danger{color:var(--danger)}
 .table-empty{padding:40px;text-align:center}
 @media(max-width:620px){.data-toolbar{padding:8px 10px}.data-search{width:100%;order:5}.data-filter{flex:1}.data-summary{width:100%}}
+.fold-lines{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.fold-lines line{stroke:#6b7a72;stroke-width:.012;stroke-dasharray:.07 .05;stroke-linecap:round}
+.fold-lines text{fill:#6b7a72;font:600 .1px Inter,sans-serif;letter-spacing:.01px}

@@ -139,6 +139,8 @@ Choose **Shapes → Barcode** for a Code 128 barcode, the kind most scanners and
 
 **Printed on.** In Template properties, **Printed on** sets the color of the shirt or paper stock, shown behind your design while you work (never printed). Tick **Glossy** beside it to add a plastic sheen in Preview. The **T-shirt** physical look adds a shirt in that color to the Mockup view; shirt sizes vary, and the picture says so.
 
+**Folds.** In Page layout, **Fold** in the page properties (Side fold, Top fold or Tent) draws a dashed fold line across the page, with a small "Fold" label past the edge. It is a guide only: it hides in Preview and never prints. In Preview, **Mockup** then shows the folded piece itself, side by side: front, inside and back for a card, or the two sides of a tent with a hint of the other panel behind it. The panels are your live artwork, so they follow your edits and the record you are on.
+
 **Turn and mirror.** In Page layout, pick a card and use **Turn** (0°, 90°, 180°, 270°) or **Mirror image**. Turning the top half of a tent card 180° is what makes both sides stand upright once folded. Mirroring prints a reversed copy, which is what iron-on and transfer paper need. Both apply when you print.
 
 ## Making decisions from your data

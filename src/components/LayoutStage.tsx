@@ -14,6 +14,7 @@ import type { Finish } from "../lib/finish";
 import { SheetView } from "./SheetView";
 import { cardTransform, cropMarkLines, footprint, placementsOf, recordAt, sequence } from "../lib/placements";
 import { smartSnap } from "../lib/smartSnap";
+import { foldLines } from "../lib/fold";
 
 export type { InstanceInfo } from "./SheetView";
 import type { InstanceInfo } from "./SheetView";
@@ -209,6 +210,7 @@ export function LayoutStage(p: Props) {
           </div>
         );
       })}
+      {!preview && sheet.fold && <FoldLines lines={foldLines(sheet, templateWidth, templateHeight)} pageW={sheet.pageWidth} pageH={sheet.pageHeight} ox={ox} oy={oy} />}
       {p.showOrder && !preview && <OrderArrows list={list} w={templateWidth} h={templateHeight} pageW={sheet.pageWidth} pageH={sheet.pageHeight} ox={ox} oy={oy} />}
       {marks.length > 0 && (
         <svg className="crop-marks" width={sheet.pageWidth * PX_PER_IN} height={sheet.pageHeight * PX_PER_IN} viewBox={`0 0 ${sheet.pageWidth} ${sheet.pageHeight}`}>
@@ -239,6 +241,26 @@ function InlineTextEditor({ item, initial, onCommit, onCancel }: { item: DesignI
       onBlur={() => finish(true)}
       onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); finish(false); } else if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); finish(true); } e.stopPropagation(); }}
     />
+  );
+}
+
+/** Dashed fold lines across the page, reaching a little past its edges, each with a small "Fold" label at the end. Editing only; never printed. */
+function FoldLines({ lines, pageW, pageH, ox, oy }: { lines: ReturnType<typeof foldLines>; pageW: number; pageH: number; ox: number; oy: number }) {
+  const ext = 0.28;
+  return (
+    <svg className="fold-lines" width={pageW * PX_PER_IN} height={pageH * PX_PER_IN} viewBox={`0 0 ${pageW} ${pageH}`} aria-hidden>
+      {lines.map((l, i) => l.orient === "v" ? (
+        <g key={i}>
+          <line x1={l.at + ox} y1={-ext} x2={l.at + ox} y2={pageH + ext} />
+          <text x={l.at + ox} y={-ext - 0.05} textAnchor="middle">Fold</text>
+        </g>
+      ) : (
+        <g key={i}>
+          <line x1={-ext} y1={l.at + oy} x2={pageW + ext} y2={l.at + oy} />
+          <text x={pageW + ext + 0.05} y={l.at + oy + 0.04} textAnchor="start">Fold</text>
+        </g>
+      ))}
+    </svg>
   );
 }
 

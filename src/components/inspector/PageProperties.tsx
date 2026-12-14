@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, LayoutGrid, Plus, AlertTriangle, Copy, Hash, ListFilter, RotateCcw, Trash2, X, PencilLine } from "lucide-react";
-import type { Plan } from "../../types";
+import type { Plan, Sheet } from "../../types";
+import { FOLDS } from "../../lib/fold";
 import { prettyField } from "../../lib/data";
 import { NumberField, Pair, Section } from "../Fields";
 import { PrinterCalibrationSection } from "../PrinterCalibrationSection";
@@ -185,6 +186,12 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
         )}
       </Section>
       <PrinterCalibrationSection printer={printer} onTestSheet={onCalibrationSheet} />
+      <Section title="FOLD">
+        <select className="select" aria-label="Fold" value={sheet.fold ?? ""} onChange={(e) => onSheet({ fold: (e.target.value || undefined) as Sheet["fold"] })}>
+          {FOLDS.map((f) => <option key={f.id} value={f.id}>{f.label} · {f.detail}</option>)}
+        </select>
+        <p className="hint">Adds a dashed fold line to the page (not printed) and shows the folded piece in Preview's Mockup view. Turn a panel upside down with Turn so it reads upright once folded.</p>
+      </Section>
       <Section title="PRINT OPTIONS">
         <label className="check-row"><input type="checkbox" checked={sheet.cropMarks} onChange={(e) => onSheet({ cropMarks: e.target.checked })} /> Crop marks in the page margins</label>
         <p className="hint">Shown in print preview and on printed sheets. They need roughly ¼″ of margin to appear.</p>

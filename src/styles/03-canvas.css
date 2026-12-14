@@ -75,3 +75,18 @@
 .preview-jump-text{display:none}
 @media (min-width:821px){.preview-jump{min-height:26px;min-width:0}.preview-jump-text{display:inline}}
 .material-row{display:inline-flex;align-items:center;gap:8px}.material-row input[type=color]{width:44px;height:32px;padding:0;border:1px solid #d9dfd6;border-radius:6px;background:none}
+/* Folded pieces in the Mockup view */
+.fold-stage{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;gap:.5in;padding:56px 12px 24px;overflow:auto;background:var(--canvas)}
+.fold-stage.narrow{flex-direction:column;justify-content:flex-start;gap:28px;padding-top:120px}
+.fold-fig{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.fold-fig figcaption{font:700 11px Manrope,Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6b7a72}
+.fold-scene{position:relative;display:flex;align-items:flex-end;justify-content:center;perspective:1400px}
+.fold-body{position:relative;transform-style:preserve-3d}
+.fold-body.open{display:flex;transform-style:preserve-3d}
+.fold-body.open.stacked{flex-direction:column}
+.fold-panel{position:relative;backface-visibility:visible;box-shadow:0 10px 24px #28382d30,0 1px 3px #28382d30;background:#fffdf8}
+.fold-panel.paper{position:absolute;left:0;top:0;background:linear-gradient(180deg,#f3efe6,#e6e0d2);box-shadow:inset 0 0 0 1px #00000010}
+.fold-body>.fold-panel:not(.paper){position:absolute;left:0;top:0}
+.fold-body.open>.fold-panel{position:relative}
+.fold-art{position:relative;overflow:hidden}
+.fold-ground{position:absolute;bottom:-6px;left:50%;height:16px;transform:translateX(-50%);background:radial-gradient(ellipse at center,#28382d40,#28382d00 70%);pointer-events:none}
