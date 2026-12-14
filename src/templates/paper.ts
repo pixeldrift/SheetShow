@@ -131,21 +131,24 @@ const frame = (color: string): DesignItem[] => [
   box("frame", 0.25, 0.25, 3.75, 5, "none", { stroke: color, strokeWidth: 1, radius: 4, radiusUnit: "px" }),
   box("frame2", 0.33, 0.33, 3.59, 4.84, "none", { stroke: color, strokeWidth: 0.5, radius: 3, radiusUnit: "px" }),
 ];
+const SERIF2 = "Cormorant Garamond";
 const thankYouItems = (kind: "cover" | "back" | "left" | "right"): DesignItem[] => {
   const color = "#8a5a44";
   if (kind === "cover") return [
     ...frame(color),
-    text("script", 0.6, 1.6, 3.05, 1.2, "Thank You", { fontFamily: SERIF, fontSize: 44, weight: 400, italic: true, color, align: "center", autoFit: "width", minFontSize: 20 }),
-    text("orn", 1.2, 2.95, 1.85, 0.3, "✦  ✦  ✦", { fontSize: 14, color, align: "center" }),
-    text("to", 0.6, 3.5, 3.05, 0.3, "for {{name}}", { fontFamily: SERIF, fontSize: 14, italic: true, color: "#5b4a40", align: "center", autoFit: "width", minFontSize: 8 }),
+    text("thank", 0.6, 1.45, 3.05, 0.5, "THANK", { fontFamily: SERIF2, fontSize: 24, weight: 700, color, align: "center", letterSpacing: 400 }),
+    text("script", 0.4, 1.9, 3.45, 1.3, "You", { fontFamily: SERIF2, fontSize: 84, weight: 400, italic: true, color, align: "center", autoFit: "width", minFontSize: 30 }),
+    text("orn", 1.2, 3.3, 1.85, 0.3, "✦  ✦  ✦", { fontSize: 12, color, align: "center" }),
+    text("to", 0.6, 3.75, 3.05, 0.3, "for {{name}}", { fontFamily: SERIF2, fontSize: 15, weight: 500, color: "#5b4a40", align: "center", caps: true, letterSpacing: 160, autoFit: "width", minFontSize: 8 }),
   ];
-  if (kind === "back") return [box("bg", 0, 0, 4.25, 5.5, "#fffdf8"), text("from", 0.6, 4.7, 3.05, 0.3, "With love, {{from}}", { fontFamily: SERIF, fontSize: 9, italic: true, color, align: "center" })];
-  if (kind === "left") return [box("bg", 0, 0, 4.25, 5.5, "#fffdf8"), text("mono", 0.6, 2.3, 3.05, 0.8, "{{initial}}", { fontFamily: SERIF, fontSize: 60, italic: true, color: `${color}55`, align: "center" })];
+  if (kind === "back") return [box("bg", 0, 0, 4.25, 5.5, "#fffdf8"), text("from", 0.6, 4.7, 3.05, 0.3, "With love, {{from}}", { fontFamily: SERIF2, fontSize: 11, weight: 500, italic: true, color, align: "center" })];
+  // A monogram almost as large as the page, faint like a watermark.
+  if (kind === "left") return [box("bg", 0, 0, 4.25, 5.5, "#fffdf8"), text("mono", 0.15, 0.2, 3.95, 5.1, "{{initial}}", { fontFamily: SERIF2, fontSize: 400, weight: 600, color, opacity: 0.12, align: "center", autoFit: "fit", minFontSize: 60 })];
   return [
     box("bg", 0, 0, 4.25, 5.5, "#fffdf8"),
-    text("dear", 0.6, 0.9, 3.05, 0.4, "Dear {{name}},", { fontFamily: SERIF, fontSize: 17, italic: true, color }),
-    text("msg", 0.6, 1.5, 3.05, 2.5, "{{message}}", { fontFamily: SERIF, fontSize: 12, color: "#3d3128", lineHeight: 1.5, autoFit: "shrink", minFontSize: 8 }),
-    text("sign", 0.6, 4.35, 3.05, 0.4, "With love,\n{{from}}", { fontFamily: SERIF, fontSize: 12, italic: true, color, align: "right" }),
+    text("dear", 0.6, 0.9, 3.05, 0.45, "Dear {{name}},", { fontFamily: SERIF2, fontSize: 22, weight: 600, italic: true, color }),
+    text("msg", 0.6, 1.5, 3.05, 2.5, "{{message}}", { fontFamily: SERIF2, fontSize: 14, weight: 500, color: "#3d3128", lineHeight: 1.5, autoFit: "shrink", minFontSize: 8 }),
+    text("sign", 0.6, 4.3, 3.05, 0.5, "With love,\n{{from}}", { fontFamily: SERIF2, fontSize: 14, weight: 700, italic: true, color, align: "right" }),
   ];
 };
 const thankYou: TemplatePreset = {
@@ -166,7 +169,7 @@ const thankYou: TemplatePreset = {
       { id: "inside", name: "Inside", sheet: sheet({ fold: "side", columns: 2, rows: 2, marginX: 0, marginY: 0, placements: grid(2, 2, 4.25, 5.5, 0, 0, (r, c) => ({ number: r + 1, variantId: c === 0 ? "left" : "right" })) }) },
     ],
     plan: { group: 0, steps: [{ id: "s1", pageId: "outside" }, { id: "s2", pageId: "inside" }] },
-    fonts: [],
+    fonts: [{ family: "Cormorant Garamond", source: "google" }],
     items: thankYouItems("cover"),
     variants: [{ id: "cover", name: "Front cover", items: thankYouItems("cover") }, { id: "back", name: "Back", items: thankYouItems("back") }, { id: "left", name: "Inside left", items: thankYouItems("left") }, { id: "right", name: "Inside right", items: thankYouItems("right") }],
   },
@@ -177,7 +180,7 @@ const tent = (side: "couple" | "guest"): DesignItem[] => {
   const color = "#8a6f3d";
   const base = [box("bg", 0, 0, 3.5, 2, "#fffdf8"), box("frame", 0.12, 0.12, 3.26, 1.76, "none", { stroke: color, strokeWidth: 0.75, radius: 4, radiusUnit: "px" })];
   if (side === "couple") return [...base,
-    text("names", 0.25, 0.42, 3, 0.7, "Alex & Jordan", { fontFamily: SERIF, fontSize: 26, italic: true, color, align: "center", autoFit: "width", minFontSize: 12 }),
+    text("names", 0.25, 0.3, 3, 0.85, "Alex & Jordan", { fontFamily: "Great Vibes", fontSize: 40, weight: 400, color, align: "center", autoFit: "width", minFontSize: 14 }),
     text("orn", 1.2, 1.12, 1.1, 0.25, "✦", { fontSize: 12, color, align: "center" }),
     text("date", 0.25, 1.4, 3, 0.25, "JUNE 14, 2026", { fontSize: 8.5, weight: 600, color: "#5b4a40", letterSpacing: 200, align: "center" })];
   return [...base,
@@ -194,7 +197,7 @@ const placeCard: TemplatePreset = {
     records: rows(["guest", "table"], [["Maya Chen", "4"], ["Daniel Okafor", "4"], ["Priya Raman", "7"], ["Jonas Eriksen", "7"], ["Wanjiru Kamau", "2"], ["Sofia Marchetti", "2"]]),
     template: { width: 3.5, height: 2, finish: "card" },
     sheet: sheet({ fold: "tent", columns: 2, rows: 4, marginX: 0.75, marginY: 1, placements: grid(2, 4, 3.5, 2, 0.75, 1, (r, c) => ({ number: Math.floor(r / 2) * 2 + c + 1, variantId: r % 2 === 0 ? "couple" : "guest", rotation: r % 2 === 0 ? 180 : undefined })) }),
-    fonts: [],
+    fonts: [{ family: "Great Vibes", source: "google" }],
     items: tent("couple"),
     variants: [{ id: "couple", name: "Couple side", items: tent("couple") }, { id: "guest", name: "Guest side", items: tent("guest") }],
   },
@@ -242,4 +245,37 @@ const transfer: TemplatePreset = {
   },
 };
 
-export const PAPER_PRESETS: TemplatePreset[] = [idCard, studentId, ticket, thankYou, placeCard, transfer];
+/* ── Library book label ────────────────────────────────────────────────────── */
+const libraryItems: DesignItem[] = [
+  box("bg", 0, 0, 4, 2, "#ffffff"),
+  box("rail", 0, 0, 0.12, 2, "#2f5f8a"),
+  text("lib", 0.28, 0.14, 2.6, 0.2, "Riverbend Public Library", { fontSize: 7.5, weight: 700, color: "#2f5f8a", caps: true, letterSpacing: 140 }),
+  field("title", 0.28, 0.38, 2.6, 0.62, "title", { fontSize: 17, weight: 800, color: "#1f2d3a", autoFit: "shrink", minFontSize: 9 }),
+  text("author", 0.28, 1.02, 2.6, 0.26, "by {{author}}", { fontSize: 11, weight: 600, italic: true, color: "#3d4a55", autoFit: "shrink", minFontSize: 7 }),
+  text("pub", 0.28, 1.34, 2.6, 0.22, "{{publisher}}, {{published}}", { fontSize: 8.5, color: "#51606d", overflow: "truncate" }),
+  text("isbn", 0.28, 1.64, 2.6, 0.22, "ISBN {{isbn}}", { fontSize: 9, weight: 700, color: "#1f2d3a", letterSpacing: 30 }),
+  code("qr", 2.95, 0.45, 0.9, 0.9, { content: { kind: "text", value: "https://catalog.riverbend.example/isbn/{{isbn}}" }, fg: "#1f2d3a", bg: "#ffffff" }),
+  text("scan", 2.8, 1.42, 1.2, 0.2, "Scan for the catalog", { fontSize: 6.5, color: "#7a8793", align: "center" }),
+];
+const libraryLabel: TemplatePreset = {
+  id: "library-book-label", name: "Library book label",
+  description: "A label for the inside of a book: title, author, publisher and publication date, the ISBN, and a QR code that opens the book's catalog page. The ISBN column fills in the QR code.",
+  stock: "Avery 5163 (4 × 2 in) · 10 per sheet",
+  project: {
+    version: 1, name: "Book labels", fileName: "sample-books.csv",
+    records: rows(["title", "author", "publisher", "published", "isbn"], [
+      ["The Hobbit", "J. R. R. Tolkien", "Houghton Mifflin", "1937", "9780547928227"],
+      ["Becoming", "Michelle Obama", "Crown", "2018", "9781524763138"],
+      ["Educated", "Tara Westover", "Random House", "2018", "9780399590504"],
+      ["Station Eleven", "Emily St. John Mandel", "Knopf", "2014", "9780385353304"],
+      ["Braiding Sweetgrass", "Robin Wall Kimmerer", "Milkweed Editions", "2013", "9781571313560"],
+      ["Pride and Prejudice", "Jane Austen", "Penguin Classics", "2002", "9780141439518"],
+    ]),
+    template: { width: 4, height: 2, finish: "sticker" },
+    sheet: sheet({ columns: 2, rows: 5, gapX: 0.1875, marginX: 0.15625, marginY: 0.5 }),
+    fonts: [],
+    items: libraryItems,
+  },
+};
+
+export const PAPER_PRESETS: TemplatePreset[] = [idCard, studentId, libraryLabel, ticket, thankYou, placeCard, transfer];

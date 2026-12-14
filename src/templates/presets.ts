@@ -154,25 +154,31 @@ const cage: TemplatePreset = {
 
 /* ── Price tags (two templates: regular / sale) ────────────────────────────── */
 const priceItems = (sale: boolean): DesignItem[] => [
-  field("name", 0.12, 0.1, 1.55, 0.44, "name", { fontSize: 11, weight: 700, autoFit: "shrink", minFontSize: 7, color: "#1d2b36" }),
-  text("sku", 0.12, 0.66, 1.5, 0.18, "SKU {sku}", { fontSize: 7, color: "#8a96a0" }),
-  text("price", 1.2, 0.24, 1.32, 0.6, "${price}", { fontSize: 30, weight: 700, align: "right", color: sale ? "#c0392b" : "#1d2b36", autoFit: "width", minFontSize: 14 }),
+  field("name", 0.12, 0.05, sale ? 1.85 : 2.4, 0.26, "name", { fontSize: 11, weight: 700, autoFit: "shrink", minFontSize: 7, color: "#1d2b36" }),
+  field("details", 0.12, 0.28, 2.4, 0.16, "details", { fontSize: 7.5, color: "#5d6b76", overflow: "truncate" }),
+  // The unit price sits above the SKU. On sale, the regular price is smaller and gray, to the left of the sale price.
+  ...(sale
+    ? [text("reg", 0.12, 0.5, 0.85, 0.2, "Reg ${{price}}", { fontSize: 8.5, color: "#8a96a0" }), text("price", 0.98, 0.42, 1.5, 0.3, "${{sale_price}}", { fontSize: 16, weight: 800, color: "#c0392b" })]
+    : [text("price", 0.12, 0.42, 2.4, 0.3, "${{price}}", { fontSize: 16, weight: 800, color: "#1d2b36" })]),
+  text("sku", 0.12, 0.735, 2.4, 0.12, "SKU {{sku}}", { fontSize: 6.5, color: "#8a96a0" }),
+  // A skinny barcode along the bottom.
+  { id: "bar", type: "code", x: 0.12, y: 0.865, w: 2.39, h: 0.1, code: { symbology: "code128", content: { kind: "text", value: "{{sku}}" }, showText: false, fg: "#1d2b36", bg: "#ffffff" }, visible: true },
   ...(sale ? [box("sale", 2.025, 0, 0.6, 0.2, "#c0392b"), text("sale-t", 2.025, 0.03, 0.6, 0.15, "SALE", { fontSize: 8, weight: 700, color: "#ffffff", align: "center" })] : []),
 ];
 const price: TemplatePreset = {
   id: "price-tags",
   name: "Price tags",
-  description: "Items marked sale=yes get a red price and a SALE flag automatically.",
+  description: "A name with its details (size, color) underneath, the unit price above the SKU, and a skinny barcode along the bottom. Items marked sale=yes show the regular price in small gray type beside a red sale price, with a SALE flag.",
   stock: "Avery 5160 · 30 per sheet",
   project: {
     version: 1, name: "Price tags", fileName: "sample-products.csv",
-    records: rows(["name", "sku", "price", "sale"], [
-      ["Wildflower honey, 12 oz", "HN-1201", "8.50", "no"],
-      ["Strawberry jam", "JM-0408", "6.25", "yes"],
-      ["Sourdough loaf", "BK-0113", "7.00", "no"],
-      ["Cold-pressed apple cider, half gallon", "CD-0622", "9.75", "yes"],
-      ["Beeswax candle", "CN-3310", "12.00", "no"],
-      ["Smoked sea salt", "SS-0090", "5.50", "no"],
+    records: rows(["name", "details", "sku", "price", "sale", "sale_price"], [
+      ["Wildflower honey", "12 oz jar · Clover", "HN-1201", "8.50", "no", ""],
+      ["Strawberry jam", "8 oz jar · Small batch", "JM-0408", "6.25", "yes", "4.99"],
+      ["Sourdough loaf", "Country white · 1 lb", "BK-0113", "7.00", "no", ""],
+      ["Cold-pressed apple cider", "Half gallon · Fall blend", "CD-0622", "9.75", "yes", "7.50"],
+      ["Beeswax candle", "Color: Natural · Size: Large", "CN-3310", "12.00", "no", ""],
+      ["Smoked sea salt", "3 oz tin · Applewood", "SS-0090", "5.50", "no", ""],
     ]),
     template: { width: 2.625, height: 1, finish: "sticker" },
     sheet: sheet({ columns: 3, rows: 10, gapX: 0.125, marginX: 0.1875, marginY: 0.5 }),

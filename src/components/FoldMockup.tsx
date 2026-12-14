@@ -41,11 +41,11 @@ const useBox = () => {
 export function FoldMockup({ fold, views, record, index, meta, width, height, instanceFor, finish, radius }: Props) {
   const [ref, box] = useBox();
   const narrow = box.w < 560;
-  const spanIn = (v: FoldView) => (v.shape === "open" ? v.faces.length * width * 1.08 : v.shape === "tent" ? width * 1.35 : width * 1.2);
+  const spanIn = (v: FoldView) => (v.shape === "open" ? v.faces.length * width * 1.04 : v.shape === "tent" ? width * 1.35 : width * 1.1);
   const total = views.reduce((sum, v) => sum + spanIn(v), 0) + (views.length - 1) * 0.5;
   const s = narrow
     ? Math.min(1.2, (box.w * 0.84) / (Math.max(...views.map(spanIn)) * PX_PER_IN))
-    : Math.min(1.3, (box.w * 0.94) / (total * PX_PER_IN), (box.h * 0.7) / (height * PX_PER_IN * (fold === "tent" ? 1.2 : 1.35)));
+    : Math.min(1.3, (box.w * 0.8) / (total * PX_PER_IN), (box.h * 0.7) / (height * PX_PER_IN * (fold === "tent" ? 1.2 : 1.35)));
   const fw = width * PX_PER_IN * s, fh = height * PX_PER_IN * s;
 
   const art = (face: FoldFace) => {
@@ -62,7 +62,7 @@ export function FoldMockup({ fold, views, record, index, meta, width, height, in
   const figure = (v: FoldView) => {
     if (v.shape === "tent") {
       const lean = 9, d = fh * Math.sin((lean * Math.PI) / 180);
-      const yaw = v.id === "front" ? -26 : 26;
+      const yaw = v.id === "front" ? -34 : 34;
       return (
         <div className="fold-scene" style={{ height: fh * 1.12, width: fw * 1.35 }}>
           <div className="fold-ground" style={{ width: fw * 1.15 }} />
@@ -79,14 +79,14 @@ export function FoldMockup({ fold, views, record, index, meta, width, height, in
         <div className="fold-scene" style={{ height: stacked ? fh * 2.05 : fh * 1.1 }}>
           <div className={stacked ? "fold-body open stacked" : "fold-body open"} style={{ width: stacked ? fw : fw * 2, height: stacked ? fh * 2 : fh }}>
             {v.faces.map((f, i) => (
-              <div key={i} className="fold-panel" style={{ width: fw, height: fh, transform: stacked ? `rotateX(${i === 0 ? -14 : 14}deg)` : `rotateY(${i === 0 ? 16 : -16}deg)`, transformOrigin: stacked ? (i === 0 ? "50% 100%" : "50% 0") : (i === 0 ? "100% 50%" : "0 50%") }}>{art(f)}</div>
+              <div key={i} className="fold-panel" style={{ width: fw, height: fh, transform: stacked ? `rotateX(${i === 0 ? -24 : 24}deg)` : `rotateY(${i === 0 ? 30 : -30}deg)`, transformOrigin: stacked ? (i === 0 ? "50% 100%" : "50% 0") : (i === 0 ? "100% 50%" : "0 50%") }}>{art(f)}</div>
             ))}
           </div>
         </div>
       );
     }
     const spine = v.spine ?? "left";
-    const tilt = spine === "top" ? "rotateX(14deg)" : spine === "left" ? "rotateY(-16deg)" : "rotateY(16deg)";
+    const tilt = spine === "top" ? "rotateX(26deg)" : spine === "left" ? "rotateY(-30deg) rotateX(3deg)" : "rotateY(30deg) rotateX(3deg)";
     return (
       <div className="fold-scene" style={{ height: fh * 1.1 }}>
         <div className={`fold-body spine-${spine}`} style={{ width: fw, height: fh, transform: tilt, transformOrigin: spine === "top" ? "50% 0" : spine === "left" ? "0 50%" : "100% 50%" }}>

@@ -176,3 +176,4 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .variant-step:disabled{opacity:.3;cursor:default}
 .variant-step:not(:disabled):hover{background:var(--accent-soft);color:#b86e46}
 @media (max-width:620px){.variant-step{width:34px;height:34px}}
+.gallery-paper.rounded{overflow:hidden}
