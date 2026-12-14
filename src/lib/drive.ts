@@ -104,3 +104,46 @@ export async function openFromDrive(entry: DriveFile): Promise<File> {
   const blob = await (await call(`/files/${entry.id}?alt=media`)).blob();
   return new File([blob], entry.name, { type: blob.type });
 }
+
+// ── Shared links: open files and folders shared as "anyone with the link", with no sign-in ────────────────────────
+export const driveApiKey = (): string => ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_API_KEY ?? "").trim();
+export const driveLinksConfigured = () => driveApiKey().length > 0;
+
+export type DriveLink = { kind: "file" | "folder"; id: string };
+
+/** What a pasted Drive address points at: a share link, an open?id= link, or a bare id. */
+export function parseDriveLink(input: string): DriveLink | null {
+  const text = input.trim();
+  const folder = text.match(/\/folders\/([a-zA-Z0-9_-]{15,})/);
+  if (folder) return { kind: "folder", id: folder[1] };
+  const file = text.match(/\/file\/d\/([a-zA-Z0-9_-]{15,})/) ?? text.match(/[?&]id=([a-zA-Z0-9_-]{15,})/) ?? text.match(/^([a-zA-Z0-9_-]{25,})$/);
+  return file ? { kind: "file", id: file[1] } : null;
+}
+
+export type SharedEntry = DriveFile & { mimeType?: string };
+const FOLDER_MIME = "application/vnd.google-apps.folder";
+export const isDriveFolder = (e: SharedEntry) => e.mimeType === FOLDER_MIME;
+
+async function shared(path: string): Promise<Response> {
+  const key = driveApiKey();
+  if (!key) throw new Error("Opening Drive links isn't set up for this copy of SheetShow yet.");
+  const response = await fetch(`${API}${path}${path.includes("?") ? "&" : "?"}key=${encodeURIComponent(key)}`);
+  if (response.status === 404 || response.status === 403) throw new Error("That link isn't shared with “anyone with the link”, or it doesn't exist. Ask the owner to share it that way.");
+  if (!response.ok) throw new Error(`Google Drive couldn't open that link (${response.status}).`);
+  return response;
+}
+
+/** The name of a shared file, or its folder contents, so the person can confirm before anything opens. */
+export async function sharedInfo(link: DriveLink): Promise<{ folder: boolean; name: string; entries: SharedEntry[] }> {
+  const meta: SharedEntry = await (await shared(`/files/${link.id}?fields=id,name,mimeType,modifiedTime,size`)).json();
+  if (!isDriveFolder(meta)) return { folder: false, name: meta.name, entries: [meta] };
+  const q = encodeURIComponent(`'${escapeQuery(link.id)}' in parents and trashed=false`);
+  const list = await (await shared(`/files?q=${q}&orderBy=name&pageSize=200&fields=files(id,name,mimeType,modifiedTime,size)`)).json();
+  const entries: SharedEntry[] = (list.files ?? []).filter((f: SharedEntry) => /\.sheetshow$/i.test(f.name));
+  return { folder: true, name: meta.name, entries };
+}
+
+export async function openShared(entry: SharedEntry): Promise<File> {
+  const blob = await (await shared(`/files/${entry.id}?alt=media`)).blob();
+  return new File([blob], entry.name, { type: blob.type });
+}

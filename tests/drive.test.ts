@@ -14,3 +14,15 @@ test("a multipart upload carries the name and the file bytes", async () => {
   assert.ok(text.includes('{"name":"x.sheetshow"}'));
   assert.ok(text.includes("\r\n\r\nHELLO\r\n--B--"));
 });
+
+import { parseDriveLink } from "../src/lib/drive.ts";
+
+test("Drive addresses are recognized as files or folders", () => {
+  const id = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345";
+  assert.deepEqual(parseDriveLink(`https://drive.google.com/file/d/${id}/view?usp=sharing`), { kind: "file", id });
+  assert.deepEqual(parseDriveLink(`https://drive.google.com/open?id=${id}`), { kind: "file", id });
+  assert.deepEqual(parseDriveLink(`https://drive.google.com/drive/folders/${id}?usp=sharing`), { kind: "folder", id });
+  assert.deepEqual(parseDriveLink(`https://drive.google.com/drive/u/0/folders/${id}`), { kind: "folder", id });
+  assert.deepEqual(parseDriveLink(id), { kind: "file", id });
+  assert.equal(parseDriveLink("hello"), null);
+});

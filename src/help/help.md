@@ -152,6 +152,10 @@ With several records, every tile of the design prints for the first record, then
 
 When your copy of SheetShow is set up for it, the project menu has **Save to Google Drive** and **Open from Google Drive…**. The first time, Google asks you to sign in and allow SheetShow to save files. SheetShow can only see the files it saved itself, never the rest of your Drive. Saving again replaces the file with the same name (Drive keeps earlier versions under **Manage versions**), and your pictures travel inside the file. Choose **Disconnect Google** in the open window to sign out. If the menu says Google Drive is "not set up," see `docs/google-drive.md`.
 
+### Opening a shared Drive link
+
+If someone shares a project (or a folder of projects) from Google Drive with **Anyone with the link**, choose **Open from a Drive link…** in the project menu, paste the link and pick the project. No sign-in is needed. A SheetShow link ending in `?drive=` and the Drive file or folder id opens the same window by itself. To bring in shared data, use **Data → Google Sheet** with a sheet shared the same way. That is a one-time copy into your project, so later changes to the sheet don't change your records until you import again.
+
 ### Barcodes
 
 Choose **Shapes → Barcode** for a Code 128 barcode, the kind most scanners and inventory systems read. It says plain text or numbers (letters, digits and common symbols, no accents), and `{{field}}` tags work, so each record can have its own number. You can switch a code between QR and Barcode under **Code type**. Keep the barcode wide, dark on light, with blank space on both sides, and test-scan a printed sample.
