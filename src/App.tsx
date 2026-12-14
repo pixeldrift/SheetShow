@@ -426,6 +426,7 @@ function App() {
   const addCircle = () => addItem({ id: uid(), type: "rect", x: 0.5, y: 0.4, w: 1, h: 1, fill: "#e9eee9", stroke: "#cbd5cc", radius: 50, radiusUnit: "pct", visible: true });
   const [codeWizardId, setCodeWizardId] = useState<string | null>(null);
   const addCode = () => { const id = uid(); addItem({ id, type: "code", x: 0.5, y: 0.4, w: 1, h: 1, code: { content: { kind: "url", value: "example.com" }, fg: "#000000", bg: "#ffffff" }, name: "QR code", visible: true }); setCodeWizardId(id); };
+  const addRadial = () => addItem({ id: uid(), type: "radial", x: 0.5, y: 0.5, w: 3, h: 3, radial: { count: 8, inner: 0.7, gap: 0.04, corner: 0.08 }, fill: "#e9eee9", stroke: "#34443d", strokeWidth: 1.5, name: "Radial pattern", visible: true });
   const addBarcode = () => addItem({ id: uid(), type: "code", x: 0.5, y: 1.2, w: 2.2, h: 0.7, code: { symbology: "code128", content: { kind: "text", value: "{{Record number}}" }, showText: true, fg: "#000000", bg: "#ffffff" }, name: "Barcode", visible: true });
   const addArrow = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, capEnd: "arrow", visible: true });
   const addLine = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, visible: true });
@@ -710,7 +711,7 @@ function App() {
           preview={preview} onPreview={() => setPreview((v) => !v)}
           multi={multiMode} onMulti={() => setMultiMode((v) => !v)}
           zoom={view.zoom} minZoom={minZoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset} onFit={fitView}
-          showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddArrow={addArrow} onAddCode={addCode} onAddBarcode={addBarcode} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
+          showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddArrow={addArrow} onAddCode={addCode} onAddRadial={addRadial} onAddBarcode={addBarcode} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
         />
 
         <div className={`content-frame${dataOpen ? " data-open" : ""}${inspectorOpen ? " inspector-open" : ""}${drawers.live ? " drawer-live" : ""}`} style={drawers.vars}>

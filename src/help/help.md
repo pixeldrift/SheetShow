@@ -129,6 +129,10 @@ Open **Shapes** and choose **QR code**. A short set of steps asks what it should
 
 Change the dot shape and colors under **Code look**. To put a logo in the middle, choose one from your picture library under **Logo in the middle**; the code switches to high error correction so it still scans. Keep a dark code on a light background, leave a little blank border around the code, and always scan a printed sample before printing a full run. Accents and other languages work. If a record's text is too long for a code, Properties warns you and the pre-print check counts it.
 
+### Radial patterns
+
+Choose **Shapes → Radial pattern** for shapes repeated evenly around a center: a game board ring, pie slices, a moon-phase wheel or a ring of circles. Under **Radial pattern** pick **Wedges** or **Circles**, then set the number of **Repeats**, the **Outer radius** and **Inner radius** (an inner radius of 0 makes pie slices), the **Spacing** between neighbors (an even gap in inches), **Corner rounding**, the **Start angle** and the **Sweep** (under 360° makes a fan). **Every other fill** alternates two colors. Fill, outline color and thickness work like any other shape.
+
 ### Barcodes
 
 Choose **Shapes → Barcode** for a Code 128 barcode, the kind most scanners and inventory systems read. It says plain text or numbers (letters, digits and common symbols, no accents), and `{{field}}` tags work, so each record can have its own number. You can switch a code between QR and Barcode under **Code type**. Keep the barcode wide, dark on light, with blank space on both sides, and test-scan a printed sample.

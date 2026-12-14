@@ -2,6 +2,7 @@ import type { CharStyle, DesignItem } from "../../types";
 import { selectionStyle } from "../../lib/runs";
 import type { FontLibrary } from "../../hooks/useFontLibrary";
 import { MixedContext } from "../Fields";
+import { RadialSection } from "./RadialSection";
 import { CropSection, EffectsSection, ImageColorSection, LineSection, PictureSection, ShapeStyleSection, type ImageTools } from "../ItemStyleSections";
 import { ConditionsSection } from "../ConditionsSection";
 import type { Props, MultiInfo } from "./types";
@@ -38,11 +39,12 @@ export function ItemProperties({ text: tx, cropState, multi, item, onUpdate, onD
         </>
       )}
 
+      {item.type === "radial" && !multi && <RadialSection item={item} patch={patch} />}
       {item.type === "code" && !multi && <CodeSection item={item} patch={patch} tools={imageTools} />}
       {isImage && !multi && <PictureSection item={item} patch={patch} tools={imageTools} />}
       {isImage && !multi && cropState && <CropSection item={item} patch={patch} active={cropState.id === item.id} onToggle={() => cropState.onToggle(item.id)} />}
       {isImage && <ImageColorSection item={item} patch={patch} />}
-      {item.type === "line" ? <LineSection item={item} patch={patch} /> : item.type === "code" ? null : <ShapeStyleSection item={item} patch={patch} />}
+      {item.type === "line" ? <LineSection item={item} patch={patch} /> : item.type === "code" || item.type === "radial" ? null : <ShapeStyleSection item={item} patch={patch} />}
       <EffectsSection item={item} patch={patch} />
       {!instanceMode && !multi && <ConditionsSection item={item} patch={patch} fields={imageTools.columns} records={imageTools.records} record={imageTools.record} />}
       <PositionSection c={c} />
