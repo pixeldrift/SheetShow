@@ -90,3 +90,11 @@
 .fold-body.open>.fold-panel{position:relative}
 .fold-art{position:relative;overflow:hidden}
 .fold-ground{position:absolute;bottom:-6px;left:50%;height:16px;transform:translateX(-50%);background:radial-gradient(ellipse at center,#28382d40,#28382d00 70%);pointer-events:none}
+/* An opened piece: shadows only on the outer sides, a hairline overlap so the spine touches, and a soft crease. */
+.fold-body.open>.fold-panel:first-child{box-shadow:-8px 10px 18px #28382d30}
+.fold-body.open>.fold-panel+.fold-panel{box-shadow:8px 10px 18px #28382d30}
+.fold-body.open:not(.stacked)>.fold-panel+.fold-panel{margin-left:-2px}
+.fold-body.open.stacked>.fold-panel+.fold-panel{margin-top:-2px}
+.fold-body.open>.fold-panel::after{content:"";position:absolute;inset:0;pointer-events:none}
+.fold-body.open:not(.stacked)>.fold-panel:first-child::after{background:linear-gradient(90deg,#0000 80%,#28382d1f)}
+.fold-body.open:not(.stacked)>.fold-panel+.fold-panel::after{background:linear-gradient(270deg,#0000 80%,#28382d1f)}

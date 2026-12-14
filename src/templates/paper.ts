@@ -136,14 +136,14 @@ const thankYouItems = (kind: "cover" | "back" | "left" | "right"): DesignItem[] 
   const color = "#8a5a44";
   if (kind === "cover") return [
     ...frame(color),
-    text("thank", 0.6, 1.45, 3.05, 0.5, "THANK", { fontFamily: SERIF2, fontSize: 24, weight: 700, color, align: "center", letterSpacing: 400 }),
-    text("script", 0.4, 1.9, 3.45, 1.3, "You", { fontFamily: SERIF2, fontSize: 84, weight: 400, italic: true, color, align: "center", autoFit: "width", minFontSize: 30 }),
-    text("orn", 1.2, 3.3, 1.85, 0.3, "✦  ✦  ✦", { fontSize: 12, color, align: "center" }),
-    text("to", 0.6, 3.75, 3.05, 0.3, "for {{name}}", { fontFamily: SERIF2, fontSize: 15, weight: 500, color: "#5b4a40", align: "center", caps: true, letterSpacing: 160, autoFit: "width", minFontSize: 8 }),
+    // One style for the whole phrase, with the cover's content centered on the page.
+    text("script", 0.4, 1.645, 3.45, 1.1, "Thank You", { fontFamily: SERIF2, fontSize: 64, weight: 400, italic: true, color, align: "center", autoFit: "width", minFontSize: 30 }),
+    text("orn", 1.2, 2.895, 1.85, 0.3, "✦  ✦  ✦", { fontSize: 12, color, align: "center" }),
+    text("to", 0.6, 3.345, 3.05, 0.3, "for {{name}}", { fontFamily: SERIF2, fontSize: 15, weight: 500, color: "#5b4a40", align: "center", caps: true, letterSpacing: 160, autoFit: "width", minFontSize: 8 }),
   ];
   if (kind === "back") return [box("bg", 0, 0, 4.25, 5.5, "#fffdf8"), text("from", 0.6, 4.7, 3.05, 0.3, "With love, {{from}}", { fontFamily: SERIF2, fontSize: 11, weight: 500, italic: true, color, align: "center" })];
   // A monogram almost as large as the page, faint like a watermark.
-  if (kind === "left") return [box("bg", 0, 0, 4.25, 5.5, "#fffdf8"), text("mono", 0.15, 0.2, 3.95, 5.1, "{{initial}}", { fontFamily: SERIF2, fontSize: 400, weight: 600, color, opacity: 0.12, align: "center", autoFit: "fit", minFontSize: 60 })];
+  if (kind === "left") return [box("bg", 0, 0, 4.25, 5.5, "#fffdf8"), text("mono", 0, -0.62, 4.25, 5.1, "{{initial}}", { fontFamily: SERIF2, fontSize: 290, weight: 600, color, opacity: 0.12, align: "center", autoFit: "off", overflow: "spill", lineHeight: 1 })];
   return [
     box("bg", 0, 0, 4.25, 5.5, "#fffdf8"),
     text("dear", 0.6, 0.9, 3.05, 0.45, "Dear {{name}},", { fontFamily: SERIF2, fontSize: 22, weight: 600, italic: true, color }),
