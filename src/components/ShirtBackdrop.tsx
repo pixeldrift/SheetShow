@@ -28,16 +28,16 @@ export function ShirtBackdrop({ w, color }: { w: number; h: number; color: strin
       <defs>
         <clipPath id={`${id}c`}><path d={body} /></clipPath>
         <filter id={`${id}s`} x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx={0} dy={12 * u} stdDeviation={12 * u} floodColor="#1c2a22" floodOpacity="0.42" /></filter>
-        <filter id={`${id}b`} x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation={2.2 * u} /></filter>
-        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.14" /><stop offset="0.55" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.09" /></linearGradient>
+        <filter id={`${id}b`} x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation={4.4 * u} /></filter>
+        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.07" /><stop offset="0.55" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.09" /></linearGradient>
       </defs>
       {/* It lies on a surface: a soft shadow under the whole shirt. */}
       <path d={body} fill={color} filter={`url(#${id}s)`} />
       <path d={body} fill={`url(#${id}g)`} />
       {/* A soft bevel: the edge is lit along the top left and shaded along the bottom right, so the fabric has a little thickness. */}
       <g clipPath={`url(#${id}c)`}>
-        <path d={body} fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth={12 * u} strokeLinejoin="round" filter={`url(#${id}b)`} transform={`translate(${3.5 * u} ${3.5 * u})`} />
-        <path d={body} fill="none" stroke="#000" strokeOpacity="0.36" strokeWidth={12 * u} strokeLinejoin="round" filter={`url(#${id}b)`} transform={`translate(${-3.5 * u} ${-3.5 * u})`} />
+        <path d={body} fill="none" stroke="#fff" strokeOpacity="0.38" strokeWidth={16 * u} strokeLinejoin="round" filter={`url(#${id}b)`} transform={`translate(${3.5 * u} ${3.5 * u})`} />
+        <path d={body} fill="none" stroke="#000" strokeOpacity="0.18" strokeWidth={16 * u} strokeLinejoin="round" filter={`url(#${id}b)`} transform={`translate(${-3.5 * u} ${-3.5 * u})`} />
       </g>
       <path d={body} {...edge} strokeWidth={1.6 * u} strokeOpacity={0.35} />
       {/* The ribbed collar and its trim. */}
