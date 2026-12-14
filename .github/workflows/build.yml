@@ -29,6 +29,9 @@ jobs:
         run: npm install
       - name: Type-check and build
         run: npm run build
+        env:
+          # Optional: a Google OAuth web client ID turns on saving to Google Drive (see docs/google-drive.md).
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
 
       - name: Configure GitHub Pages
         if: github.event_name == 'push'

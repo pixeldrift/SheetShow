@@ -28,7 +28,7 @@ export function SaveDialog({ pictureCount, size, fileName, onSave, onCancel }: {
             {LOCATIONS.map((l) => (
               <label key={l.id} className={l.available ? "check-row save-option" : "check-row save-option disabled"}>
                 <input type="radio" name="save-place" disabled={!l.available} checked={place === l.id} onChange={() => setPlace(l.id)} />
-                <span><strong>{l.label}</strong>{!l.available && <em className="soon"> · coming soon</em>}<small>{l.detail}</small></span>
+                <span><strong>{l.label}</strong>{!l.available && <em className="soon"> · not set up</em>}<small>{l.detail}</small></span>
               </label>
             ))}
           </div>

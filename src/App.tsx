@@ -42,6 +42,7 @@ import { safe } from "./templates/pins";
 import { CodeWizard } from "./components/CodeWizard";
 import { CardViewSwitch } from "./components/CardViewSwitch";
 import { embeddedSize, loadProject, projectFile, projectFileName, readProjectAny, saveProject } from "./lib/storage";
+import { DriveOpenDialog } from "./components/DriveOpenDialog";
 import { SaveDialog } from "./components/SaveDialog";
 import { useImageLibrary } from "./hooks/useImageLibrary";
 import { ImageContext } from "./components/ImageContext";
@@ -535,6 +536,9 @@ function App() {
     try { await saveTo(place, { name: projectFileName(docName), blob: await projectFile(snapshot(), library.assets, library.blobOf, options) }); }
     catch (error) { window.alert(error instanceof Error ? error.message : "The project could not be saved."); }
   };
+  /** One tap: the project goes to Google Drive (pictures included, shrunk), replacing the copy saved under the same name before. */
+  const saveToDriveNow = async () => { await writeFile({ pictures: library.assets.length > 0, shrink: true }, "google-drive"); };
+  const [driveOpen, setDriveOpen] = useState(false);
   const saveToFile = () => { if (library.assets.length) dialogs.set("save", true); else void writeFile({ pictures: false, shrink: false }); };
 
   const dataActions = useDataActions({ doc, editRecords, records, fields, items, fileName, setDataSort });
@@ -684,7 +688,7 @@ function App() {
     <ImageContext.Provider value={{ resolver: library.resolver, urlFor: library.urlFor }}>
     <CardShapeContext.Provider value={template.shape}>
     <div className="app-shell">
-      <Topbar workspace={showOutput ? "output" : showData ? "data" : workspace} onWorkspace={(tab) => { if (tab === "data") { setShowData(true); setShowOutput(false); setSelectedIds([]); } else if (tab === "output") { setShowOutput(true); setShowData(false); setSelectedIds([]); } else { setShowData(false); setShowOutput(false); switchWorkspace(tab); } }} onPrint={printNow} onHelp={() => dialogs.set("help", true)} name={docName} onName={setDocName} saveState={saveState} onNew={() => dialogs.set("newProject", true)} onGallery={() => dialogs.set("gallery", true)} onOpen={openProject} onSave={saveToFile} />
+      <Topbar workspace={showOutput ? "output" : showData ? "data" : workspace} onWorkspace={(tab) => { if (tab === "data") { setShowData(true); setShowOutput(false); setSelectedIds([]); } else if (tab === "output") { setShowOutput(true); setShowData(false); setSelectedIds([]); } else { setShowData(false); setShowOutput(false); switchWorkspace(tab); } }} onPrint={printNow} onHelp={() => dialogs.set("help", true)} name={docName} onName={setDocName} saveState={saveState} onNew={() => dialogs.set("newProject", true)} onGallery={() => dialogs.set("gallery", true)} onOpen={openProject} onSave={saveToFile} onSaveDrive={saveToDriveNow} onOpenDrive={() => setDriveOpen(true)} />
 
       {showData && (
         <main className="workspace">
@@ -892,6 +896,7 @@ function App() {
         return <CodeWizard initial={target.code} columns={fields} records={activeRecords} hasLogo={!!target.assetId} onCancel={() => setCodeWizardId(null)}
           onDone={(spec) => { const bar = spec.symbology === "code128"; updateItem(target.id, { code: spec, name: bar ? "Barcode" : "QR code", ...(bar && target.w === target.h ? { w: 2.2, h: 0.7 } : {}), ...(!bar && target.w > target.h * 1.3 ? { w: target.h, h: target.h } : {}) }); setCodeWizardId(null); }} />;
       })()}
+      {driveOpen && <DriveOpenDialog onCancel={() => setDriveOpen(false)} onOpen={(file) => { setDriveOpen(false); void openProject(file); }} />}
       {dialogs.save && <SaveDialog pictureCount={library.assets.length} size={embeddedSize(library.assets, library.blobOf)} fileName={projectFileName(docName)} onSave={writeFile} onCancel={() => dialogs.set("save", false)} />}
       {dialogs.welcome && <WelcomeDialog onClose={() => dialogs.set("welcome", false)} onGo={(place) => { if (place === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(place); } }} />}
       {dialogs.help && <HelpDialog topic={helpTopic} onClose={() => { setHelpTopic(undefined); dialogs.set("help", false); }} onReplayWelcome={() => { dialogs.set("help", false); dialogs.set("welcome", true); }} onStartTour={(id) => { dialogs.set("help", false); if (id === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(id); } window.setTimeout(() => setTour(id), 350); }} />}
