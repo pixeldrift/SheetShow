@@ -1,3 +1,4 @@
+import stockData from "../data/avery-stock.json";
 import type { DesignItem, LabelPreset, RecordMeta, RecordRow } from "../types";
 import { mergeMapped, mergeText, specialValues } from "./merge";
 
@@ -52,29 +53,32 @@ export function isPlaceholderData(rows: RecordRow[]): boolean {
 /** True while the design is still the built-in sample card. */
 export const isPlaceholderDesign = (items: DesignItem[]) => items.length === 0 || JSON.stringify(items) === JSON.stringify(starterItems);
 
-const preset = (code: string, name: string, width: number, height: number, columns: number, rows: number, gapX: number, gapY: number, marginX: number, marginY: number): LabelPreset =>
-  ({ code, name, width, height, columns, rows, gapX, gapY, marginX, marginY });
+type StockRow = { code: string; category: string; name: string; perSheet: number; shape: string; pageWidth: number; pageHeight: number; columns: number; rows: number; width: number; height: number; marginX: number; marginY: number; pitchX: number; pitchY: number; cornerRadius?: number; alsoSoldAs: string[] };
+const r4 = (n: number) => Math.round(n * 10000) / 10000;
 
-export const averyPresets: LabelPreset[] = [
-  preset("5160", "Address labels · 30 per sheet", 2.625, 1, 3, 10, 0.125, 0, 0.1875, 0.5),
-  preset("5161", "Address labels · 20 per sheet", 4, 1, 2, 10, 0.1875, 0, 0.15625, 0.5),
-  preset("5162", "Address labels · 14 per sheet", 4, 1.333, 2, 7, 0.1875, 0.167, 0.15625, 0.5),
-  preset("5163", "Shipping labels · 10 per sheet", 4, 2, 2, 5, 0.1875, 0, 0.15625, 0.5),
-  preset("5164", "Shipping labels · 6 per sheet", 4, 3.333, 2, 3, 0.1875, 0.167, 0.15625, 0.5),
-  preset("5167", "Return address · 80 per sheet", 1.75, 0.5, 4, 20, 0.125, 0, 0.25, 0.5),
-  preset("5260", "Easy Peel address · 30 per sheet", 2.625, 1, 3, 10, 0.125, 0, 0.1875, 0.5),
-  preset("8160", "Inkjet address · 30 per sheet", 2.625, 1, 3, 10, 0.125, 0, 0.1875, 0.5),
-  preset("8161", "Inkjet address · 20 per sheet", 4, 1, 2, 10, 0.1875, 0, 0.15625, 0.5),
-  preset("8162", "Inkjet address · 14 per sheet", 4, 1.333, 2, 7, 0.1875, 0.167, 0.15625, 0.5),
-  preset("8163", "Inkjet shipping · 10 per sheet", 4, 2, 2, 5, 0.1875, 0, 0.15625, 0.5),
-  preset("8164", "Inkjet shipping · 6 per sheet", 4, 3.333, 2, 3, 0.1875, 0.167, 0.15625, 0.5),
-  preset("5195", "File folder labels · 60 per sheet", 0.667, 3.438, 3, 20, 0.125, 0, 0.25, 0.25),
-  preset("5390", "Name badges · 8 per sheet", 3.375, 2.333, 2, 4, 0.25, 0.25, 0.625, 0.5),
-  preset("5392", "Name badges · 8 per sheet", 3.5, 2.25, 2, 4, 0.25, 0.25, 0.5, 0.75),
-  preset("8371", "Business cards · 10 per sheet", 3.5, 2, 2, 5, 0.25, 0, 0.5, 0.5),
-  preset("8871", "Business cards · 10 per sheet", 3.5, 2, 2, 5, 0.25, 0, 0.5, 0.5),
-  preset("22806", "Shipping labels · 10 per sheet", 4, 2, 2, 5, 0.1875, 0, 0.15625, 0.5),
-];
+/**
+ * Label sheets measured from Avery's own published template PDFs (see scripts/avery/build_stock.py and src/data/avery-stock.json).
+ * Products with identical geometry are one entry; their other numbers are its aliases ("also sold as").
+ */
+function buildStock(rows: StockRow[]): LabelPreset[] {
+  const groups = new Map<string, LabelPreset>();
+  for (const t of rows) {
+    if (t.pageWidth < 8.5 || t.pageHeight < 8.5 || t.code === "5361") continue; // continuous or odd-sized pages are not letter sheets
+    const key = [t.pageWidth, t.pageHeight, t.columns, t.rows, t.width, t.height, t.marginX, t.marginY, t.pitchX, t.pitchY, t.shape].join("|");
+    const found = groups.get(key);
+    const also = [t.code, ...t.alsoSoldAs];
+    if (found) { found.aliases = [...new Set([...(found.aliases ?? []), ...also])].filter((c) => c !== found.code); continue; }
+    groups.set(key, {
+      code: t.code, name: `${t.name} · ${t.columns * t.rows} per sheet`, width: t.width, height: t.height, columns: t.columns, rows: t.rows,
+      gapX: r4(Math.max(0, t.pitchX - t.width)), gapY: r4(Math.max(0, t.pitchY - t.height)), marginX: t.marginX, marginY: t.marginY,
+      pageWidth: t.pageWidth, pageHeight: t.pageHeight, shape: t.shape === "round" ? "round" : "rect", cornerRadius: t.cornerRadius, category: t.category,
+      aliases: also.filter((c) => c !== t.code),
+    });
+  }
+  return [...groups.values()];
+}
+
+export const averyPresets: LabelPreset[] = buildStock(stockData.templates as StockRow[]);
 
 /** Automatic fields that are computed rather than read from the data source. */
 export const specialFields = [

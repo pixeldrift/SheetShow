@@ -25,7 +25,7 @@ export const paperLabel = (p: Paper) => `${p.name} (${sizeText(p.width, p.height
 export const wholePage = (width: number, height: number, base: Sheet): Sheet => ({ ...base, pageWidth: width, pageHeight: height, columns: 1, rows: 1, gapX: 0, gapY: 0, marginX: 0, marginY: 0 });
 
 /** The page layout for a label stock sheet. */
-export const stockSheet = (preset: LabelPreset, base: Sheet): Sheet => ({ ...base, pageWidth: 8.5, pageHeight: 11, columns: preset.columns, rows: preset.rows, gapX: preset.gapX, gapY: preset.gapY, marginX: preset.marginX, marginY: preset.marginY });
+export const stockSheet = (preset: LabelPreset, base: Sheet): Sheet => ({ ...base, pageWidth: preset.pageWidth ?? 8.5, pageHeight: preset.pageHeight ?? 11, columns: preset.columns, rows: preset.rows, gapX: preset.gapX, gapY: preset.gapY, marginX: preset.marginX, marginY: preset.marginY });
 
 /** A letter page with as many copies of a w × h item as fit (or a page the size of the item when it is bigger than a letter sheet). */
 export function customSheet(width: number, height: number, base: Sheet): Sheet {
@@ -36,7 +36,7 @@ export function customSheet(width: number, height: number, base: Sheet): Sheet {
 
 /** What the current template and page layout are, in words: a label stock, a paper size, or custom. */
 export function describeSize(width: number, height: number, sheet: Sheet): { title: string; detail: string; kind: "stock" | "paper" | "custom" } {
-  const stock = sheet.placements ? undefined : averyPresets.find((p) => near(p.width, width) && near(p.height, height) && p.columns === sheet.columns && p.rows === sheet.rows && near(p.gapX, sheet.gapX) && near(p.gapY, sheet.gapY) && near(p.marginX, sheet.marginX) && near(p.marginY, sheet.marginY) && near(8.5, sheet.pageWidth) && near(11, sheet.pageHeight));
+  const stock = sheet.placements ? undefined : averyPresets.find((p) => near(p.width, width) && near(p.height, height) && p.columns === sheet.columns && p.rows === sheet.rows && near(p.gapX, sheet.gapX) && near(p.gapY, sheet.gapY) && near(p.marginX, sheet.marginX) && near(p.marginY, sheet.marginY) && near(p.pageWidth ?? 8.5, sheet.pageWidth) && near(p.pageHeight ?? 11, sheet.pageHeight));
   if (stock) return { title: `Avery ${stock.code}`, detail: stock.name, kind: "stock" };
   const paper = paperMatch(width, height);
   const count = sheet.placements?.length ?? sheet.columns * sheet.rows;

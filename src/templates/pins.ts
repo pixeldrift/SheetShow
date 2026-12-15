@@ -43,4 +43,5 @@ const preset = (size: PinSize): TemplatePreset => {
   };
 };
 
-export const PIN_PRESETS: TemplatePreset[] = PIN_SIZES.map(preset);
+/** One button in the gallery (the others only differ in size: pick a size under Button pins in the template settings). */
+export const PIN_PRESETS: TemplatePreset[] = PIN_SIZES.filter((s) => s.face === 2.25).map(preset);

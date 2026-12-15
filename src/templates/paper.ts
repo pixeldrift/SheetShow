@@ -278,4 +278,38 @@ const libraryLabel: TemplatePreset = {
   },
 };
 
-export const PAPER_PRESETS: TemplatePreset[] = [idCard, studentId, libraryLabel, ticket, thankYou, placeCard, transfer];
+/* ── Banner: one big design cut across several taped-together pages (the old Print Shop banner) ── */
+const BANNER_W = 50, BANNER_H = 8;
+/** A row of dots along a line, alternating two colors: made with the linear Repeater. */
+const dots = (id: string, y: number, a: string, b: string): DesignItem =>
+  ({ id, type: "repeater", x: 0.4, y, w: BANNER_W - 0.8, h: 0.42, fill: a, stroke: "none", name: "Border dots", visible: true, repeater: { mode: "linear", shape: "circle", place: "even", count: 62, inner: 0, fill2: b } });
+/** A sunburst of pie slices made with the radial Repeater, with a white disc and a star in the middle. */
+const burst = (id: string, x: number): DesignItem[] => [
+  { id, type: "repeater", x, y: 1.5, w: 5, h: 5, fill: "#ff8a65", stroke: "none", name: "Sunburst", visible: true, repeater: { mode: "radial", shape: "wedge", count: 16, inner: 0, gap: 0.03, fill2: "#ffc857" } },
+  box(`${id}disc`, x + 1.2, 2.7, 2.6, 2.6, "#fff8ec", { radius: 50, radiusUnit: "pct", name: "Sunburst center" }),
+  text(`${id}star`, x + 1.2, 3.05, 2.6, 1.9, "★", { fontSize: 96, color: "#ff8a65", align: "center", weight: 400 }),
+];
+const bannerItems = (): DesignItem[] => [
+  box("bg", 0, 0, BANNER_W, BANNER_H, "#fff8ec"),
+  dots("top", 0.4, "#ff8a65", "#ffc857"),
+  dots("bottom", BANNER_H - 0.82, "#2a9d8f", "#ffc857"),
+  ...burst("l", 1.2),
+  ...burst("r", BANNER_W - 6.2),
+  text("message", 8, 1.0, 34, 3.9, "Happy Birthday", { fontFamily: "Pacifico", fontSize: 200, weight: 400, color: "#d1495b", align: "center", autoFit: "width", minFontSize: 40 }),
+  text("sub", 8, 5.0, 34, 1.9, "Let’s celebrate!", { fontFamily: "Fredoka", fontSize: 100, weight: 600, color: "#1d6f66", align: "center", caps: true, letterSpacing: 60, autoFit: "width", minFontSize: 30 }),
+];
+const banner: TemplatePreset = {
+  id: "banner", name: "Banner (cut across several pages)",
+  description: "A single party banner, 50 inches wide and 8 inches tall, with a dotted border and sunbursts made with the Repeater. Change the words to anything (Congratulations, Welcome Home…); it has no data link. It is cut into five landscape Letter pages with a half-inch overlap. Print them, trim along the guides, and tape them together. Page layout shows how it is tiled.",
+  stock: "50 × 8 in banner · 5 landscape Letter pages",
+  project: {
+    version: 1, name: "Birthday banner", fileName: "",
+    records: rows([], [[]]),
+    template: { width: BANNER_W, height: BANNER_H },
+    sheet: sheet({ pageWidth: 11, pageHeight: 8.5, marginX: 0.25, marginY: 0.25, tile: { overlap: 0.5, marks: true } }),
+    fonts: [{ family: "Pacifico", source: "google" }, { family: "Fredoka", source: "google" }],
+    items: bannerItems(),
+  },
+};
+
+export const PAPER_PRESETS: TemplatePreset[] = [idCard, studentId, libraryLabel, ticket, thankYou, placeCard, transfer, banner];

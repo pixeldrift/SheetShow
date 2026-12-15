@@ -10,7 +10,7 @@ import { FINISHES, type Finish } from "../../lib/finish";
 import { NO_MIXED } from "./types";
 import type { TextSel } from "./types";
 
-export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, onTemplateRound, templateFinish, onTemplateFinish, templateMaterial, onTemplateMaterial, templateGlossy, onTemplateGlossy, templateRadius, onTemplateRadius, onPreset, onPin, variants, sheet }: Props) {
+export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, scaleWithSize, onScaleWithSize, onTemplateRound, templateFinish, onTemplateFinish, templateMaterial, onTemplateMaterial, templateGlossy, onTemplateGlossy, templateRadius, onTemplateRadius, onPreset, onPin, variants, sheet }: Props) {
   const round = useCardShape() === "round";
   return (
     <>
@@ -21,6 +21,8 @@ export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo,
           <Pair label={round ? "Diameter" : "Width"}><NumberField value={templateWidth} min={0.1} step={0.05} unit="in" onChange={(n) => onTemplateSize(n, round ? n : templateHeight)} /></Pair>
           {!round && <Pair label="Height"><NumberField value={templateHeight} min={0.1} step={0.05} unit="in" onChange={(n) => onTemplateSize(templateWidth, n)} /></Pair>}
         </div>
+        <label className="check-row"><input type="checkbox" checked={scaleWithSize} onChange={(e) => onScaleWithSize(e.target.checked)} /><span>Scale the design with the size</span></label>
+        <p className="hint">{scaleWithSize ? "Changing the width or height resizes everything on the template with it (text, shapes, borders, margins), keeping the proportions." : "Changing the width or height leaves the objects as they are."}</p>
         {round && <p className="hint first">{Number((templateWidth * 25.4).toFixed(1))} mm across. Button machines usually quote metric sizes: 25, 32, 37, 58 and 75 mm.</p>}
         <label className="check-row"><input type="checkbox" checked={round} onChange={(e) => onTemplateRound(e.target.checked)} /><span>Round (a circle, for button pins)</span></label>
         <Pair label="Physical look">

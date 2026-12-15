@@ -21,11 +21,11 @@ export const finishLabel = (f: Finish) => FINISHES.find((x) => x.id === f)?.labe
 export const finishOf = (template: Pick<Template, "finish" | "shape">): Finish => template.finish ?? (template.shape === "round" ? "button" : "plain");
 
 /** A reasonable finish for an Avery sheet, from what it is for. */
-export function finishFor(preset: Pick<LabelPreset, "name">): Finish {
-  const n = preset.name.toLowerCase();
+export function finishFor(preset: Pick<LabelPreset, "name"> & { category?: string }): Finish {
+  const n = `${preset.name} ${preset.category ?? ""}`.toLowerCase();
   if (/badge/.test(n)) return "badge";
-  if (/card/.test(n)) return "card";
-  if (/label|address|shipping/.test(n)) return "sticker";
+  if (/card|ticket|postcard/.test(n)) return "card";
+  if (/label|address|shipping|sticker|file folder/.test(n)) return "sticker";
   return "plain";
 }
 

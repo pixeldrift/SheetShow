@@ -26,7 +26,7 @@ test("a round template is a button unless told otherwise, and every Avery sheet 
   assert.equal(finishOf({ shape: "round" }), "button");
   assert.equal(finishOf({ shape: "round", finish: "sticker" }), "sticker");
   assert.equal(finishOf({}), "plain");
-  const by = Object.fromEntries(averyPresets.map((p) => [p.code, finishFor(p)]));
+  const by = Object.fromEntries(averyPresets.flatMap((p) => [p.code, ...(p.aliases ?? [])].map((c) => [c, finishFor(p)])));
   assert.equal(by["5390"], "badge");
   assert.equal(by["8371"], "card");
   assert.equal(by["5160"], "sticker");
