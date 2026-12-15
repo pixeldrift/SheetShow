@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Link2, Link2Off, RotateCw, Search, X } from "lucide-react";
-import { DEFAULT_NAME } from "../lib/document";
+const NEW_NAME = "My new design";
 import type { LabelPreset, Sheet } from "../types";
 import { averyPresets } from "../lib/data";
 import { PAPER_SIZES, customSheet, paperLabel, paperMatch, sizeText, stockSheet, wholePage, type Paper } from "../lib/papers";
@@ -22,7 +22,7 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
   const [height, setHeight] = useState(letter.height);
   const [choice, setChoice] = useState<Choice>({ kind: "paper", paper: letter });
   const [locked, setLocked] = useState(false);
-  const [name, setName] = useState(DEFAULT_NAME);
+  const [name, setName] = useState(NEW_NAME);
   const [query, setQuery] = useState("");
   useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); }; window.addEventListener("keydown", esc); return () => window.removeEventListener("keydown", esc); }, [onCancel]);
 
@@ -59,7 +59,7 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
     <div className="dialog-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
       <div className="dialog new-dialog" role="dialog" aria-modal="true" aria-labelledby="new-title">
         <div className="dialog-head">
-          <div><h2 id="new-title">New blank project</h2><p>Start with a blank design. Pick a size, or type your own.</p></div>
+          <div><h2 id="new-title">New blank project</h2></div>
           <button className="icon-button" aria-label="Cancel" onClick={onCancel}><X size={17} /></button>
         </div>
         <div className="dialog-body" data-scroll>
@@ -75,11 +75,10 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
               <button type="button" className={locked ? "link-toggle on" : "link-toggle"} aria-pressed={locked} aria-label="Lock aspect ratio" title={locked ? "Aspect ratio locked" : "Lock aspect ratio"} onClick={() => setLocked((v) => !v)}>{locked ? <Link2 size={18} /> : <Link2Off size={18} />}</button>
             </div>
             <div className="new-size-preview">
-              <div className="shape" aria-hidden="true"><div style={{ width: box.w, height: box.h }} /></div>
-              <div className="turn">
-                <button type="button" className="icon-toggle" aria-label="Swap width and height" title="Swap width and height" onClick={swap}><RotateCw size={15} /></button>
-                <small>{width === height ? "Square" : width > height ? "Landscape" : "Portrait"}</small>
-              </div>
+              <div className="shape"><div style={{ width: box.w, height: box.h }}>
+                <button type="button" className="turn-button" aria-label="Swap width and height" title="Swap width and height" onClick={swap}><RotateCw size={15} /></button>
+              </div></div>
+              <small className="orientation">{width === height ? "Square" : width > height ? "Landscape" : "Portrait"}</small>
             </div>
           </div>
 
