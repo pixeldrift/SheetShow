@@ -75,9 +75,9 @@ export type DesignItem = {
   fallbackAssetId?: string;
   /** Manual per-record choices for a data-driven picture, keyed by record id. */
   overrides?: Record<string, string>;
-  /** Corner radius: a percentage of the shorter side (50 = fully round) or CSS pixels, per `radiusUnit` (default %). */
+  /** Corner radius: a percentage of the shorter side (50 = fully round) CSS pixels, or inches, per `radiusUnit` (default %). */
   radius?: number;
-  radiusUnit?: "pct" | "px";
+  radiusUnit?: "pct" | "px" | "in";
   /** Individual corners (top-left, top-right, bottom-right, bottom-left) in the same unit; overrides `radius`. */
   radii?: [number, number, number, number];
   /** Frame / border thickness in points. */

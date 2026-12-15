@@ -5,7 +5,7 @@ export type Radii = [number, number, number, number];
 /** Corner radii in px for a w × h box, each limited to half the shorter side. */
 export function cornerRadii(item: DesignItem, w: number, h: number): Radii {
   const max = Math.min(w, h) / 2;
-  const toPx = (v: number) => Math.min(max, Math.max(0, item.radiusUnit === "px" ? v : (Math.min(w, h) * v) / 100));
+  const toPx = (v: number) => Math.min(max, Math.max(0, item.radiusUnit === "px" ? v : item.radiusUnit === "in" ? v * 96 : (Math.min(w, h) * v) / 100));
   const r = item.radius ?? 0;
   const base = item.radii ?? [r, r, r, r];
   return base.map(toPx) as Radii;
@@ -19,9 +19,13 @@ export function roundedRectPath(x: number, y: number, w: number, h: number, [tl,
 }
 
 /** Converts a radius value between units so a shape keeps its look when the unit is switched. */
-export function convertRadius(value: number, from: "pct" | "px", to: "pct" | "px", sidePx: number): number {
+export type RadiusUnit = "pct" | "px" | "in";
+export function convertRadius(value: number, from: RadiusUnit, to: RadiusUnit, sidePx: number): number {
   if (from === to) return value;
-  return to === "px" ? Math.round((value / 100) * sidePx * 10) / 10 : Math.min(50, Math.round((value / Math.max(1, sidePx)) * 1000) / 10);
+  const px = from === "pct" ? (value / 100) * sidePx : from === "in" ? value * 96 : value;
+  if (to === "px") return Math.round(px * 10) / 10;
+  if (to === "in") return Math.round((px / 96) * 1000) / 1000;
+  return Math.min(50, Math.round((px / Math.max(1, sidePx)) * 1000) / 10);
 }
 
 /** Padding (inches) as top, right, bottom, left. */

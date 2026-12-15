@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, Check, Search, X } from "lucide-react";
+import { Check, Lock, RotateCw, Search, Unlock, X } from "lucide-react";
 import type { LabelPreset, Sheet } from "../types";
 import { averyPresets } from "../lib/data";
 import { PAPER_SIZES, customSheet, paperLabel, paperMatch, sizeText, stockSheet, wholePage, type Paper } from "../lib/papers";
@@ -16,12 +16,13 @@ type Props = {
 
 /** Asks how big the new design is: a paper size, a label or card stock, or your own numbers. Typing a number turns the choice into Custom (or the paper it happens to match). */
 export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
-  const [width, setWidth] = useState(3.5);
-  const [height, setHeight] = useState(2);
-  const [choice, setChoice] = useState<Choice>({ kind: "stock", preset: averyPresets.find((p) => p.code === "8371") ?? averyPresets[0] });
+  const letter = PAPER_SIZES.find((p) => p.id === "letter") ?? PAPER_SIZES[0];
+  const [width, setWidth] = useState(letter.width);
+  const [height, setHeight] = useState(letter.height);
+  const [choice, setChoice] = useState<Choice>({ kind: "paper", paper: letter });
+  const [locked, setLocked] = useState(false);
   const [query, setQuery] = useState("");
   useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); }; window.addEventListener("keydown", esc); return () => window.removeEventListener("keydown", esc); }, [onCancel]);
-  useEffect(() => { if (choice.kind === "stock") { setWidth(choice.preset.width); setHeight(choice.preset.height); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pickPaper = (paper: Paper) => { setChoice({ kind: "paper", paper }); setWidth(paper.width); setHeight(paper.height); };
   const pickStock = (preset: LabelPreset) => { setChoice({ kind: "stock", preset }); setWidth(preset.width); setHeight(preset.height); };
@@ -31,6 +32,11 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
     setChoice(paper ? { kind: "paper", paper: { ...paper, width: w, height: h } } : { kind: "custom" });
   };
   const swap = () => typed(height, width);
+  // With the ratio locked, changing one side moves the other to match.
+  const ratio = width / height;
+  const typedWidth = (n: number) => typed(n, locked ? Math.round((n / ratio) * 1000) / 1000 : height);
+  const typedHeight = (n: number) => typed(locked ? Math.round(n * ratio * 1000) / 1000 : width, n);
+  const box = (() => { const k = 84 / Math.max(width, height); return { w: Math.max(6, width * k), h: Math.max(6, height * k) }; })();
 
   const heading = useMemo(() => {
     if (choice.kind === "stock") return { title: `Avery ${choice.preset.code}`, detail: `${choice.preset.name} · ${sizeText(choice.preset.width, choice.preset.height)}` };
@@ -51,16 +57,22 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
     <div className="dialog-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
       <div className="dialog new-dialog" role="dialog" aria-modal="true" aria-labelledby="new-title">
         <div className="dialog-head">
-          <div><h2 id="new-title">New project</h2><p>Start with a blank design. Pick a size, or type your own.</p></div>
+          <div><h2 id="new-title">New blank project</h2><p>Start with a blank design. Pick a size, or type your own.</p></div>
           <button className="icon-button" aria-label="Cancel" onClick={onCancel}><X size={17} /></button>
         </div>
         <div className="dialog-body" data-scroll>
           <div className={`size-summary ${choice.kind}`} aria-live="polite"><strong>{heading.title}</strong><small>{heading.detail}</small></div>
-          <div className="two-col new-size">
-            <Pair label="Width (in)"><NumberField value={width} min={0.1} step={0.05} places={3} onChange={(n) => typed(n, height)} /></Pair>
-            <Pair label="Height (in)"><NumberField value={height} min={0.1} step={0.05} places={3} onChange={(n) => typed(width, n)} /></Pair>
+          <div className="new-size">
+            <div className="new-size-fields">
+              <Pair label="Width (in)"><NumberField value={width} min={0.1} step={0.05} places={3} onChange={typedWidth} /></Pair>
+              <Pair label="Height (in)"><NumberField value={height} min={0.1} step={0.05} places={3} onChange={typedHeight} /></Pair>
+              <div className="new-size-tools">
+                <button type="button" className={locked ? "icon-toggle active" : "icon-toggle"} aria-pressed={locked} aria-label="Lock aspect ratio" title="Lock aspect ratio" onClick={() => setLocked((v) => !v)}>{locked ? <Lock size={17} /> : <Unlock size={17} />}</button>
+                <button type="button" className="icon-toggle" aria-label="Swap width and height" title="Swap width and height" onClick={swap}><RotateCw size={17} /></button>
+              </div>
+            </div>
+            <div className="new-size-preview" aria-hidden="true"><div style={{ width: box.w, height: box.h }} /><small>{Number((width / height).toFixed(2))} : 1</small></div>
           </div>
-          <button className="link-button swap-size" onClick={swap}><ArrowLeftRight size={13} /> Turn it sideways</button>
 
           <h3 className="new-group">PAPER AND CARDS</h3>
           <div className="paper-grid">

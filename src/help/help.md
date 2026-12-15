@@ -2,7 +2,7 @@
 
 SheetShow turns a spreadsheet into printed labels, cards, badges and tags. You design **one** card (or label, or badge), connect parts of it to your data, and SheetShow fills in a copy for every record and lays the copies out on sheets.
 
-> New here? Open the **Project menu** (the pill at the top left) and choose **New project** for a blank design (you pick a paper size, a label stock, or your own size) or **New from template…** to start from a ready-made business card, address label, conference badge, cage card or price tag.
+> New here? Open the **Project menu** (the pill at the top left) and choose **New blank project** for a blank design (you pick a paper size, a label stock, or your own size) or **New from template…** to start from a ready-made business card, address label, conference badge, cage card or price tag.
 
 ## The four views
 
@@ -13,7 +13,7 @@ The tabs at the top switch between four views of the same project.
 - **Page layout**: how cards (copies of the template) are arranged on sheets of paper. This is where you pick your label stock, preview every sheet and print.
 - **Output**: everything that will print, together. Every sheet appears as a thumbnail, grouped by record and labeled with its page template and records, under a one-line summary of what prints. Search for a person's sheets, show just one page template, tap a sheet to open it in Page layout, and print from here.
 
-The **Project menu** (a pill with an arrow, left of the tabs) is different: it isn't a view. It holds New project, New from template, Open and Save.
+The **Project menu** (a pill with an arrow, left of the tabs) is different: it isn't a view. It holds New blank project, New from template, Open and Save.
 
 ## Quick start
 

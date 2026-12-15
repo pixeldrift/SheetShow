@@ -16,6 +16,8 @@ import { smartSnap, type SnapLine, type SnapOptions } from "../lib/smartSnap";
 type Handle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
 const HANDLES: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 const BASE_ANGLE: Record<Handle, number> = { e: 0, se: 45, s: 90, sw: 135, w: 180, nw: 225, n: 270, ne: 315 };
+/** A circular arrow, so the rotation handle reads as "turn" rather than "grab". */
+const ROTATE_CURSOR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#fff" stroke-width="4.5"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3.5v4.5h-4.5"/></g><g stroke="#2b2f2c" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3.5v4.5h-4.5"/></g></svg>')}") 12 12, alias`;
 /** Resize cursor that follows the item's rotation. */
 const cursorFor = (handle: Handle, rotation: number) =>
   (["ew-resize", "nwse-resize", "ns-resize", "nesw-resize"] as const)[((Math.round(((BASE_ANGLE[handle] + rotation) % 180 + 180) % 180 / 45)) % 4)];
@@ -333,9 +335,11 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
     // Work in the item's own (unrotated) frame, keeping the corner/edge opposite the handle fixed on screen.
     const theta = (rotation * Math.PI) / 180, cos = Math.cos(theta), sin = Math.sin(theta);
     const lx = dx * cos + dy * sin, ly = -dx * sin + dy * cos;
-    let w = box.w + (handle.includes("e") ? lx : handle.includes("w") ? -lx : 0);
-    let h = box.h + (handle.includes("s") ? ly : handle.includes("n") ? -ly : 0);
-    if (d.keepAspect) {
+    // Hold Alt (Option) to resize from the center; hold Shift on a corner to keep the proportions.
+    const fromCenter = event.altKey, keepAspect = d.keepAspect || (event.shiftKey && handle.length === 2), grow = fromCenter ? 2 : 1;
+    let w = box.w + grow * (handle.includes("e") ? lx : handle.includes("w") ? -lx : 0);
+    let h = box.h + grow * (handle.includes("s") ? ly : handle.includes("n") ? -ly : 0);
+    if (keepAspect) {
       const factor = Math.max(w / box.w, h / box.h);
       w = box.w * factor; h = box.h * factor;
     }
@@ -343,9 +347,9 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
     const anchor = (width: number, height: number) => ({ x: handle.includes("e") ? -width / 2 : handle.includes("w") ? width / 2 : 0, y: handle.includes("s") ? -height / 2 : handle.includes("n") ? height / 2 : 0 });
     const turn = (p: { x: number; y: number }) => ({ x: p.x * cos - p.y * sin, y: p.x * sin + p.y * cos });
     const before = turn(anchor(box.w, box.h)), after = turn(anchor(w, h));
-    const cx = box.x + box.w / 2 + before.x - after.x, cy = box.y + box.h / 2 + before.y - after.y;
+    const cx = fromCenter ? box.x + box.w / 2 : box.x + box.w / 2 + before.x - after.x, cy = fromCenter ? box.y + box.h / 2 : box.y + box.h / 2 + before.y - after.y;
     let x = cx - w / 2, y = cy - h / 2;
-    if (snap && !d.keepAspect && !rotation && !event.ctrlKey && !event.metaKey) {
+    if (snap && !keepAspect && !fromCenter && !rotation && !event.ctrlKey && !event.metaKey) {
       // Only the edges being dragged snap: to other objects, the page and guides, else to the grid when it is showing.
       const use = { x: handle.includes("e") ? [2] : handle.includes("w") ? [0] : [], y: handle.includes("s") ? [2] : handle.includes("n") ? [0] : [] };
       const r = smartSnap({ x, y, w, h }, d.targets, guideLines, reach, use);
@@ -488,7 +492,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
           <g>
             <rect x={x} y={y} width={w} height={h} fill="none" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
             <line x1={x + w / 2} y1={y} x2={x + w / 2} y2={y - reach} stroke={sel} strokeWidth={1.2 / zoom} pointerEvents="none" />
-            <g onPointerDown={(event) => startRotateGroup(event, group)} style={{ cursor: "grab", touchAction: "none" }}>
+            <g onPointerDown={(event) => startRotateGroup(event, group)} style={{ cursor: ROTATE_CURSOR, touchAction: "none" }}>
               <circle cx={x + w / 2} cy={y - reach} r={hit / 2} fill="transparent" />
               <circle cx={x + w / 2} cy={y - reach} r={visual * 0.62} fill="#fff" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
             </g>
@@ -523,7 +527,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         return (
           <g transform={`translate(${single.x * PX_PER_IN} ${single.y * PX_PER_IN}) rotate(${rotation} ${w / 2} ${h / 2})`}>
             <line x1={w / 2} y1={0} x2={w / 2} y2={-reach} stroke={sel} strokeWidth={1.2 / zoom} pointerEvents="none" />
-            <g onPointerDown={(event) => startRotate(event, single)} style={{ cursor: "grab", touchAction: "none" }}>
+            <g onPointerDown={(event) => startRotate(event, single)} style={{ cursor: ROTATE_CURSOR, touchAction: "none" }}>
               <circle cx={w / 2} cy={-reach} r={hit / 2} fill="transparent" />
               <circle cx={w / 2} cy={-reach} r={visual * 0.62} fill="#fff" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
             </g>

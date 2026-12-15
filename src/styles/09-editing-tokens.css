@@ -95,14 +95,21 @@ html,body{touch-action:manipulation}
 .size-summary strong{font:700 14px Manrope,sans-serif;color:#46564c}
 .size-summary small{font-size:11px;color:#78847a}
 .size-summary.custom strong{color:#b86e46}
-.new-size{margin-bottom:6px}
+.new-size{display:grid;grid-template-columns:minmax(0,1fr) 108px;gap:12px;align-items:stretch;margin-bottom:10px}
+.new-size-fields{display:flex;flex-direction:column;gap:8px}
+.new-size-tools{display:flex;gap:8px}
+.icon-toggle{width:44px;height:44px;display:grid;place-items:center;border:1px solid #e3e5de;border-radius:9px;background:#fff;color:#6f7d73}
+.icon-toggle.active{background:#fceee3;border-color:#e9b894;color:#b86e46}
+.new-size-preview{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#f4f6f1;border:1px solid var(--line);border-radius:10px;min-height:120px}
+.new-size-preview div{background:#fff;border:1.5px solid #d17c4b;border-radius:2px;box-shadow:0 2px 6px #28382d1f}
+.new-size-preview small{font-size:10px;color:#8f968d}
 .swap-size{display:inline-flex;align-items:center;gap:6px;margin-bottom:4px}
 .new-group{margin:16px 0 8px;font-size:10px;letter-spacing:.8px;color:#9aa198;font-weight:700;display:flex;justify-content:space-between}
 .paper-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
 .paper-chip{position:relative;display:flex;flex-direction:column;gap:1px;align-items:flex-start;padding:8px 10px;border:1px solid #e3e5de;border-radius:9px;background:#fff;text-align:left;color:#59685e}
 .paper-chip strong{font-size:12px}.paper-chip small{font-size:10px;color:#9aa198}
 .paper-chip svg{position:absolute;top:8px;right:8px;color:#b86e46}
-.paper-chip.selected{background:#fffaf6;border-color:#e9b894}
+.paper-chip.selected{background:#d77d4e;border-color:#d77d4e;color:#fff}.paper-chip.selected small,.paper-chip.selected svg{color:#fff}
 .stock-list{display:flex;flex-direction:column;margin-top:8px;max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:9px}
 .drawer-toggle.left{left:16px;border-left:0;border-radius:0 8px 8px 0}
 .drawer-toggle.right{right:16px;border-right:0;border-radius:8px 0 0 8px}

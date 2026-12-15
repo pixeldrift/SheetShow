@@ -207,15 +207,15 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
   const hasStroke = !!item.stroke && item.stroke !== "none";
   const unit = item.radiusUnit ?? "pct";
   const sidePx = Math.min(item.w, item.h) * 96;
-  const max = unit === "pct" ? 50 : Math.max(1, Math.floor(sidePx / 2));
+  const max = unit === "pct" ? 50 : unit === "in" ? Math.round((sidePx / 2 / 96) * 100) / 100 : Math.max(1, Math.floor(sidePx / 2));
   const radii = item.radii ?? ([item.radius ?? 0, item.radius ?? 0, item.radius ?? 0, item.radius ?? 0] as const);
   const mixed = !!item.radii && !item.radii.every((r) => r === item.radii![0]);
   const paddings = paddingsOf(item);
   const mixedPad = !!item.paddings && !item.paddings.every((v) => v === item.paddings![0]);
   const hasBackground = item.type === "rect" || item.type === "text";
   const label = item.type === "image" ? "BORDER & CORNERS" : item.type === "text" ? "BOX" : "APPEARANCE";
-  const radiusStep = unit === "pct" ? 1 : 0.5;
-  const setUnit = (next: "pct" | "px") => {
+  const radiusStep = unit === "pct" ? 1 : unit === "in" ? 0.01 : 0.5;
+  const setUnit = (next: "pct" | "px" | "in") => {
     if (next === unit) return;
     patch({
       radiusUnit: next,
@@ -288,6 +288,7 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
             <span className="seg-mini" role="group" aria-label="Rounding unit">
               <button className={unit === "pct" ? "active" : ""} aria-pressed={unit === "pct"} onClick={() => setUnit("pct")}>%</button>
               <button className={unit === "px" ? "active" : ""} aria-pressed={unit === "px"} onClick={() => setUnit("px")}>px</button>
+              <button className={unit === "in" ? "active" : ""} aria-pressed={unit === "in"} onClick={() => setUnit("in")}>in</button>
             </span>
             <button type="button" className="twirl-button" aria-expanded={corners} aria-label="Rounding for each corner" title="Rounding for each corner" onClick={() => setCorners((o) => !o)}><ChevronRight size={13} style={{ transform: corners ? "rotate(90deg)" : undefined }} /></button>
           </div>
@@ -295,7 +296,7 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
           {corners && (
             <div className="corner-grid">
               {CORNER_NAMES.map((name, i) => (
-                <Pair key={name} label={name}><NumberField value={radii[CORNER_INDEX[i]]} min={0} max={max} step={radiusStep} places={1} unit={unit === "pct" ? "%" : "px"} onChange={(n) => setCorner(CORNER_INDEX[i], n)} /></Pair>
+                <Pair key={name} label={name}><NumberField value={radii[CORNER_INDEX[i]]} min={0} max={max} step={radiusStep} places={unit === "in" ? 3 : 1} unit={unit === "pct" ? "%" : unit} onChange={(n) => setCorner(CORNER_INDEX[i], n)} /></Pair>
               ))}
             </div>
           )}

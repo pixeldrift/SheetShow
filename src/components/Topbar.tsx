@@ -38,7 +38,7 @@ export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, 
               <div className="menu-scrim" onClick={() => setMenu(false)} />
               <div className="menu" role="menu">
                 <button role="menuitem" onClick={() => { setMenu(false); onGallery(); }}><LayoutTemplate size={15} /> New from template…</button>
-                <button role="menuitem" onClick={() => { setMenu(false); setAskNew(true); }}><FilePlus size={15} /> New project</button>
+                <button role="menuitem" onClick={() => { setMenu(false); setAskNew(true); }}><FilePlus size={15} /> New blank project</button>
                 <button role="menuitem" onClick={() => { setMenu(false); openRef.current?.click(); }}><FolderOpen size={15} /> Open from file…</button>
                 <button role="menuitem" onClick={() => { setMenu(false); onSave(); }}><Download size={15} /> Save to file</button>
                 {linksOn()
@@ -73,7 +73,7 @@ export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, 
         <button className="button pdf-btn" onClick={() => onPrint(true)} title="Save all sheets as a PDF (opens the print window; choose Save as PDF)"><FileDown size={16} /><span>PDF</span></button>
         <button className="button button-primary" onClick={() => onPrint()} title="Print all sheets"><Printer size={16} /><span>Print</span></button>
       </div>
-    {askNew && <ConfirmDialog title="Start a new project?" message="Unsaved changes in this browser will be replaced." confirmLabel="New project" onConfirm={() => { setAskNew(false); onNew(); }} onCancel={() => setAskNew(false)} />}
+    {askNew && <ConfirmDialog title="Start a new blank project?" message="Unsaved changes in this browser will be replaced." confirmLabel="New blank project" onConfirm={() => { setAskNew(false); onNew(); }} onCancel={() => setAskNew(false)} />}
     </header>
   );
 }
