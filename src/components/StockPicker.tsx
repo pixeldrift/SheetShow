@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { BadgeCheck, Link2, List, Search, X } from "lucide-react";
 import type { LabelPreset, Sheet } from "../types";
 import { averyPresets } from "../lib/data";
@@ -90,7 +91,7 @@ export function StockPicker({ templateWidth, templateHeight, sheet, onPreset }: 
         </div>
       </div>
       <button type="button" className="button stock-browse" onClick={() => setOpen(true)}><List size={14} /> Avery templates…</button>
-      {open && (
+      {open && createPortal(
         <div className="dialog-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) close(); }}>
           <div className="dialog stock-dialog" role="dialog" aria-modal="true" aria-labelledby="stock-title">
             <div className="dialog-head">
@@ -120,7 +121,7 @@ export function StockPicker({ templateWidth, templateHeight, sheet, onPreset }: 
             </div>
           </div>
         </div>
-      )}
+      , document.body)}
     </Section>
   );
 }

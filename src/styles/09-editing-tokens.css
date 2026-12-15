@@ -155,7 +155,8 @@ html,body{touch-action:manipulation}
 .preset-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 
 /* Avery dialog: narrow, a to-scale preview on top, scrolling list, buttons pinned below */
-.stock-dialog{width:min(380px,100%);max-height:min(720px,calc(100dvh - 32px))}
+.dialog-scrim{grid-template-columns:minmax(0,1fr)}
+.stock-dialog{min-width:0;width:min(380px,100%);max-height:min(720px,calc(100dvh - 32px))}
 .stock-dialog .dialog-head{padding-bottom:8px}
 .stock-preview{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px 10px;flex:none;border-bottom:1px solid var(--line)}
 .stock-preview figure{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;background:#f6f6f2;border-radius:9px;padding:10px 6px 8px;min-height:120px}
