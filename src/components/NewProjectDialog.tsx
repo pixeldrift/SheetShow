@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Lock, RotateCw, Search, Unlock, X } from "lucide-react";
+import { Check, Link2, Link2Off, RotateCw, Search, X } from "lucide-react";
+import { DEFAULT_NAME } from "../lib/document";
 import type { LabelPreset, Sheet } from "../types";
 import { averyPresets } from "../lib/data";
 import { PAPER_SIZES, customSheet, paperLabel, paperMatch, sizeText, stockSheet, wholePage, type Paper } from "../lib/papers";
@@ -10,7 +11,7 @@ type Choice = { kind: "paper"; paper: Paper } | { kind: "stock"; preset: LabelPr
 type Props = {
   /** The page layout to build on (cropmarks and so on are carried over). */
   baseSheet: Sheet;
-  onCreate: (template: { width: number; height: number }, sheet: Sheet) => void;
+  onCreate: (template: { width: number; height: number }, sheet: Sheet, name: string) => void;
   onCancel: () => void;
 };
 
@@ -21,6 +22,7 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
   const [height, setHeight] = useState(letter.height);
   const [choice, setChoice] = useState<Choice>({ kind: "paper", paper: letter });
   const [locked, setLocked] = useState(false);
+  const [name, setName] = useState(DEFAULT_NAME);
   const [query, setQuery] = useState("");
   useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); }; window.addEventListener("keydown", esc); return () => window.removeEventListener("keydown", esc); }, [onCancel]);
 
@@ -45,9 +47,9 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
   }, [choice, width, height]);
 
   const create = () => {
-    if (choice.kind === "stock") onCreate({ width: choice.preset.width, height: choice.preset.height }, stockSheet(choice.preset, baseSheet));
-    else if (choice.kind === "paper") onCreate({ width, height }, wholePage(width, height, baseSheet));
-    else onCreate({ width, height }, customSheet(width, height, baseSheet));
+    if (choice.kind === "stock") onCreate({ width: choice.preset.width, height: choice.preset.height }, stockSheet(choice.preset, baseSheet), name);
+    else if (choice.kind === "paper") onCreate({ width, height }, wholePage(width, height, baseSheet), name);
+    else onCreate({ width, height }, customSheet(width, height, baseSheet), name);
   };
 
   const q = query.trim().toLowerCase();
@@ -61,17 +63,24 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
           <button className="icon-button" aria-label="Cancel" onClick={onCancel}><X size={17} /></button>
         </div>
         <div className="dialog-body" data-scroll>
+          <label className="new-name"><span>Project name</span><input value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.currentTarget.select()} spellCheck={false} maxLength={80} /></label>
           <div className={`size-summary ${choice.kind}`} aria-live="polite"><strong>{heading.title}</strong><small>{heading.detail}</small></div>
           <div className="new-size">
             <div className="new-size-fields">
               <Pair label="Width (in)"><NumberField value={width} min={0.1} step={0.05} places={3} onChange={typedWidth} /></Pair>
               <Pair label="Height (in)"><NumberField value={height} min={0.1} step={0.05} places={3} onChange={typedHeight} /></Pair>
-              <div className="new-size-tools">
-                <button type="button" className={locked ? "icon-toggle active" : "icon-toggle"} aria-pressed={locked} aria-label="Lock aspect ratio" title="Lock aspect ratio" onClick={() => setLocked((v) => !v)}>{locked ? <Lock size={17} /> : <Unlock size={17} />}</button>
+            </div>
+            <div className="new-size-link">
+              {locked && <span className="bracket" aria-hidden="true" />}
+              <button type="button" className={locked ? "link-toggle on" : "link-toggle"} aria-pressed={locked} aria-label="Lock aspect ratio" title={locked ? "Aspect ratio locked" : "Lock aspect ratio"} onClick={() => setLocked((v) => !v)}>{locked ? <Link2 size={18} /> : <Link2Off size={18} />}</button>
+            </div>
+            <div className="new-size-preview">
+              <div className="shape" aria-hidden="true"><div style={{ width: box.w, height: box.h }} /></div>
+              <div className="turn">
                 <button type="button" className="icon-toggle" aria-label="Swap width and height" title="Swap width and height" onClick={swap}><RotateCw size={17} /></button>
+                <small>{width === height ? "Square" : width > height ? "Landscape" : "Portrait"}</small>
               </div>
             </div>
-            <div className="new-size-preview" aria-hidden="true"><div style={{ width: box.w, height: box.h }} /><small>{Number((width / height).toFixed(2))} : 1</small></div>
           </div>
 
           <h3 className="new-group">PAPER AND CARDS</h3>

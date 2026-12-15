@@ -531,11 +531,11 @@ function App() {
     setViews({ template: freshView(), layout: freshView() });
   };
   /** A blank project: an empty design at the chosen size, and a data table with one empty column to start filling in. */
-  const createBlankProject = async (size: { width: number; height: number }, sheet: Sheet) => {
+  const createBlankProject = async (size: { width: number; height: number }, sheet: Sheet, name: string) => {
     dialogs.set("newProject", false);
     await library.clear();
     setShowData(false); setWorkspace("template"); setPreview(false);
-    await applyProject({ version: 1, name: "Untitled project", fileName: "data.csv", records: [{ Name: "" }], items: [], template: size, sheet, fonts: [] });
+    await applyProject({ version: 1, name: name.trim() || DEFAULT_NAME, fileName: "data.csv", records: [{ Name: "" }], items: [], template: size, sheet, fonts: [] });
   };
   /** Starts a new project from a gallery template. The image library is kept. */
   const useTemplate = async (project: Project) => {
