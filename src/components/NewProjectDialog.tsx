@@ -38,7 +38,7 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
   const ratio = width / height;
   const typedWidth = (n: number) => typed(n, locked ? Math.round((n / ratio) * 1000) / 1000 : height);
   const typedHeight = (n: number) => typed(locked ? Math.round(n * ratio * 1000) / 1000 : width, n);
-  const box = (() => { const k = 84 / Math.max(width, height); return { w: Math.max(6, width * k), h: Math.max(6, height * k) }; })();
+  const box = (() => { const k = 72 / Math.max(width, height); return { w: Math.max(6, width * k), h: Math.max(6, height * k) }; })();
 
   const heading = useMemo(() => {
     if (choice.kind === "stock") return { title: `Avery ${choice.preset.code}`, detail: `${choice.preset.name} · ${sizeText(choice.preset.width, choice.preset.height)}` };
@@ -77,7 +77,7 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
             <div className="new-size-preview">
               <div className="shape" aria-hidden="true"><div style={{ width: box.w, height: box.h }} /></div>
               <div className="turn">
-                <button type="button" className="icon-toggle" aria-label="Swap width and height" title="Swap width and height" onClick={swap}><RotateCw size={17} /></button>
+                <button type="button" className="icon-toggle" aria-label="Swap width and height" title="Swap width and height" onClick={swap}><RotateCw size={15} /></button>
                 <small>{width === height ? "Square" : width > height ? "Landscape" : "Portrait"}</small>
               </div>
             </div>
