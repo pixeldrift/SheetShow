@@ -76,6 +76,8 @@ export type Props = {
   templateMargins?: { top: number; right: number; bottom: number; left: number }; onTemplateMargins: (margins: { top: number; right: number; bottom: number; left: number }) => void;
   templateHeight: number;
   onTemplateSize: (width: number, height: number) => void;
+  /** Resizing the template scales every object with it (the proportions stay). */
+  scaleWithSize: boolean; onScaleWithSize: (on: boolean) => void;
   onPreset: (preset: LabelPreset) => void;
   /** Sets the template and page layout for a round button pin size. */
   onPin: (size: import("../../lib/pins").PinSize) => void;

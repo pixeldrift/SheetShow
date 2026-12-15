@@ -38,6 +38,7 @@ import { foldViews } from "./lib/fold";
 import { FoldMockup } from "./components/FoldMockup";
 import { shirtExtent } from "./components/ShirtBackdrop";
 import { cardViewFlags, reviveCardView, type CardView } from "./lib/cardView";
+import { scaleDoc } from "./lib/scale";
 import { pinWrap, packCircles, type PinSize } from "./lib/pins";
 import { safe } from "./templates/pins";
 import { CodeWizard } from "./components/CodeWizard";
@@ -475,6 +476,15 @@ function App() {
     setViews((v) => ({ template: { ...v.template, fitted: false }, layout: { ...v.layout, fitted: false } }));
   };
 
+  // Resizing the template can scale everything on it (the choice is remembered on this device).
+  const [scaleWithSize, setScaleWithSizeState] = useState(() => { try { return localStorage.getItem("sheetshow.scaleWithSize") === "1"; } catch { return false; } });
+  const setScaleWithSize = (on: boolean) => { setScaleWithSizeState(on); try { localStorage.setItem("sheetshow.scaleWithSize", on ? "1" : "0"); } catch { /* storage unavailable */ } };
+  const resizeTemplate = (width: number, height: number) => {
+    if (!scaleWithSize || !(width > 0) || !(height > 0)) { setTemplate((t) => ({ ...t, width, height })); return; }
+    // The side that changed sets the factor; the other follows so the proportions hold.
+    const k = width !== template.width ? width / template.width : height / template.height;
+    doc.set((d) => scaleDoc(d, k));
+  };
   /** A button pin size: a round template at the face size with its safe area and wrap, and a page packed with as many as fit. Artwork is kept. */
   const applyPin = (size: PinSize) => {
     const m = safe(size);
@@ -842,7 +852,7 @@ function App() {
               fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={{ ...imageTools, onCodeSetup: setCodeWizardId }}
               onDuplicate={duplicateSelected} onDelete={deleteSelected} onReorder={reorderLayer}
               groups={{ wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRepeat: repeatSelected, onUnpack: unpackSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
-              templateWidth={template.width} templateHeight={template.height} templateRadius={radiusIn} onTemplateRadius={(cornerRadius) => setTemplate((t) => ({ ...t, cornerRadius }))} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} templateGlossy={!!template.glossy} onTemplateGlossy={(glossy) => setTemplate((t) => ({ ...t, glossy: glossy || undefined }))} templateMaterial={template.material} onTemplateMaterial={(material) => setTemplate((t) => ({ ...t, material }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={(width, height) => setTemplate((t) => ({ ...t, width, height }))} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
+              templateWidth={template.width} templateHeight={template.height} templateRadius={radiusIn} onTemplateRadius={(cornerRadius) => setTemplate((t) => ({ ...t, cornerRadius }))} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} templateGlossy={!!template.glossy} onTemplateGlossy={(glossy) => setTemplate((t) => ({ ...t, glossy: glossy || undefined }))} templateMaterial={template.material} onTemplateMaterial={(material) => setTemplate((t) => ({ ...t, material }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={resizeTemplate} scaleWithSize={scaleWithSize} onScaleWithSize={setScaleWithSize} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
                 list: D.pages, activeId, plan: D.plan, summary: describePlan(D.plan, (id) => D.pages.find((x) => x.id === id)?.name ?? "Page", seq.length, activeRecords.length), sheetCount: seq.length, perSheet: Object.fromEntries(Object.keys(D.sheets).map((id) => [id, perSheetFor(id)])),
                 onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.map((p) => p.name), D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,
                 onAdd: () => addPage(), onPlan: setPlan,
