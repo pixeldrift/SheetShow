@@ -295,16 +295,16 @@ const bannerItems = (): DesignItem[] => [
   dots("bottom", BANNER_H - 0.82, "#2a9d8f", "#ffc857"),
   ...burst("l", 1.2),
   ...burst("r", BANNER_W - 6.2),
-  text("message", 8, 1.0, 34, 3.9, "{{message}}", { field: "message", fontFamily: "Pacifico", fontSize: 200, weight: 400, color: "#d1495b", align: "center", autoFit: "width", minFontSize: 40 }),
-  text("name", 8, 5.0, 34, 1.9, "{{name}}", { field: "name", fontFamily: "Fredoka", fontSize: 100, weight: 600, color: "#1d6f66", align: "center", caps: true, letterSpacing: 60, autoFit: "width", minFontSize: 30 }),
+  text("message", 8, 1.0, 34, 3.9, "Happy Birthday", { fontFamily: "Pacifico", fontSize: 200, weight: 400, color: "#d1495b", align: "center", autoFit: "width", minFontSize: 40 }),
+  text("sub", 8, 5.0, 34, 1.9, "Let’s celebrate!", { fontFamily: "Fredoka", fontSize: 100, weight: 600, color: "#1d6f66", align: "center", caps: true, letterSpacing: 60, autoFit: "width", minFontSize: 30 }),
 ];
 const banner: TemplatePreset = {
   id: "banner", name: "Banner (cut across several pages)",
-  description: "A party banner 50 inches wide and 8 inches tall, saying Happy Birthday, Congratulations or anything you type, with a dotted border and sunbursts made with the Repeater. It is cut into five landscape Letter pages with a half-inch overlap. Print them, trim along the guides, and tape them together. Page layout shows how it is tiled.",
-  stock: "50 × 8 in banner · 5 landscape Letter pages per banner",
+  description: "A single party banner, 50 inches wide and 8 inches tall, with a dotted border and sunbursts made with the Repeater. Change the words to anything (Congratulations, Welcome Home…); it has no data link. It is cut into five landscape Letter pages with a half-inch overlap. Print them, trim along the guides, and tape them together. Page layout shows how it is tiled.",
+  stock: "50 × 8 in banner · 5 landscape Letter pages",
   project: {
-    version: 1, name: "Banners", fileName: "sample-banners.csv",
-    records: rows(["message", "name"], [["Happy Birthday", "Emma"], ["Congratulations", "Graduates"], ["Welcome Home", "Dad"]]),
+    version: 1, name: "Birthday banner", fileName: "",
+    records: rows([], [[]]),
     template: { width: BANNER_W, height: BANNER_H },
     sheet: sheet({ pageWidth: 11, pageHeight: 8.5, marginX: 0.25, marginY: 0.25, tile: { overlap: 0.5, marks: true } }),
     fonts: [{ family: "Pacifico", source: "google" }, { family: "Fredoka", source: "google" }],
