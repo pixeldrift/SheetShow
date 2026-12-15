@@ -92,8 +92,8 @@ kbd,.help-body kbd{font:600 11px ui-monospace,Menlo,monospace;background:#f3f1ec
   .record-bar{gap:6px;padding:0 8px var(--bottom-pad)}
 }
 
-.add-collapsed{display:none}
-@media(max-width:620px){.add-inline{display:none}.add-collapsed{display:flex}}
+
+
 
 /* ── Selection: this is an app, not a document. Only real text fields can select text. ── */
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
