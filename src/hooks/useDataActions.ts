@@ -1,3 +1,4 @@
+import { askConfirm } from "../lib/ask";
 import type { DesignItem, RecordRow } from "../types";
 import type { Doc } from "../lib/document";
 import { mapAllTemplates } from "../lib/document";
@@ -40,9 +41,9 @@ export function useDataActions({ doc, editRecords, records, fields, items, fileN
       // One undo step: the column and everything linked to it in every template.
       doc.set((d) => ({ ...d, records: renameColumn(d.records, column, name), items: mapAllTemplates(d.items, { [column]: name }) }));
     },
-    onDeleteColumn: (column: string) => {
+    onDeleteColumn: async (column: string) => {
       const used = items.some((item) => item.field === column);
-      if (window.confirm(`Delete the “${column}” column?${used ? " Text linked to it will show “—”." : ""}`)) editRecords((rows) => removeColumn(rows, column));
+      if (await askConfirm({ title: `Delete the “${column}” column?`, message: used ? "Text linked to it will show “—”." : "Its values are removed from every record.", confirmLabel: "Delete", danger: true })) editRecords((rows) => removeColumn(rows, column));
     },
     onSort: (column: string, direction: 1 | -1) => { editRecords((rows) => sortRows(rows, column, direction)); setDataSort({ column, dir: direction }); },
     onReorderColumn: (column: string, target: string, after: boolean) => editRecords((rows) => reorderColumns(rows, column, target, after)),

@@ -18,7 +18,7 @@ export function ConfirmDialog({ title, message, confirmLabel, danger, onConfirm,
     <div className="dialog-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
       <div className="dialog confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text" style={{ width: "min(400px, 100%)" }}>
         <div className="dialog-head">
-          <div><h2 id="confirm-title">{title}</h2><p id="confirm-text">{message}</p></div>
+          <div><h2 id="confirm-title">{title}</h2><p id="confirm-text" style={{ whiteSpace: "pre-line" }}>{message}</p></div>
           <button className="icon-button" aria-label="Close" onClick={onCancel}><X size={17} /></button>
         </div>
         <div className="dialog-foot">

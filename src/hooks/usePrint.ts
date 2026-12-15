@@ -1,3 +1,4 @@
+import { askConfirm } from "../lib/ask";
 import { useEffect, useState } from "react";
 import { preflight, preflightQuestion, type PreflightInput } from "../lib/preflight";
 
@@ -14,7 +15,7 @@ export function usePrint(setStatus: (status: null | { text: string; kind: "info"
     setStatus({ text: "Checking pictures and text before printing…", kind: "info", busy: true });
     const problems = await preflight({ ...check, onProgress: (done, total) => setStatus({ text: `Checking web pictures… ${done} of ${total}`, kind: "info", busy: true }) });
     setStatus(null);
-    if (problems.length && !window.confirm(preflightQuestion(problems))) return;
+    if (problems.length && !(await askConfirm({ title: "Print anyway?", message: preflightQuestion(problems), confirmLabel: "Print anyway" }))) return;
     setPrinting("sheets");
   };
   /** Test page for printer calibration (crosshairs 1" from each edge, outlines of every label). */

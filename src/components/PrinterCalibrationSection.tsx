@@ -1,3 +1,4 @@
+import { askConfirm } from "../lib/ask";
 import { useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Printer, RotateCcw, Save, Trash2 } from "lucide-react";
 import type { PrinterCalibration } from "../hooks/usePrinterCalibration";
@@ -52,7 +53,7 @@ export function PrinterCalibrationSection({ printer, onTestSheet }: { printer: P
         <div className="icon-row spaced-block">
           {printer.active && printer.dirty && <button className="wide-icon active" onClick={printer.updateActive} title={`Overwrite “${printer.active.name}” with these numbers`}><Save size={14} /> Update “{printer.active.name}”</button>}
           <button className="wide-icon" onClick={askSave}><Save size={14} /> Save as…</button>
-          {printer.active && <button className="wide-icon" aria-label={`Delete ${printer.active.name}`} onClick={() => { if (window.confirm(`Delete the saved setting “${printer.active!.name}”?`)) printer.remove(printer.active!.id); }}><Trash2 size={14} /></button>}
+          {printer.active && <button className="wide-icon" aria-label={`Delete ${printer.active.name}`} onClick={async () => { if (await askConfirm({ title: "Delete this setting?", message: `The saved setting “${printer.active!.name}” will be removed.`, confirmLabel: "Delete", danger: true })) printer.remove(printer.active!.id); }}><Trash2 size={14} /></button>}
         </div>
       </div>
 

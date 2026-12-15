@@ -1,3 +1,4 @@
+import { askConfirm } from "../lib/ask";
 import { useEffect, useMemo, useState } from "react";
 import { Database, Download, Search, Trash2, X } from "lucide-react";
 import type { Asset } from "../types";
@@ -105,7 +106,7 @@ export function ImageLibraryDialog({ library, onPick, title = "Image library", o
           {library.assets.length > 0 && (
             <>
               <button className="button" onClick={download} disabled={zipping}><Download size={14} /> {zipping ? "Zipping…" : "Download all as ZIP"}</button>
-              <button className="button danger" onClick={() => { if (window.confirm(`Remove all ${library.assets.length} pictures from the library? Pictures that use them will go blank.`)) library.clear(); }}><Trash2 size={14} /> Remove all</button>
+              <button className="button danger" onClick={async () => { if (await askConfirm({ title: "Remove all pictures?", message: `All ${library.assets.length} pictures leave the library. Pictures that use them will go blank.`, confirmLabel: "Remove all", danger: true })) library.clear(); }}><Trash2 size={14} /> Remove all</button>
             </>
           )}
           <span className="spacer" />
