@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { SquareDashedMousePointer, ChevronDown, FileSearch, FileText, LayoutGrid, Rows3, Grid2X2, Image as ImageIcon, Magnet, Circle, Maximize, Minus, MoveRight, PieChart, Barcode, Plus, QrCode, Route, Ruler, Type } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { SquareDashedMousePointer, ChevronDown, FileSearch, FileText, LayoutGrid, Rows3, Grid2X2, Image as ImageIcon, Magnet, Circle, Images, Maximize, Minus, MoveRight, PieChart, Barcode, Plus, QrCode, Route, Ruler, Spline, Square, Type } from "lucide-react";
 import { MAX_ZOOM, MIN_ZOOM } from "./Viewport";
 import { ZoomField } from "./ZoomField";
 import { Spark } from "./Spark";
@@ -19,30 +19,83 @@ type Props = {
   multi: boolean; onMulti: () => void;
   /** Page layout: arrows from card to card in record order, and a quick way to add a card. */
   showOrder?: boolean; onShowOrder?: () => void; onAddCard?: () => void;
-  onAddText: () => void; onAddShape: () => void; onAddCircle: () => void; onAddLine: () => void; onAddArrow: () => void; onAddCode: () => void; onAddRepeater: () => void; onAddBarcode: () => void; onAddImage: () => void; onAddReference: () => void;
+  onAddText: () => void; onAddCurvedText: () => void; onAddShape: () => void; onAddCircle: () => void; onAddLine: () => void; onAddArrow: () => void; onAddCode: () => void; onAddRepeater: () => void; onAddBarcode: () => void; onAddImage: () => void; onAddReference: () => void;
   /** Tool palettes docked into this toolbar. */
   docked?: React.ReactNode;
   /** Page layout: show one sheet, every sheet in a scrolling column, or a grid of sheets. */
   pageView?: "single" | "scroll" | "grid"; onPageView?: (view: "single" | "scroll" | "grid") => void; pageCount?: number;
 };
 
+type Tool = { id: string; label: string; short: string; hint: string; icon: React.ReactNode; run: () => void };
+type ToolGroup = { id: "text" | "shapes" | "media"; label: string; icon: React.ReactNode; tools: Tool[] };
+
+/**
+ * How much of the creation tools fit: 0 shows every tool as a button, with a divider between content types; 1 folds each type into one
+ * button with a small down arrow; 2 folds everything into one Add menu. The toolbar is measured and steps down only when it overflows.
+ */
+function useToolTier(ref: React.RefObject<HTMLDivElement | null>, key: string) {
+  const [state, setState] = useState({ tier: 0, width: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setState((s) => (Math.abs(s.width - el.clientWidth) < 1 ? s : { tier: 0, width: el.clientWidth })));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  useLayoutEffect(() => { setState((s) => ({ ...s, tier: 0 })); }, [key]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && el.scrollWidth > el.clientWidth + 1 && state.tier < 2) setState((s) => ({ ...s, tier: s.tier + 1 }));
+  });
+  return state.tier;
+}
+
 export function Toolbar(p: Props) {
-  const [shapesAt, setShapesAt] = useState<{ x: number; y: number } | null>(null);
-  const shapesRef = useRef<HTMLButtonElement>(null);
-  const shapeBtnRef = useRef<HTMLButtonElement>(null);
-  const [shapeAt, setShapeAt] = useState<{ x: number; y: number } | null>(null);
-  const chooseShape = (action: () => void) => () => { setShapeAt(null); action(); };
+  const bar = useRef<HTMLDivElement>(null);
+  const tier = useToolTier(bar, `${p.workspace}|${p.pageView}|${p.docked ? 1 : 0}|${p.showOrder ? 1 : 0}`);
+  /** The open creation menu: one content type, or all of them (the single Add menu). */
+  const [menu, setMenu] = useState<{ group: ToolGroup["id"] | "all"; x: number; y: number } | null>(null);
+  const openMenu = (group: ToolGroup["id"] | "all") => (event: React.MouseEvent<HTMLElement>) => {
+    if (menu?.group === group) { setMenu(null); return; }
+    const r = event.currentTarget.getBoundingClientRect();
+    setMenu({ group, x: r.left, y: r.bottom + 6 });
+  };
+  const groups: ToolGroup[] = [
+    { id: "text", label: "Text", icon: <Type size={16} />, tools: [
+      { id: "text", label: "Text", short: "Text", hint: "Typed or linked to a field", icon: <Type size={16} />, run: p.onAddText },
+      { id: "curved", label: "Curved text", short: "Curved", hint: "Text bent around a circle, for the rim of a button or badge", icon: <Spline size={16} />, run: p.onAddCurvedText },
+    ] },
+    { id: "shapes", label: "Shapes", icon: <ShapesIcon size={16} />, tools: [
+      { id: "rect", label: "Rectangle", short: "Rectangle", hint: "Turn it into a text box or photo placeholder in Properties", icon: <Square size={16} />, run: p.onAddShape },
+      { id: "circle", label: "Circle", short: "Circle", hint: "A round shape you can fill and outline", icon: <Circle size={16} />, run: p.onAddCircle },
+      { id: "line", label: "Line", short: "Line", hint: "Drag its two ends anywhere", icon: <Minus size={16} />, run: p.onAddLine },
+      { id: "arrow", label: "Arrow", short: "Arrow", hint: "A line with an arrowhead; change the ends in Properties", icon: <MoveRight size={16} />, run: p.onAddArrow },
+      { id: "repeater", label: "Repeater", short: "Repeater", hint: "Repeat shapes or your own objects around a circle or along a line", icon: <PieChart size={16} />, run: p.onAddRepeater },
+    ] },
+    { id: "media", label: "Media", icon: <Images size={16} />, tools: [
+      { id: "image", label: "Image or PDF", short: "Image", hint: "From your library or a file", icon: <ImageIcon size={16} />, run: p.onAddImage },
+      { id: "reference", label: "Reference image", short: "Reference", hint: "A faded, locked guide at the bottom that never prints", icon: <ReferenceImageIcon size={16} />, run: p.onAddReference },
+      { id: "qr", label: "QR code", short: "QR code", hint: "A web address, contact, Wi-Fi and more; can change for every record", icon: <QrCode size={16} />, run: p.onAddCode },
+      { id: "barcode", label: "Barcode", short: "Barcode", hint: "Code 128 for scanners; text or numbers from your data", icon: <Barcode size={16} />, run: p.onAddBarcode },
+    ] },
+  ];
+  const toolButton = (t: Tool) => (
+    <button key={t.id} className="tool-button labeled" title={`Add ${t.label.toLowerCase()}: ${t.hint}`} aria-label={`Add ${t.label.toLowerCase()}`} onClick={t.run}>{t.icon}<span className="tb-label">{t.short}</span></button>
+  );
+  const groupButton = (g: ToolGroup) => (
+    <button key={g.id} className="tool-button with-caret labeled" title={`${g.label}: ${g.tools.map((t) => t.label.toLowerCase()).join(", ")}`} aria-label={`Add ${g.label.toLowerCase()}`} aria-haspopup="menu" aria-expanded={menu?.group === g.id} onClick={openMenu(g.id)}>
+      {g.icon}<ChevronDown size={10} className="caret" /><span className="tb-label">{g.label}</span>
+    </button>
+  );
   const snapRef = useRef<HTMLButtonElement>(null);
   const [snapAt, setSnapAt] = useState<{ x: number; y: number } | null>(null);
   // Only the two persistent states (on / off) are drawn; hover and press feedback never linger after a tap.
   const toggle = (on: boolean, label: string, onClick: () => void, icon: React.ReactNode, short?: string) => (
     <button className={short ? "tool-button toggle labeled" : "tool-button toggle"} title={label} aria-label={label} aria-pressed={on} onClick={onClick}>{icon}{short && <span className="tb-label">{short}</span>}</button>
   );
-  const openShapes = () => { const r = shapesRef.current?.getBoundingClientRect(); if (r) setShapesAt({ x: r.left, y: r.bottom + 6 }); };
-  const choose = (action: () => void) => () => { setShapesAt(null); action(); };
 
   return (
-    <div className="canvas-toolbar">
+    <div className="canvas-toolbar" ref={bar}>
       {p.workspace === "layout" && p.onAddCard && (
         <>
           <div className="tool-group">
@@ -53,17 +106,27 @@ export function Toolbar(p: Props) {
       )}
       {p.workspace === "template" && (
         <>
-          <div className="tool-group add-inline">
-            <button className="tool-button labeled" title="Add text" aria-label="Add text" onClick={p.onAddText}><Type size={16} /><span className="tb-label">Text</span></button>
-            <button ref={shapeBtnRef} className="tool-button with-caret labeled" title="Add a shape: rectangle, circle, line or arrow" aria-label="Add a shape" aria-haspopup="menu" aria-expanded={!!shapeAt} onClick={() => { const r = shapeBtnRef.current?.getBoundingClientRect(); setShapeAt(shapeAt || !r ? null : { x: r.left, y: r.bottom + 6 }); }}><ShapesIcon size={19} /><ChevronDown size={10} className="caret" /><span className="tb-label">Shapes</span></button>
-            <button className="tool-button labeled" title="Add image or PDF" aria-label="Add image or PDF" onClick={p.onAddImage}><ImageIcon size={16} /><span className="tb-label">Image</span></button>
-            <button className="tool-button labeled" title="Add a reference image: a faded, locked guide at the bottom that never prints" aria-label="Add reference image" onClick={p.onAddReference}><ReferenceImageIcon size={16} /><span className="tb-label">Reference</span></button>
-          </div>
-          <div className="tool-group add-collapsed">
-            <button ref={shapesRef} className="tool-button with-caret labeled" title="Add something to the template" aria-label="Add" aria-haspopup="menu" aria-expanded={!!shapesAt} onClick={() => (shapesAt ? setShapesAt(null) : openShapes())}>
-              <Plus size={16} /><ChevronDown size={10} className="caret" /><span className="tb-label">Add</span>
-            </button>
-          </div>
+          {tier === 0 && groups.map((g, i) => (
+            <div key={g.id} className="tool-group add-group">{i > 0 && <div className="group-divider" aria-hidden="true" />}{g.tools.map(toolButton)}</div>
+          ))}
+          {tier === 1 && (
+            <div className="tool-group add-group">
+              <span className="split-tool">
+                <button className="tool-button labeled split-main" title="Add text" aria-label="Add text" onClick={p.onAddText}><Type size={16} /><span className="tb-label">Text</span></button>
+                <button className="tool-button split-caret" title="More text: curved text" aria-label="More text tools" aria-haspopup="menu" aria-expanded={menu?.group === "text"} onClick={openMenu("text")}><ChevronDown size={11} /></button>
+              </span>
+              <div className="group-divider" aria-hidden="true" />
+              {groupButton(groups[1])}
+              {groupButton(groups[2])}
+            </div>
+          )}
+          {tier === 2 && (
+            <div className="tool-group add-group">
+              <button className="tool-button with-caret labeled" title="Add something to the template" aria-label="Add" aria-haspopup="menu" aria-expanded={menu?.group === "all"} onClick={openMenu("all")}>
+                <Plus size={16} /><ChevronDown size={10} className="caret" /><span className="tb-label">Add</span>
+              </button>
+            </div>
+          )}
           <div className="toolbar-divider" />
         </>
       )}
@@ -113,34 +176,16 @@ export function Toolbar(p: Props) {
           </div>
         </>
       )}
-      {shapeAt && (
+      {menu && (
         <>
-          <div className="menu-scrim" onClick={() => setShapeAt(null)} />
-          <div className="menu shapes-menu" role="menu" style={{ position: "fixed", left: Math.min(shapeAt.x, window.innerWidth - 220), top: shapeAt.y }}>
-            <button role="menuitem" onClick={chooseShape(p.onAddShape)}><ShapesIcon size={15} /> <span>Rectangle<small>Turn it into a text box or photo placeholder in Properties</small></span></button>
-            <button role="menuitem" onClick={chooseShape(p.onAddCircle)}><Circle size={15} /> <span>Circle<small>A round shape you can fill and outline</small></span></button>
-            <button role="menuitem" onClick={chooseShape(p.onAddLine)}><Minus size={15} /> <span>Line<small>Drag its two ends anywhere</small></span></button>
-            <button role="menuitem" onClick={chooseShape(p.onAddArrow)}><MoveRight size={15} /> <span>Arrow<small>A line with an arrowhead; change the ends in Properties</small></span></button>
-            <button role="menuitem" onClick={chooseShape(p.onAddRepeater)}><PieChart size={15} /> <span>Repeater<small>Repeat shapes or your own objects around a circle or along a line</small></span></button>
-            <button role="menuitem" onClick={chooseShape(p.onAddBarcode)}><Barcode size={15} /> <span>Barcode<small>Code 128 for scanners; text or numbers from your data</small></span></button>
-            <button role="menuitem" onClick={chooseShape(p.onAddCode)}><QrCode size={15} /> <span>QR code<small>A web address, contact, Wi-Fi and more; can change for every record</small></span></button>
-          </div>
-        </>
-      )}
-      {shapesAt && (
-        <>
-          <div className="menu-scrim" onClick={() => setShapesAt(null)} />
-          <div className="menu shapes-menu" role="menu" style={{ position: "fixed", left: Math.min(shapesAt.x, window.innerWidth - 220), top: shapesAt.y }}>
-            <button role="menuitem" onClick={choose(p.onAddText)}><Type size={15} /> <span>Text<small>Typed or linked to a field</small></span></button>
-            <button role="menuitem" onClick={choose(p.onAddShape)}><ShapesIcon size={15} /> <span>Rectangle<small>Turn it into a text box or photo placeholder in Properties</small></span></button>
-            <button role="menuitem" onClick={choose(p.onAddCircle)}><Circle size={15} /> <span>Circle<small>A round shape; switch it back to a box in Properties</small></span></button>
-            <button role="menuitem" onClick={choose(p.onAddLine)}><Minus size={15} /> <span>Line<small>Drag its two ends anywhere</small></span></button>
-            <button role="menuitem" onClick={choose(p.onAddArrow)}><MoveRight size={15} /> <span>Arrow<small>A line with an arrowhead</small></span></button>
-            <button role="menuitem" onClick={choose(p.onAddRepeater)}><PieChart size={15} /> <span>Repeater<small>Copies around a circle or along a line</small></span></button>
-            <button role="menuitem" onClick={choose(p.onAddBarcode)}><Barcode size={15} /> <span>Barcode<small>Code 128; text or numbers from your data</small></span></button>
-            <button role="menuitem" onClick={choose(p.onAddCode)}><QrCode size={15} /> <span>QR code<small>Scannable; can change for every record</small></span></button>
-            <button role="menuitem" onClick={choose(p.onAddImage)}><ImageIcon size={15} /> <span>Image or PDF<small>From your library or a file</small></span></button>
-            <button role="menuitem" onClick={choose(p.onAddReference)}><ReferenceImageIcon size={15} /> <span>Reference image<small>A faded, locked guide that never prints</small></span></button>
+          <div className="menu-scrim" onClick={() => setMenu(null)} />
+          <div className="menu shapes-menu" role="menu" style={{ position: "fixed", left: Math.max(6, Math.min(menu.x, window.innerWidth - 260)), top: menu.y, maxHeight: `calc(100vh - ${menu.y + 12}px)`, overflowY: "auto" }}>
+            {groups.filter((g) => menu.group === "all" || g.id === menu.group).map((g, i) => (
+              <div key={g.id} role="group" aria-label={g.label}>
+                {menu.group === "all" && <>{i > 0 && <div className="menu-rule" />}<div className="menu-heading">{g.label}</div></>}
+                {g.tools.map((t) => <button key={t.id} role="menuitem" onClick={() => { setMenu(null); t.run(); }}>{t.icon} <span>{t.label}<small>{t.hint}</small></span></button>)}
+              </div>
+            ))}
           </div>
         </>
       )}

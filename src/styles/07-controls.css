@@ -108,3 +108,7 @@ button{-webkit-tap-highlight-color:transparent}
 .drawer-toggle{display:flex;align-items:center;justify-content:center}
 .drawer-toggle[aria-pressed="true"]{color:#bd7147;background:#fffaf6;border-color:#efd6c5}
 @media(max-width:620px){.drawer-toggle{padding:0;width:32px}.drawer-toggle span{display:none}}
+.group-divider{flex:none;align-self:center;width:1px;height:22px;background:#d9ded6;margin:0 4px}
+.add-group{display:flex;align-items:center}
+.menu-heading{padding:7px 10px 3px;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#8f968d}
+.menu-rule{height:1px;background:#ece9e2;margin:4px 6px}
