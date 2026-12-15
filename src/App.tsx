@@ -472,7 +472,7 @@ function App() {
   // ── Template / page setup ───────────────────────────────────────────────
   const applyPreset = (preset: LabelPreset) => {
     // Template size and page layout change together, as a single undo step.
-    doc.set((d) => ({ ...d, template: { ...d.template, width: preset.width, height: preset.height, shape: undefined, finish: finishFor(preset), cornerRadius: undefined }, sheets: { ...Object.fromEntries(Object.entries(d.sheets).map(([id, s]) => [id, { ...s, pageWidth: 8.5, pageHeight: 11 }])), [activeId]: { ...d.sheets[activeId], placements: undefined, pageWidth: 8.5, pageHeight: 11, columns: preset.columns, rows: preset.rows, gapX: preset.gapX, gapY: preset.gapY, marginX: preset.marginX, marginY: preset.marginY } } }));
+    doc.set((d) => ({ ...d, template: { ...d.template, width: preset.width, height: preset.height, shape: preset.shape === "round" ? "round" : undefined, finish: finishFor(preset), cornerRadius: undefined }, sheets: { ...Object.fromEntries(Object.entries(d.sheets).map(([id, s]) => [id, { ...s, pageWidth: preset.pageWidth ?? 8.5, pageHeight: preset.pageHeight ?? 11 }])), [activeId]: { ...d.sheets[activeId], placements: undefined, pageWidth: preset.pageWidth ?? 8.5, pageHeight: preset.pageHeight ?? 11, columns: preset.columns, rows: preset.rows, gapX: preset.gapX, gapY: preset.gapY, marginX: preset.marginX, marginY: preset.marginY } } }));
     setViews((v) => ({ template: { ...v.template, fitted: false }, layout: { ...v.layout, fitted: false } }));
   };
 

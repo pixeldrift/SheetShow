@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, Link2, List, Search, X } from "lucide-react";
 import type { LabelPreset, Sheet } from "../types";
 import { averyPresets } from "../lib/data";
@@ -21,7 +21,7 @@ export function matchedStock(width: number, height: number, sheet: Sheet): Label
   return averyPresets.find((p) =>
     near(p.width, width) && near(p.height, height) && p.columns === sheet.columns && p.rows === sheet.rows &&
     near(p.gapX, sheet.gapX) && near(p.gapY, sheet.gapY) && near(p.marginX, sheet.marginX) && near(p.marginY, sheet.marginY) &&
-    near(8.5, sheet.pageWidth) && near(11, sheet.pageHeight));
+    near(p.pageWidth ?? 8.5, sheet.pageWidth) && near(p.pageHeight ?? 11, sheet.pageHeight));
 }
 
 /**
@@ -61,11 +61,14 @@ export function StockPicker({ templateWidth, templateHeight, sheet, onPreset }: 
   const q = query.trim().toLowerCase();
   const current = matchedStock(templateWidth, templateHeight, sheet);
   const described = describeSize(templateWidth, templateHeight, sheet);
+  const categories = useMemo(() => ["All", ...new Set(averyPresets.map((p) => p.category ?? "Other"))], []);
+  const [category, setCategory] = useState("All");
   const matches = averyPresets
+    .filter((p) => category === "All" || (p.category ?? "Other") === category)
     .map((preset) => ({ preset, error: Math.abs(preset.width - templateWidth) + Math.abs(preset.height - templateHeight) }))
-    .filter(({ preset }) => !q || `${preset.code} ${preset.name} ${preset.width}x${preset.height}`.toLowerCase().includes(q))
+    .filter(({ preset }) => !q || `${preset.code} ${(preset.aliases ?? []).join(" ")} ${preset.name} ${preset.width}x${preset.height}`.toLowerCase().includes(q))
     .sort((a, b) => a.error - b.error);
-  const close = () => { setOpen(false); setQuery(""); setPicked(null); };
+  const close = () => { setOpen(false); setQuery(""); setCategory("All"); setPicked(null); };
   const choose = () => { if (picked) onPreset(picked); close(); };
   useEffect(() => {
     if (!open) return;
@@ -74,7 +77,7 @@ export function StockPicker({ templateWidth, templateHeight, sheet, onPreset }: 
     return () => window.removeEventListener("keydown", onEsc);
   }, [open]);
   const shown = picked
-    ? { label: { w: picked.width, h: picked.height }, page: { w: 8.5, h: 11, cols: picked.columns, rows: picked.rows, gapX: picked.gapX, gapY: picked.gapY, mx: picked.marginX, my: picked.marginY } }
+    ? { label: { w: picked.width, h: picked.height }, page: { w: picked.pageWidth ?? 8.5, h: picked.pageHeight ?? 11, cols: picked.columns, rows: picked.rows, gapX: picked.gapX, gapY: picked.gapY, mx: picked.marginX, my: picked.marginY } }
     : { label: { w: templateWidth, h: templateHeight }, page: { w: sheet.pageWidth, h: sheet.pageHeight, cols: sheet.columns, rows: sheet.rows, gapX: sheet.gapX, gapY: sheet.gapY, mx: sheet.marginX, my: sheet.marginY } };
 
   return (
@@ -96,12 +99,17 @@ export function StockPicker({ templateWidth, templateHeight, sheet, onPreset }: 
             </div>
             <Preview {...shown} title={picked ? `Avery ${picked.code}` : "Current"} />
             <div className="dialog-body" data-scroll>
-              <div className="field-search"><Search size={14} /><input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by number, name, or size" aria-label="Search label formats" /></div>
+              <div className="stock-tabs" role="tablist" aria-label="Categories" style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 6 }}>
+                {categories.map((name) => (
+                  <button key={name} role="tab" aria-selected={category === name} className={category === name ? "button button-primary" : "button"} style={{ minHeight: 44, flex: "none" }} onClick={() => setCategory(name)}>{name}</button>
+                ))}
+              </div>
+              <div className="field-search"><Search size={14} /><input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search any Avery number, name, or size" aria-label="Search label formats" /></div>
               {matches.length
                 ? matches.map(({ preset }) => (
                   <button key={preset.code} className={picked?.code === preset.code ? "preset-option selected" : !picked && current?.code === preset.code ? "preset-option current-stock" : "preset-option"}
                     aria-pressed={picked?.code === preset.code} onClick={() => setPicked(preset)} onDoubleClick={() => { onPreset(preset); close(); }}>
-                    <span className="preset-main"><span className="preset-row"><strong>Avery {preset.code}</strong><em>{preset.width} × {preset.height}″</em></span><span className="preset-row"><small>{preset.name.replace(/\s*·\s*\d+ per sheet$/, "")}</small><small>{preset.columns * preset.rows} per sheet</small></span></span>
+                    <span className="preset-main"><span className="preset-row"><strong>Avery {preset.code}</strong><em>{preset.width} × {preset.height}″</em></span><span className="preset-row"><small>{preset.name.replace(/\s*·\s*\d+ per sheet$/, "")}</small><small>{preset.columns * preset.rows} per sheet</small></span>{preset.aliases?.length ? <small>Also sold as {preset.aliases.slice(0, 8).join(", ")}{preset.aliases.length > 8 ? ` +${preset.aliases.length - 8} more` : ""}</small> : null}<small>Margins {preset.marginX}″ × {preset.marginY}″ · gaps {preset.gapX}″ × {preset.gapY}″{preset.cornerRadius ? ` · corner radius ${preset.cornerRadius}″` : ""}</small></span>
                   </button>
                 ))
                 : <p className="empty-note">No matches. Try a different size or search by Avery number.</p>}

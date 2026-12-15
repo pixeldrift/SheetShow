@@ -160,6 +160,11 @@ export type Sheet = {
 export type LabelPreset = {
   code: string; name: string; width: number; height: number;
   columns: number; rows: number; gapX: number; gapY: number; marginX: number; marginY: number;
+  /** Page size in inches; Letter portrait when absent. */
+  pageWidth?: number; pageHeight?: number;
+  shape?: "rect" | "round"; cornerRadius?: number;
+  /** Avery's own category, and the other product numbers that share this exact layout. */
+  category?: string; aliases?: string[];
 };
 
 export type RecordMeta = { recordNumber: number; pageNumber: number; recordCount: number; pageCount: number };
