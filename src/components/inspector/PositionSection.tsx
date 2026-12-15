@@ -25,10 +25,10 @@ export function PositionSection({ c }: { c: ObjectCtx }) {
       })() : (
       <Section title="POSITION & SIZE">
         <div className="two-col">
-          {!multi && <Pair label="X"><NumberField value={item.x} onChange={(n) => patch({ x: n })} /></Pair>}
-          {!multi && <Pair label="Y"><NumberField value={item.y} onChange={(n) => patch({ y: n })} /></Pair>}
           <Pair label="Width" prop="w"><NumberField value={item.w} min={0.01} onChange={(n) => patch({ w: n })} /></Pair>
           <Pair label="Height" prop="h"><NumberField value={item.h} min={0.01} onChange={(n) => patch({ h: n })} /></Pair>
+          {!multi && <Pair label="X"><NumberField value={item.x} onChange={(n) => patch({ x: n })} /></Pair>}
+          {!multi && <Pair label="Y"><NumberField value={item.y} onChange={(n) => patch({ y: n })} /></Pair>}
         </div>
         {!multi && <div className="rotation-row">
           <Pair label="Rotation"><NumberField value={item.rotation ?? 0} min={-360} max={360} step={1} places={1} unit="°" onChange={(n) => patch({ rotation: n })} /></Pair>

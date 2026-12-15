@@ -49,9 +49,9 @@ export function TemplateGalleryDialog({ onUse, onClose }: Props) {
               const { project } = preset;
               return (
                 <article className="gallery-card" key={preset.id}>
-                  <div className="gallery-thumb">
+                  <div className="gallery-thumb" role="button" tabIndex={0} aria-label={`Use ${preset.name}`} onClick={() => onUse(project)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onUse(project); } }}>
                     {shots.map((shot) => (
-                      <figure key={shot.key} className="gallery-shot" style={{ flexBasis: `${100 / shots.length}%`, maxWidth: shots.length === 1 ? "86%" : undefined }}>
+                      <figure key={shot.key} className="gallery-shot" style={{ flexBasis: `${100 / shots.length}%`, maxWidth: shots.length === 1 ? "62%" : undefined }}>
                         <div className={project.template.shape === "round" ? "gallery-paper round" : cornerRadiusOf(project.template) > 0 ? "gallery-paper rounded" : "gallery-paper"} style={{ ...(project.template.material ? { background: project.template.material } : null), ...(cornerRadiusOf(project.template) > 0 ? { borderRadius: `${(cornerRadiusOf(project.template) / project.template.width) * 100}% / ${(cornerRadiusOf(project.template) / project.template.height) * 100}%`, overflow: "hidden" } : null) }}><CardShapeContext.Provider value={project.template.shape}>
                           <TemplateThumbnail items={shot.items} record={shot.record} width={project.template.width} height={project.template.height}
                             meta={{ recordNumber: shot.index + 1, pageNumber: 1, recordCount: project.records.length, pageCount: 1 }} />

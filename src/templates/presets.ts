@@ -26,7 +26,7 @@ export const rows = (header: string[], lines: string[][]): RecordRow[] => lines.
 const card: TemplatePreset = {
   id: "business-card",
   name: "Business card",
-  description: "A clean card with an accent bar. Names shrink to fit on one line.",
+  description: "Text that shrinks to fit keeps long names on one line.",
   stock: "Avery 8371 · 10 per sheet",
   project: {
     version: 1, name: "Business cards", fileName: "sample-people.csv",
@@ -54,7 +54,7 @@ const card: TemplatePreset = {
 const address: TemplatePreset = {
   id: "address-label",
   name: "Address label",
-  description: "Three lines, with the city, state and ZIP merged into one line.",
+  description: "Merged text combines the city, state and ZIP into one line.",
   stock: "Avery 5160 · 30 per sheet",
   project: {
     version: 1, name: "Address labels", fileName: "sample-addresses.csv",
@@ -96,7 +96,7 @@ const badgeItems = (color: string): DesignItem[] => [
 const badge: TemplatePreset = {
   id: "conference-badge",
   name: "Conference badge",
-  description: "Speakers get an orange badge by rule, and vegetarian or vegan guests get a green V by a condition. Add photos in the image library to fill the circle.",
+  description: "Rules give speakers their own template, and a condition shows the green V only for vegetarian or vegan guests.",
   stock: "4 × 3 in badges · 6 per sheet",
   project: {
     version: 1, name: "Conference badges", fileName: "sample-attendees.csv",
@@ -128,7 +128,7 @@ const row = (id: string, y: number, label: string, name: string, extra: Partial<
 const cage: TemplatePreset = {
   id: "cage-card",
   name: "Cage card",
-  description: "Everything a keeper needs at a glance, using the bird sample data.",
+  description: "Many fields from one record fit on a small card, using the bird sample data.",
   stock: "Avery 5164 · 6 per sheet",
   project: {
     version: 1, name: "Cage cards", fileName: "bird-records.csv",
@@ -170,7 +170,7 @@ const priceItems = (sale: boolean): DesignItem[] => [
 const price: TemplatePreset = {
   id: "price-tags",
   name: "Price tags",
-  description: "A name with its details (size, color) underneath, the price per ounce (unit price) above the SKU, and a skinny barcode along the bottom. Items marked sale=yes show the regular price in small gray type beside a red sale price, with a SALE flag.",
+  description: "Two templates chosen by rule: items marked sale=yes get the sale layout. The unit price and barcode come from the data.",
   stock: "Avery 5160 · 30 per sheet",
   project: {
     version: 1, name: "Price tags", fileName: "sample-products.csv",

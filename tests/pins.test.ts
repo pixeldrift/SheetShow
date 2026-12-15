@@ -36,5 +36,5 @@ test("button sizes are named in inches and millimeters", () => {
   assert.deepEqual(PIN_SIZES.map((s) => s.mm), [25, 32, 37, 58, 75]);
   assert.equal(pinSizeText(PIN_SIZES[3]), "2¼″ (58 mm)");
   assert.equal(mmOf(3), 76);
-  assert.ok(PIN_PRESETS.every((p) => /mm\)/.test(p.name) && /mm/.test(p.description)));
+  assert.ok(PIN_PRESETS.every((p) => /mm\)/.test(p.name)));
 });

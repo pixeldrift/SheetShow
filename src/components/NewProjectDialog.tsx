@@ -84,7 +84,7 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
         <div className="dialog-foot">
           <span className="spacer" />
           <button className="button" onClick={onCancel}>Cancel</button>
-          <button className="button primary" onClick={create}>Create project</button>
+          <button className="button button-primary" onClick={create}>Create project</button>
         </div>
       </div>
     </div>

@@ -144,7 +144,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;padding-bottom:6px}
 .gallery-card{display:flex;flex-direction:column;border:1px solid #e5e6df;border-radius:12px;overflow:hidden;background:#fff;transition:box-shadow .12s,border-color .12s}
 
-.gallery-thumb{display:flex;gap:10px;align-items:center;justify-content:center;padding:18px 14px;background:#f1f0ec;min-height:170px}
+.gallery-thumb{display:flex;gap:10px;align-items:center;justify-content:center;padding:10px 14px;background:#f1f0ec;min-height:110px;cursor:pointer}
 .gallery-shot{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
 .gallery-shot figcaption{font-size:10px;font-weight:700;color:#7d8a80;letter-spacing:.3px}
 .gallery-paper{width:100%;background:#fff;box-shadow:0 4px 14px #28382d26,0 1px 2px #28382d1a;line-height:0}
