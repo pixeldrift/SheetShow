@@ -10,7 +10,7 @@ export type Doc = {
   records: RecordRow[]; fileName: string; overrides: Record<string, InstanceOverride>; copies?: number;
 };
 
-export const DEFAULT_NAME = "Untitled project";
+export const DEFAULT_NAME = "Untitled design";
 export const defaultSheet: Sheet = { pageWidth: 8.5, pageHeight: 11, columns: 2, rows: 4, gapX: 0.18, gapY: 0.18, marginX: 0.25, marginY: 0.25, repeatMode: "next", cropMarks: false };
 
 /** The document a saved project describes; with no project, the starter design and sample people. */

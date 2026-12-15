@@ -40,6 +40,6 @@ export function describeSize(width: number, height: number, sheet: Sheet): { tit
   if (stock) return { title: `Avery ${stock.code}`, detail: stock.name, kind: "stock" };
   const paper = paperMatch(width, height);
   const count = sheet.placements?.length ?? sheet.columns * sheet.rows;
-  if (paper && count === 1) return { title: paperLabel(paper), detail: "One design fills each page.", kind: "paper" };
+  if (paper && count === 1) return { title: paperLabel(paper), detail: "", kind: "paper" };
   return { title: "Custom", detail: `${sizeText(width, height)} · ${count} per sheet.`, kind: "custom" };
 }

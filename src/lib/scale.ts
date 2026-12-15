@@ -22,9 +22,10 @@ export function scaleItem<T extends Partial<DesignItem> | ItemPatch>(item: T, k:
   at(["x", "y", "w", "h", "padding"], (n) => len(n, k));
   at(["fontSize", "minFontSize", "strokeWidth"], (n) => pt(n, k));
   if (Array.isArray(o.paddings)) o.paddings = (o.paddings as number[]).map((n) => len(n, k));
-  if (o.radiusUnit === "px") {
-    at(["radius"], (n) => pt(n, k));
-    if (Array.isArray(o.radii)) o.radii = (o.radii as number[]).map((n) => pt(n, k));
+  if (o.radiusUnit === "px" || o.radiusUnit === "in") {
+    const f = o.radiusUnit === "in" ? (n: number) => len(n, k) : (n: number) => pt(n, k);
+    at(["radius"], f);
+    if (Array.isArray(o.radii)) o.radii = (o.radii as number[]).map(f);
   }
   const shadow = o.shadow as DesignItem["shadow"] | null | undefined;
   if (shadow) o.shadow = { ...shadow, x: pt(shadow.x, k), y: pt(shadow.y, k), blur: pt(shadow.blur, k) };
