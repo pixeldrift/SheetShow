@@ -87,7 +87,7 @@ export function StockPicker({ templateWidth, templateHeight, sheet, onPreset }: 
         {described.kind !== "custom" ? <BadgeCheck size={14} /> : <Link2 size={14} />}
         <div>
           <strong>{described.title}</strong>
-          <small>{described.kind === "stock" ? `${described.detail}. Template and page layout match.` : described.detail}</small>
+          {(described.kind === "stock" || described.detail) && <small>{described.kind === "stock" ? `${described.detail}. Template and page layout match.` : described.detail}</small>}
         </div>
       </div>
       <button type="button" className="button stock-browse" onClick={() => setOpen(true)}><List size={14} /> Avery templates…</button>

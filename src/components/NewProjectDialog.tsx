@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Link2, Link2Off, RotateCw, Search, X } from "lucide-react";
-const NEW_NAME = "My new design";
+import { DEFAULT_NAME } from "../lib/document";
 import type { LabelPreset, Sheet } from "../types";
 import { averyPresets } from "../lib/data";
 import { PAPER_SIZES, customSheet, paperLabel, paperMatch, sizeText, stockSheet, wholePage, type Paper } from "../lib/papers";
@@ -22,7 +22,7 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
   const [height, setHeight] = useState(letter.height);
   const [choice, setChoice] = useState<Choice>({ kind: "paper", paper: letter });
   const [locked, setLocked] = useState(false);
-  const [name, setName] = useState(NEW_NAME);
+  const [name, setName] = useState(DEFAULT_NAME);
   const [query, setQuery] = useState("");
   useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); }; window.addEventListener("keydown", esc); return () => window.removeEventListener("keydown", esc); }, [onCancel]);
 
@@ -42,7 +42,7 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
 
   const heading = useMemo(() => {
     if (choice.kind === "stock") return { title: `Avery ${choice.preset.code}`, detail: `${choice.preset.name} · ${sizeText(choice.preset.width, choice.preset.height)}` };
-    if (choice.kind === "paper") { const p = paperMatch(width, height); return { title: p ? paperLabel({ ...p, width, height }) : "Custom", detail: "One design fills each page." }; }
+    if (choice.kind === "paper") { const p = paperMatch(width, height); return { title: p ? paperLabel({ ...p, width, height }) : "Custom", detail: "" }; }
     return { title: "Custom", detail: `${sizeText(width, height)}` };
   }, [choice, width, height]);
 
@@ -64,7 +64,7 @@ export function NewProjectDialog({ baseSheet, onCreate, onCancel }: Props) {
         </div>
         <div className="dialog-body" data-scroll>
           <label className="new-name"><span>Project name</span><input value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.currentTarget.select()} spellCheck={false} maxLength={80} /></label>
-          <div className={`size-summary ${choice.kind}`} aria-live="polite"><strong>{heading.title}</strong><small>{heading.detail}</small></div>
+          <div className={`size-summary ${choice.kind}`} aria-live="polite"><strong>{heading.title}</strong>{heading.detail && <small>{heading.detail}</small>}</div>
           <div className="new-size">
             <div className="new-size-fields">
               <Pair label="Width (in)"><NumberField value={width} min={0.1} step={0.05} places={3} onChange={typedWidth} /></Pair>
