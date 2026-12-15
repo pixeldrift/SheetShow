@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Cloud, FileDown, ChevronDown, CircleHelp, Download, FilePlus, FileText, Files, FolderOpen, LayoutTemplate, Printer, Table2 } from "lucide-react";
 import type { Workspace } from "../types";
 import { Logo } from "./Logo";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 type Tab = Workspace | "data" | "output";
 type Props = {
@@ -14,6 +15,7 @@ type Props = {
 
 export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, saveState, onNew, onGallery, onOpen, onSave, onSaveDrive, onOpenDrive, onOpenLink }: Props) {
   const [menu, setMenu] = useState(false);
+  const [askNew, setAskNew] = useState(false);
   const openRef = useRef<HTMLInputElement>(null);
   const tab = (id: Tab, label: string, title: string, icon: React.ReactNode) => (
     <button role="tab" aria-selected={workspace === id} className={workspace === id ? "active" : ""} onClick={() => onWorkspace(id)} title={title}>{icon}<span>{label}</span></button>
@@ -36,7 +38,7 @@ export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, 
               <div className="menu-scrim" onClick={() => setMenu(false)} />
               <div className="menu" role="menu">
                 <button role="menuitem" onClick={() => { setMenu(false); onGallery(); }}><LayoutTemplate size={15} /> New from template…</button>
-                <button role="menuitem" onClick={() => { setMenu(false); if (window.confirm("Start a new project? Unsaved changes in this browser will be replaced.")) onNew(); }}><FilePlus size={15} /> New project</button>
+                <button role="menuitem" onClick={() => { setMenu(false); setAskNew(true); }}><FilePlus size={15} /> New project</button>
                 <button role="menuitem" onClick={() => { setMenu(false); openRef.current?.click(); }}><FolderOpen size={15} /> Open from file…</button>
                 <button role="menuitem" onClick={() => { setMenu(false); onSave(); }}><Download size={15} /> Save to file</button>
                 {linksOn()
@@ -71,6 +73,7 @@ export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, 
         <button className="button pdf-btn" onClick={() => onPrint(true)} title="Save all sheets as a PDF (opens the print window; choose Save as PDF)"><FileDown size={16} /><span>PDF</span></button>
         <button className="button button-primary" onClick={() => onPrint()} title="Print all sheets"><Printer size={16} /><span>Print</span></button>
       </div>
+    {askNew && <ConfirmDialog title="Start a new project?" message="Unsaved changes in this browser will be replaced." confirmLabel="New project" onConfirm={() => { setAskNew(false); onNew(); }} onCancel={() => setAskNew(false)} />}
     </header>
   );
 }

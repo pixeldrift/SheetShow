@@ -37,7 +37,7 @@ const preset = (size: PinSize): TemplatePreset => {
   return {
     id: `button-${size.face}`,
     name: `Button pins · ${pinSizeText(size)}`,
-    description: `Round pin-back buttons: the face is ${pinSizeText(size)} across, and the artwork is a ${size.cut}″ (${mmOf(size.cut)} mm) circle that wraps ${pinWrap(size)}″ (${(pinWrap(size) * 25.4).toFixed(1)} mm) past the edge onto the back. Sample: “Vote for Pedro”.`,
+    description: "A round template with a bleed that wraps behind the pin and a safe area for text, with the circles packed onto the sheet automatically.",
     stock: `Letter paper · ${per} per sheet`,
     project,
   };

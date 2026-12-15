@@ -33,7 +33,7 @@ const idBack = (color: string): DesignItem[] => [
 ];
 const idCard: TemplatePreset = {
   id: "id-card", name: "Security access card",
-  description: "An upright credit-card-size access or staff card with a a person icon for the photo, then a back with a QR code and barcode of the ID number. The fronts print first, then the backs, with the columns swapped so they line up when you print double-sided.",
+  description: "Two-sided cards: print the fronts, then the backs with the columns swapped so double-sided printing lines up. Includes a QR code and a barcode made from the ID number.",
   stock: "CR80 (2.125 × 3.375 in), upright · 9 per sheet",
   project: {
     version: 1, name: "Access cards", fileName: "sample-staff.csv",
@@ -73,7 +73,7 @@ const studentItems: DesignItem[] = [
 ];
 const studentId: TemplatePreset = {
   id: "student-id", name: "Student ID card",
-  description: "A credit-card-size student ID for Greendale Community College: a person icon where the photo goes, first and last name, and a barcode strip along the bottom with the student number. Eight to a sheet.",
+  description: "A barcode made from each record's student number, with a person icon standing in for the photo.",
   stock: "CR80 (3.375 × 2.125 in) · 8 per sheet",
   project: {
     version: 1, name: "Student IDs", fileName: "sample-students.csv",
@@ -92,7 +92,7 @@ const studentId: TemplatePreset = {
 const ticketItems = (color: string): DesignItem[] => [
   box("bg", 0, 0, 5.5, 2, "#ffffff"),
   box("tape", 0, 0, 1.35, 2, color),
-  field("type", 0.1, 0.2, 1.15, 0.7, "type", { fontSize: 13, weight: 800, color: "#ffffff", caps: true, align: "center", autoFit: "shrink", minFontSize: 8 }),
+  field("type", 0.1, 0.2, 1.15, 0.7, "type", { fontSize: 11, weight: 800, color: "#ffffff", caps: true, align: "center", autoFit: "width", minFontSize: 6 }),
   text("admit", 0.1, 0.95, 1.15, 0.2, "ADMIT ONE", { fontSize: 7.5, weight: 700, color: "#ffffffcc", align: "center", letterSpacing: 120 }),
   text("number", 0.1, 1.45, 1.15, 0.3, "No. {{ticket}}", { fontSize: 10, weight: 700, color: "#ffffff", align: "center" }),
   { id: "perf", type: "line", x: 1.35, y: 0, w: 0, h: 2, stroke: "#9aa5ae", strokeWidth: 1, strokeStyle: "dashed", visible: true },
@@ -106,7 +106,7 @@ const ticketItems = (color: string): DesignItem[] => [
 ];
 const ticket: TemplatePreset = {
   id: "event-ticket", name: "Event ticket",
-  description: "A ticket with a colored tape and stub by ticket type (general admission, VIP or reserved), seat, date and time, when it was bought, and a QR code of the ticket number. The type column picks the tape color by rule.",
+  description: "Rules pick a template for each record by ticket type, and a QR code is made from the ticket number.",
   stock: "5.5 × 2 in tickets · 5 per sheet",
   project: {
     version: 1, name: "Event tickets", fileName: "sample-tickets.csv",
@@ -153,7 +153,7 @@ const thankYouItems = (kind: "cover" | "back" | "left" | "right"): DesignItem[] 
 };
 const thankYou: TemplatePreset = {
   id: "folded-card", name: "Folded thank-you or invitation card",
-  description: "A folded A2 card with four panels: the front cover, the back, and two inside pages, with a personal message for each person. Two cards fit on a sheet. Print the Outside pages, then put them back in to print the Inside pages. Works the same for invitations.",
+  description: "A folded card with four panels across two page layouts: print the Outside pages, then the Inside pages for double-sided printing.",
   stock: "A2 folded card (4.25 × 5.5 in per panel) · 2 per sheet",
   project: {
     version: 1, name: "Thank-you cards", fileName: "sample-guests.csv",
@@ -190,7 +190,7 @@ const tent = (side: "couple" | "guest"): DesignItem[] => {
 };
 const placeCard: TemplatePreset = {
   id: "place-card", name: "Table tent or place card",
-  description: "A folded tent card: the couple's names on one side and “Reserved for” with the guest's name and table on the other. On the page the top panel is turned upside down (a page layout turn), so when the card folds in half both sides stand upright. Change either side to any two designs.",
+  description: "A page layout turn flips the top panel upside down so both sides stand upright once the card is folded.",
   stock: "3.5 × 2 in per side, folded · 4 per sheet",
   project: {
     version: 1, name: "Place cards", fileName: "sample-guest-list.csv",
@@ -219,21 +219,22 @@ function gem(x: number, y: number, w: number, h: number, color: string): DesignI
   return edges.map(([id, a, b]) => seg(`gem-${id}`, ...P(...a), ...P(...b), color, 1.6));
 }
 const INK = "#111111";
-const shirtItems: DesignItem[] = [
+const SHIRT_SHIFT = 0.15; // centers the design in the square, so the diamond does not touch the top edge
+const shirtItems: DesignItem[] = ([
   // A ring with a diamond, between two fine rules.
   box("rule-l", 0.55, 0.78, 1.5, 0.02, INK), box("rule-r", 2.95, 0.78, 1.5, 0.02, INK),
   box("ring", 2.2, 0.5, 0.6, 0.6, "none", { stroke: INK, strokeWidth: 3, radius: 50 }),
   // A gemstone drawn as fine black lines (crown, girdle and pavilion with facets): a clean vector that prints black.
-  ...gem(2.22, 0.02, 0.56, 0.46, INK),
+  ...gem(2.28, 0.12, 0.44, 0.36, INK),
   text("name", 0.2, 1.2, 4.6, 1.6, "{{name}}", { fontFamily: "Great Vibes", fontSize: 110, weight: 400, color: INK, align: "center", autoFit: "fit", minFontSize: 36 }),
   // The label follows a gentle smile under the name.
   text("label", 0.6, 0.05, 3.8, 3.8, "{{label}}", { fontFamily: "Playfair Display", fontSize: 26, weight: 600, color: INK, caps: true, letterSpacing: 220, align: "center", curve: { start: 180, side: "inside" } }),
   box("gem2", 2.4, 4.3, 0.2, 0.2, INK, { rotation: 45 }),
   box("rule-bl", 1.1, 4.4, 1.1, 0.02, INK), box("rule-br", 2.8, 4.4, 1.1, 0.02, INK),
-];
+]).map((it) => ({ ...it, y: it.y + SHIRT_SHIFT }));
 const transfer: TemplatePreset = {
   id: "iron-on-transfer", name: "Group shirts, mirrored for iron-on",
-  description: "Matching shirts for a bachelorette getaway or family reunion: each person's first name with a label such as Bride, Bridesmaid, Mom or Daughter. Cards are mirror images (Mirror image is on in the page layout) so the design reads correctly after you iron it on. Turn it off for any normal print.",
+  description: "Mirror image in the page layout flips every card for iron-on paper. Curved text follows an arc, and the shirt finish shows how it will look.",
   stock: "5 × 5 in transfers · 2 per sheet",
   project: {
     version: 1, name: "Group shirts", fileName: "sample-shirts.csv",
@@ -259,7 +260,7 @@ const libraryItems: DesignItem[] = [
 ];
 const libraryLabel: TemplatePreset = {
   id: "library-book-label", name: "Library book label",
-  description: "A label for the inside of a book: title, author, publisher and publication date, the ISBN, and a QR code that opens the book's catalog page. The ISBN column fills in the QR code.",
+  description: "A QR code is built from the ISBN column, so each label links to its own catalog page.",
   stock: "Avery 5163 (4 × 2 in) · 10 per sheet",
   project: {
     version: 1, name: "Book labels", fileName: "sample-books.csv",
@@ -300,7 +301,7 @@ const bannerItems = (): DesignItem[] => [
 ];
 const banner: TemplatePreset = {
   id: "banner", name: "Banner (cut across several pages)",
-  description: "A single party banner, 50 inches wide and 8 inches tall, with a dotted border and sunbursts made with the Repeater. Change the words to anything (Congratulations, Welcome Home…); it has no data link. It is cut into five landscape Letter pages with a half-inch overlap. Print them, trim along the guides, and tape them together. Page layout shows how it is tiled.",
+  description: "Page tiling cuts one 50-inch design into overlapping Letter pages to tape together, and the Repeater draws the sunbursts and border. No data link.",
   stock: "50 × 8 in banner · 5 landscape Letter pages",
   project: {
     version: 1, name: "Birthday banner", fileName: "",

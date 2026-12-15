@@ -1,3 +1,4 @@
+import { askConfirm } from "../lib/ask";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftRight, ClipboardPaste, Copy, Download, Sheet, Shrink, FilePlus2, Plus, Redo2, Search, Trash2, Undo2, Upload } from "lucide-react";
 import type { RecordRow } from "../types";
@@ -187,7 +188,7 @@ export function DataTable(p: Props) {
           <button className="button" onClick={() => p.onInclude(chosen, false)}>Exclude</button>
           <button className="button" title="Include only these and exclude everything else" onClick={() => p.onOnly(chosen)}>Only these</button>
           <button className="button" onClick={() => p.onDuplicate(chosen)}><Copy size={14} /> Duplicate</button>
-          <button className="button danger" onClick={() => { if (chosen.length < 2 || window.confirm(`Delete ${chosen.length} records?`)) { p.onDelete(chosen); setSelected(new Set()); } }}><Trash2 size={14} /> Delete</button>
+          <button className="button danger" onClick={async () => { if (chosen.length < 2 || await askConfirm({ title: `Delete ${chosen.length} records?`, message: "They will be removed from your data.", confirmLabel: "Delete", danger: true })) { p.onDelete(chosen); setSelected(new Set()); } }}><Trash2 size={14} /> Delete</button>
           <button className="link-button" onClick={() => setSelected(new Set())}>Clear</button>
         </div>
       )}

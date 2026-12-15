@@ -1,3 +1,5 @@
+import { ConfirmHost } from "./components/ConfirmHost";
+import { askConfirm } from "./lib/ask";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toCurved } from "./lib/curve";
 import { Braces, Eye, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
@@ -399,8 +401,8 @@ function App() {
     setActiveVariant(id);
     setSelectedIds([]);
   };
-  const deleteVariant = (id: string) => {
-    if (variants.length < 2 || !window.confirm("Delete this template? Records that used it will fall back to the first template.")) return;
+  const deleteVariant = async (id: string) => {
+    if (variants.length < 2 || !(await askConfirm({ title: "Delete this template?", message: "Records that used it will fall back to the first template.", confirmLabel: "Delete", danger: true }))) return;
     doc.set((d) => { const { [id]: _gone, ...items } = d.items; return { ...d, items, variants: d.variants.filter((v) => v.id !== id), rules: d.rules.filter((r) => r.variantId !== id) }; });
     if (variantId === id) setActiveVariant(variants.find((v) => v.id !== id)!.id);
     setSelectedIds([]);
@@ -537,7 +539,7 @@ function App() {
   };
   /** Starts a new project from a gallery template. The image library is kept. */
   const useTemplate = async (project: Project) => {
-    if (!window.confirm(`Start from “${project.name}”? This replaces your current project (its design, data and page layout).`)) return;
+    if (!(await askConfirm({ title: `Start from “${project.name}”?`, message: "This replaces your current project (its design, data and page layout).", confirmLabel: "Start from it" }))) return;
     dialogs.set("gallery", false); setShowData(false); setWorkspace("template"); setPreview(false);
     await applyProject(project);
   };
@@ -593,8 +595,8 @@ function App() {
     if (index >= 0) { setRecordIndex(index); setInstanceMode(true); setInstanceSel(null); }
   };
   const editedList = overriddenRecords(instanceOverrides, activeRecords, recordLabel);
-  const discardAllOverrides = () => {
-    if (!editedList.length || !window.confirm(`Discard the overrides on ${editedList.length} record${editedList.length === 1 ? "" : "s"}? Their text, pictures and styles go back to the template.`)) return;
+  const discardAllOverrides = async () => {
+    if (!editedList.length || !(await askConfirm({ title: `Discard the overrides on ${editedList.length} record${editedList.length === 1 ? "" : "s"}?`, message: "Their text, pictures and styles go back to the template.", confirmLabel: "Discard", danger: true }))) return;
     overrideDoc.set(() => ({}));
     setInstanceSel(null);
   };
@@ -710,6 +712,7 @@ function App() {
     <ImageContext.Provider value={{ resolver: library.resolver, urlFor: library.urlFor }}>
     <CardShapeContext.Provider value={template.shape}>
     <div className="app-shell">
+      <ConfirmHost />
       <Topbar workspace={showOutput ? "output" : showData ? "data" : workspace} onWorkspace={(tab) => { if (tab === "data") { setShowData(true); setShowOutput(false); setSelectedIds([]); } else if (tab === "output") { setShowOutput(true); setShowData(false); setSelectedIds([]); } else { setShowData(false); setShowOutput(false); switchWorkspace(tab); } }} onPrint={printNow} onHelp={() => dialogs.set("help", true)} name={docName} onName={setDocName} saveState={saveState} onNew={() => dialogs.set("newProject", true)} onGallery={() => dialogs.set("gallery", true)} onOpen={openProject} onSave={saveToFile} onSaveDrive={saveToDriveNow} onOpenDrive={() => setDriveOpen(true)} onOpenLink={() => setLinkOpen("")} />
 
       {showData && (
