@@ -133,7 +133,7 @@ Change the dot shape and colors under **Code look**. To put a logo in the middle
 
 A repeater copies something evenly. Add one from **Shapes → Repeater**, or select one or more objects and choose **Repeat this object** (or **Repeat these items**) in Properties to repeat your own design. Switch between **Around a circle** and **Along a line**.
 
-- **Around a circle:** pick **Wedges** or **Circles**, the **Repeats**, the **Outer radius** and **Inner radius** (an inner radius of 0 makes pie slices), the **Spacing** between neighbors, **Corner rounding**, the **Start angle** and the **Sweep** (under 360° makes a fan). Copies of your own objects can turn to face outward. Use it for game boards, wheels and rings of circles.
+- **Around a circle:** pick **Wedges** or **Circles**, the **Repeats**, the **Outer diameter** and **Inner diameter** (an inner diameter of 0 makes pie slices), the **Spacing** between neighbors, **Corner rounding**, the **Start angle** and the **Sweep** (under 360° makes a fan). Copies of your own objects can turn to face outward. Use it for game boards, wheels and rings of circles.
 - **Along a line:** set the **Length** by resizing the box, and turn the repeater to run the line at any angle. **Even** spreads a number of copies from end to end, **Fixed gap** places them a set distance apart, and **Fill** adds as many as fit.
 
 **Every other fill** alternates two colors. Fill, outline color and thickness work like any other shape. To edit the objects inside a repeater, choose **Unpack into separate objects**, change them, and repeat again.

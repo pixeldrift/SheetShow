@@ -6,7 +6,7 @@ import { NumberField, Pair, Section } from "../Fields";
 
 type Patch = (patch: Partial<DesignItem>, key?: string) => void;
 
-/** The inspector for a repeater: radial or linear, how many or how far apart, the radii, corners and colors. */
+/** The inspector for a repeater: radial or linear, how many or how far apart, the diameters, corners and colors. */
 export function RepeaterSection({ item, patch, onUnpack }: { item: DesignItem; patch: Patch; onUnpack?: () => void }) {
   const spec: RepeaterSpec = item.repeater ?? { count: 8, inner: 0 };
   const linear = spec.mode === "linear";
@@ -40,8 +40,8 @@ export function RepeaterSection({ item, patch, onUnpack }: { item: DesignItem; p
         {!(linear && place === "fill") && <Pair label="Repeats"><NumberField value={spec.count} min={1} max={500} step={1} places={0} onChange={(n) => set({ count: Math.max(1, Math.round(n)) }, "count")} /></Pair>}
         {!linear && (
           <>
-            <Pair label="Outer radius"><NumberField value={outer} min={0.1} max={20} step={0.05} unit="in" onChange={setOuter} /></Pair>
-            <Pair label="Inner radius"><NumberField value={spec.inner} min={0} max={Math.max(0, outer - 0.02)} step={0.05} unit="in" onChange={(n) => set({ inner: Math.max(0, Math.min(n, outer)) }, "inner")} /></Pair>
+            <Pair label="Outer diameter"><NumberField value={outer * 2} min={0.2} max={40} step={0.1} unit="in" onChange={(n) => setOuter(n / 2)} /></Pair>
+            <Pair label="Inner diameter"><NumberField value={spec.inner * 2} min={0} max={Math.max(0, outer * 2 - 0.04)} step={0.1} unit="in" onChange={(n) => set({ inner: Math.max(0, Math.min(n / 2, outer)) }, "inner")} /></Pair>
           </>
         )}
         {linear && <Pair label="Length"><NumberField value={item.w} min={0.1} max={40} step={0.05} unit="in" onChange={(n) => patch({ w: n }, `repeater:${item.id}:length`)} /></Pair>}
