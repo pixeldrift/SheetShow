@@ -77,6 +77,12 @@ type Props = {
   onEditRepeater?: (id: string) => void;
   /** A faded repeater drawn behind the objects while one is being edited, so its other copies show. */
   underlay?: DesignItem | null;
+  /** While stepping inside a group or repeater: the only objects that can be touched (the rest are faded and out of reach). */
+  isolate?: Set<string> | null;
+  /** Inside a repeater its objects move together (they are one design repeated); inside a group each is picked on its own. */
+  isolateTogether?: boolean;
+  /** Double-click a member of a group to step inside the group. */
+  onEditGroup?: (groupId: string, itemId: string) => void;
   /** The picture being cropped: its edges move while the picture stays put, and dragging inside slides the picture. */
   cropId?: string | null;
   onCrop?: (id: string, patch: Partial<DesignItem>) => void;
@@ -104,7 +110,7 @@ const GUIDE_REACH = 0.08;
 const MIN_SIZE = 0.05;
 
 /** Editable template canvas. Items may be dragged anywhere, including past the template edge and over the rulers. */
-export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, glossy, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText, onEditRepeater, underlay }: Props) {
+export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, glossy, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText, onEditRepeater, underlay, isolate, isolateTogether, onEditGroup }: Props) {
   const isRound = useCardShape() === "round";
   const bleed = showBleed ? bleedFull : 0; // hidden: nothing is drawn past the finished edge in the preview
   const drag = useRef<Drag | null>(null);
@@ -169,7 +175,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
     const now = Date.now();
     const doubleTap = !!lastTap.current && lastTap.current.id === item.id && now - lastTap.current.at < 400;
     lastTap.current = { id: item.id, at: now };
-    const justThis = !!item.groupId && event.altKey;
+    const justThis = !!item.groupId && (event.altKey || (!!isolate && !isolateTogether)); // inside a group, each object is picked on its own
     // Double-tap a text object (one that is already selected on its own) to edit its words in place.
     if (doubleTap && item.type === "text" && !item.locked && !(multi || event.shiftKey || event.metaKey || event.ctrlKey) && selectedIds.length === 1 && selectedIds[0] === item.id && onEditText) {
       event.preventDefault();
@@ -184,8 +190,14 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
       onEditRepeater(item.id);
       return;
     }
+    if (doubleTap && item.groupId && !isolate && !item.locked && !(multi || event.shiftKey || event.metaKey || event.ctrlKey) && onEditGroup) {
+      event.preventDefault();
+      lastTap.current = null;
+      onEditGroup(item.groupId, item.id);
+      return;
+    }
     pendingSingle.current = item.groupId && doubleTap && selectedIds.includes(item.id) && !toggle ? item.id : null;
-    const base = justThis ? [item.id] : items.filter((i) => i.visible !== false && (item.groupId ? i.groupId === item.groupId : i.id === item.id)).map((i) => i.id);
+    const base = isolate && isolateTogether ? [...isolate] : justThis ? [item.id] : items.filter((i) => i.visible !== false && (item.groupId ? i.groupId === item.groupId : i.id === item.id)).map((i) => i.id);
     // Shift-click adds to or removes from the selection, and Shift-drag also moves it along one axis, so a Shift press that
     // moves keeps the selection (adding the object if it was not in it), and one that stays put toggles it on release.
     const shiftOnly = event.shiftKey && !multi && !event.metaKey && !event.ctrlKey && !item.locked;
@@ -429,7 +441,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
       {preview && <defs><clipPath id="previewClip">{isRound ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={(width / 2 + bleed) * PX_PER_IN} /> : <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} rx={!showBleed ? radius * PX_PER_IN : 0} />}</clipPath></defs>}
       <g clipPath={preview ? "url(#previewClip)" : undefined}>
         {items.filter((item) => item.visible !== false && !(preview && item.reference)).map((item) => (
-          <ItemShape key={item.id} item={item} record={record} meta={meta} overrideMode={!!override?.active} outline={selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge cropMode={cropId === item.id} quiet={preview} onPointerDown={(event) => startMove(event, item)} />
+          <g key={item.id} opacity={isolate && !isolate.has(item.id) ? 0.3 : undefined} pointerEvents={isolate && !isolate.has(item.id) ? "none" : undefined}><ItemShape item={item} record={record} meta={meta} overrideMode={!!override?.active} outline={selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge cropMode={cropId === item.id} quiet={preview} onPointerDown={(event) => startMove(event, item)} /></g>
         ))}
         {/* While stepping inside a repeater, the whole repeater is drawn faded over the page, so the other copies show as clones. */}
         {underlay && <g opacity={0.32} pointerEvents="none"><ItemShape item={underlay} record={record} meta={meta} quiet /></g>}
