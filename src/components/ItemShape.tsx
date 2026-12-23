@@ -191,6 +191,9 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
           );
         })()}
         {item.type === "rect" && outlineShape(strokePx / 2, { fill: item.fill ?? "#e9eee9", stroke: hasStroke ? item.stroke : "none", strokeWidth: strokePx, ...dash })}
+        {/* A box with no fill paints nothing a pointer can hit, so while editing it gets an invisible fill, and a wide invisible edge to grab. */}
+        {item.type === "rect" && editor && (item.fill === "none" || item.fill === "transparent") && outlineShape(strokePx / 2, { fill: "transparent", stroke: "transparent", strokeWidth: Math.max(strokePx, 12 / (zoom || 1)), pointerEvents: "all" })}
+        {item.type === "repeater" && editor && <rect width={w} height={boxH} fill="transparent" />}
         {item.type === "repeater" && item.repeater && <RepeaterShape item={item} w={w} h={boxH} strokePx={strokePx} dash={dash} record={record} meta={meta} />}
         {item.type === "code" && item.code && <CodeShape spec={item.code} text={codeText(item.code, record, meta)} w={w} h={boxH} logoUrl={images.urlFor(item.assetId)} />}
         {item.type === "image" && (

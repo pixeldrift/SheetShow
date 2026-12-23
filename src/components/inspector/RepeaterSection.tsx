@@ -1,18 +1,38 @@
-import { Undo2 } from "lucide-react";
+import { Pencil, Undo2 } from "lucide-react";
 import type { DesignItem } from "../../types";
-import type { RepeaterSpec } from "../../lib/repeater";
+import { resizeSource, shapeSource, sourceSize, type RepeaterSpec } from "../../lib/repeater";
+import { uid } from "../../lib/data";
+import { SizePair } from "../SizePair";
+import { useState } from "react";
 import { ColorChip } from "../ItemStyleSections";
 import { NumberField, Pair, Section } from "../Fields";
 
 type Patch = (patch: Partial<DesignItem>, key?: string) => void;
 
-/** The inspector for a repeater: radial or linear, how many or how far apart, the radii, corners and colors. */
-export function RepeaterSection({ item, patch, onUnpack }: { item: DesignItem; patch: Patch; onUnpack?: () => void }) {
+/** The inspector for a repeater: radial or linear, how many or how far apart, the diameters, corners and colors. */
+export function RepeaterSection({ item, patch, onUnpack, onEdit }: { item: DesignItem; patch: Patch; onUnpack?: () => void; /** Step inside to edit what is repeated. */ onEdit?: () => void }) {
   const spec: RepeaterSpec = item.repeater ?? { count: 8, inner: 0 };
   const linear = spec.mode === "linear";
   const objects = spec.shape === "objects";
   const circles = spec.shape === "circle";
   const place = spec.place ?? "even";
+  const [lockCopy, setLockCopy] = useState(true);
+  // A box or circle is just one shape in a repeater of your own objects; the shortcuts below make that shape for you.
+  const single = objects && spec.source?.length === 1 && spec.source[0].type === "rect" ? spec.source[0] : undefined;
+  const roundShape = !!single && (single.radius ?? 0) >= 50 && (single.radiusUnit ?? "pct") === "pct";
+  const kind: string = objects ? (single ? (roundShape ? "circle" : "box") : "objects") : circles ? "circle" : linear ? "box" : "wedge";
+  const copySize = sourceSize(spec.source);
+  const pickShape = (v: string) => {
+    if (v === kind) return;
+    if (v === "box" || v === "circle") {
+      const d = linear ? Math.max(0.1, Math.round(item.h * 100) / 100) : Math.max(0.1, Math.round(Math.min(item.w, item.h) * 15) / 100);
+      const made = shapeSource(v, d, d, uid());
+      made[0] = { ...made[0], fill: item.fill && item.fill !== "none" ? item.fill : "#e9eee9", stroke: item.stroke ?? "none", ...(item.strokeWidth ? { strokeWidth: item.strokeWidth } : null) };
+      set({ shape: "objects", source: made }, "shape");
+    } else set({ shape: v as RepeaterSpec["shape"] }, "shape");
+  };
+  const setCopySize = (w: number, h: number) => set({ source: resizeSource(spec.source ?? [], w, h) }, "copysize");
+  const setSingle = (p: Partial<DesignItem>) => single && set({ source: [{ ...single, ...p }] }, "shapestyle");
   const outer = Math.min(item.w, item.h) / 2;
   const set = (p: Partial<RepeaterSpec>, key: string) => patch({ repeater: { ...spec, ...p } }, `repeater:${item.id}:${key}`);
   const setOuter = (r: number) => {
@@ -28,23 +48,31 @@ export function RepeaterSection({ item, patch, onUnpack }: { item: DesignItem; p
   return (
     <>
       <Section title="REPEATER">
-        {seg("Repeat around a circle or along a line", [["radial", "Around a circle"], ["linear", "Along a line"]], linear ? "linear" : "radial", (v) => {
+        {seg("Repeat around a circle or along a line", [["linear", "In a line"], ["radial", "Around a circle"]], linear ? "linear" : "radial", (v) => {
           if (v === (linear ? "linear" : "radial")) return;
           // A line is a wide, short box; a circle is a square one. Keep the center where it is.
           const cx = item.x + item.w / 2, cy = item.y + item.h / 2;
           const w = v === "linear" ? Math.max(item.w, 3) : Math.min(item.w, item.h) , h = v === "linear" ? Math.max(0.5, Math.min(item.h, 1)) : w;
           patch({ x: cx - w / 2, y: cy - h / 2, w, h, repeater: { ...spec, mode: v as "radial" | "linear" } }, `repeater:${item.id}:mode`);
         })}
-        {seg("What is repeated", [["wedge", linear ? "Boxes" : "Wedges"], ["circle", "Circles"], ...(spec.source?.length ? [["objects", "Your objects"] as [string, string]] : [])], spec.shape ?? "wedge", (v) => set({ shape: v as RepeaterSpec["shape"] }, "shape"))}
+        {seg("What is repeated", [["box", "Box"], ["circle", "Circle"], ...(!linear ? [["wedge", "Wedges"] as [string, string]] : []), ...(spec.source?.length && !single ? [["objects", "Your objects"] as [string, string]] : [])], kind, pickShape)}
         {linear && seg("How copies are spaced", [["even", "Even"], ["gap", "Fixed gap"], ["fill", "Fill"]], place, (v) => set({ place: v as RepeaterSpec["place"] }, "place"))}
         {!(linear && place === "fill") && <Pair label="Repeats"><NumberField value={spec.count} min={1} max={500} step={1} places={0} onChange={(n) => set({ count: Math.max(1, Math.round(n)) }, "count")} /></Pair>}
         {!linear && (
           <>
-            <Pair label="Outer radius"><NumberField value={outer} min={0.1} max={20} step={0.05} unit="in" onChange={setOuter} /></Pair>
-            <Pair label="Inner radius"><NumberField value={spec.inner} min={0} max={Math.max(0, outer - 0.02)} step={0.05} unit="in" onChange={(n) => set({ inner: Math.max(0, Math.min(n, outer)) }, "inner")} /></Pair>
+            <Pair label="Outer diameter"><NumberField value={outer * 2} min={0.2} max={40} step={0.1} unit="in" onChange={(n) => setOuter(n / 2)} /></Pair>
+            <Pair label="Inner diameter"><NumberField value={spec.inner * 2} min={0} max={Math.max(0, outer * 2 - 0.04)} step={0.1} unit="in" onChange={(n) => set({ inner: Math.max(0, Math.min(n / 2, outer)) }, "inner")} /></Pair>
           </>
         )}
         {linear && <Pair label="Length"><NumberField value={item.w} min={0.1} max={40} step={0.05} unit="in" onChange={(n) => patch({ w: n }, `repeater:${item.id}:length`)} /></Pair>}
+        {objects && (
+          <>
+            <SizePair widthLabel={single ? "Shape width" : "Copy width"} heightLabel={single ? "Shape height" : "Copy height"} width={copySize.w} height={copySize.h} min={0.05} unit="in" locked={lockCopy} onLock={setLockCopy}
+              onChange={({ width, height }) => setCopySize(width ?? copySize.w, height ?? copySize.h)} />
+            {single && <Pair label="Fill"><ColorChip value={single.fill === "none" ? undefined : single.fill} fallback="#e9eee9" label="Shape fill" onChange={(c) => setSingle({ fill: c })} onClear={() => setSingle({ fill: "none" })} /></Pair>}
+            {single && !roundShape && <Pair label="Corner rounding"><NumberField value={single.radiusUnit === "in" ? single.radius ?? 0 : 0} min={0} max={Math.min(copySize.w, copySize.h) / 2} step={0.01} places={3} unit="in" onChange={(n) => setSingle({ radius: n, radiusUnit: "in", radii: undefined })} /></Pair>}
+          </>
+        )}
         {linear && !objects && <Pair label="Size"><NumberField value={item.h} min={0.05} max={20} step={0.05} unit="in" onChange={(n) => patch({ h: n }, `repeater:${item.id}:size`)} /></Pair>}
         {(!linear || place !== "even") && <Pair label="Spacing"><NumberField value={spec.gap ?? 0} min={0} max={40} step={0.01} unit="in" onChange={(n) => set({ gap: Math.max(0, n) }, "gap")} /></Pair>}
         {!objects && !circles && <Pair label="Corner rounding"><NumberField value={spec.corner ?? 0} min={0} max={2} step={0.01} unit="in" onChange={(n) => set({ corner: Math.max(0, n) }, "corner")} /></Pair>}
@@ -53,7 +81,8 @@ export function RepeaterSection({ item, patch, onUnpack }: { item: DesignItem; p
         {!linear && objects && (
           <label className="check"><input type="checkbox" checked={spec.turn !== false} onChange={(e) => set({ turn: e.target.checked }, "turn")} /> Turn each copy to face outward</label>
         )}
-        <p className="hint">{linear ? "Turn the repeater to run the line at any angle. Even spreads the copies from end to end; Fixed gap spaces them from the start; Fill adds as many as fit." : "Angles go clockwise from the top. A sweep under 360° makes a fan or an arc."}</p>
+        <p className="hint">{objects ? "Double-click the repeater to edit what it repeats right on the canvas: the other copies fade and follow. " : ""}{linear ? "Turn the repeater to run the line at any angle. Even spreads the copies from end to end; Fixed gap spaces them from the start; Fill adds as many as fit." : "Angles go clockwise from the top. A sweep under 360° makes a fan or an arc."}</p>
+        {objects && onEdit && <button className="button wide" onClick={onEdit}><Pencil size={14} /> Edit the shapes inside</button>}
         {objects && onUnpack && <button className="button wide" onClick={onUnpack}><Undo2 size={14} /> Unpack into separate objects</button>}
       </Section>
       {!objects && (

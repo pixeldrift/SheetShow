@@ -1,3 +1,5 @@
+import { SizePair } from "../SizePair";
+import { useState } from "react";
 import type { Bleed } from "../../types";
 import { inchLabel } from "../../lib/bleed";
 import { NumberField, Pair, Section } from "../Fields";
@@ -12,15 +14,16 @@ import type { TextSel } from "./types";
 
 export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, scaleWithSize, onScaleWithSize, onTemplateRound, templateFinish, onTemplateFinish, templateMaterial, onTemplateMaterial, templateGlossy, onTemplateGlossy, templateRadius, onTemplateRadius, onPreset, onPin, variants, sheet }: Props) {
   const round = useCardShape() === "round";
+  const [lockSize, setLockSize] = useState(false);
   return (
     <>
       <VariantsSection {...variants} />
       <PinPicker template={{ width: templateWidth, shape: round ? ("round" as const) : undefined }} onPin={onPin} />
       <Section title="TEMPLATE SIZE">
-        <div className="two-col">
-          <Pair label={round ? "Diameter" : "Width"}><NumberField value={templateWidth} min={0.1} step={0.05} unit="in" onChange={(n) => onTemplateSize(n, round ? n : templateHeight)} /></Pair>
-          {!round && <Pair label="Height"><NumberField value={templateHeight} min={0.1} step={0.05} unit="in" onChange={(n) => onTemplateSize(templateWidth, n)} /></Pair>}
-        </div>
+        {round
+          ? <Pair label="Diameter"><NumberField value={templateWidth} min={0.1} step={0.05} unit="in" onChange={(n) => onTemplateSize(n, n)} /></Pair>
+          : <SizePair width={templateWidth} height={templateHeight} min={0.1} unit="in" locked={lockSize} onLock={setLockSize}
+              onChange={({ width, height }) => onTemplateSize(width ?? templateWidth, height ?? templateHeight)} />}
         <label className="check-row"><input type="checkbox" checked={scaleWithSize} onChange={(e) => onScaleWithSize(e.target.checked)} /><span>Scale the design with the size</span></label>
         <p className="hint">{scaleWithSize ? "Changing the width or height resizes everything on the template with it (text, shapes, borders, margins), keeping the proportions." : "Changing the width or height leaves the objects as they are."}</p>
         {round && <p className="hint first">{Number((templateWidth * 25.4).toFixed(1))} mm across. Button machines usually quote metric sizes: 25, 32, 37, 58 and 75 mm.</p>}

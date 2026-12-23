@@ -1,6 +1,7 @@
 import { normalizeAngle } from "../../lib/multi";
 import { RotateCcw, RotateCw, X } from "lucide-react";
 import { NumberField, Pair, Section } from "../Fields";
+import { SizePair } from "../SizePair";
 import { linePoints, lineFromPoints } from "../../lib/line";
 import type { ObjectCtx } from "./objectContext";
 
@@ -24,9 +25,9 @@ export function PositionSection({ c }: { c: ObjectCtx }) {
         );
       })() : (
       <Section title="POSITION & SIZE">
+        <SizePair width={item.w} height={item.h} locked={!!item.lockAspect} onLock={(v) => patch({ lockAspect: v })} widthProp="w" heightProp="h"
+          onChange={({ width, height }) => patch({ ...(width !== undefined ? { w: width } : null), ...(height !== undefined ? { h: height } : null) })} />
         <div className="two-col">
-          <Pair label="Width" prop="w"><NumberField value={item.w} min={0.01} onChange={(n) => patch({ w: n })} /></Pair>
-          <Pair label="Height" prop="h"><NumberField value={item.h} min={0.01} onChange={(n) => patch({ h: n })} /></Pair>
           {!multi && <Pair label="X"><NumberField value={item.x} onChange={(n) => patch({ x: n })} /></Pair>}
           {!multi && <Pair label="Y"><NumberField value={item.y} onChange={(n) => patch({ y: n })} /></Pair>}
         </div>

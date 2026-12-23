@@ -76,6 +76,8 @@ export type DesignItem = {
   /** Manual per-record choices for a data-driven picture, keyed by record id. */
   overrides?: Record<string, string>;
   /** Corner radius: a percentage of the shorter side (50 = fully round) CSS pixels, or inches, per `radiusUnit` (default %). */
+  /** Resizing keeps the width-to-height ratio. */
+  lockAspect?: boolean;
   radius?: number;
   radiusUnit?: "pct" | "px" | "in";
   /** Individual corners (top-left, top-right, bottom-right, bottom-left) in the same unit; overrides `radius`. */

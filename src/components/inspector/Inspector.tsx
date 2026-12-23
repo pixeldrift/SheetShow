@@ -64,7 +64,7 @@ export function Inspector(props: Props) {
                 </div>
               </div>
             )}
-          <ItemProperties onUnpack={props.groups.onUnpack} text={props.text} cropState={props.crop} item={selected} onUpdate={onUpdate} onDuplicate={props.onDuplicate} onDelete={props.onDelete} fontLibrary={props.fontLibrary} imageTools={props.imageTools} fitNote={props.fitNote} instanceMode={!!props.instance} onFitReview={() => props.onAudit(selected!.id)} />
+          <ItemProperties onUnpack={props.groups.onUnpack} onEditRepeater={props.groups.onEditRepeater} text={props.text} cropState={props.crop} item={selected} onUpdate={onUpdate} onDuplicate={props.onDuplicate} onDelete={props.onDelete} fontLibrary={props.fontLibrary} imageTools={props.imageTools} fitNote={props.fitNote} instanceMode={!!props.instance} onFitReview={() => props.onAudit(selected!.id)} />
           </>
         ) : workspace === "template" ? (
           <TemplateSetup {...props} />

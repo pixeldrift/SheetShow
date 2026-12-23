@@ -1,5 +1,6 @@
 import type { DesignItem } from "../types";
-import type { RadialSpec } from "./radial";
+import { radialCopies, type RadialSpec } from "./radial";
+import { PX_PER_IN } from "./data";
 
 /**
  * A repeater copies something evenly: around a circle (radial) or along a line (linear).
@@ -43,4 +44,31 @@ export function linearCopies(spec: { count: number; gap?: number; place?: "even"
   count = Math.min(count, MAX_COPIES);
   const first = place === "even" && count === 1 ? (W - cw) / 2 : 0;
   return Array.from({ length: count }, (_, index) => ({ x: first + step * index, y: (H - ch) / 2, index }));
+}
+
+/** Where (page inches) the top-left of the first copy's own objects sits, so editing that copy in place lines up with the repeater. */
+export function firstCopyOrigin(item: DesignItem): { x: number; y: number } {
+  const spec = item.repeater;
+  if (!spec) return { x: item.x, y: item.y };
+  const size = sourceSize(spec.source), cw = size.w * PX_PER_IN, ch = size.h * PX_PER_IN;
+  if (spec.mode === "linear") {
+    const [spot] = linearCopies({ ...spec, gap: (spec.gap ?? 0) * PX_PER_IN }, item.w * PX_PER_IN, item.h * PX_PER_IN, cw, ch);
+    return { x: item.x + (spot?.x ?? 0) / PX_PER_IN, y: item.y + (spot?.y ?? 0) / PX_PER_IN };
+  }
+  const [copy] = radialCopies({ ...spec, inner: (spec.inner ?? 0) * PX_PER_IN }, Math.min(item.w, item.h) * PX_PER_IN / 2);
+  return { x: item.x + item.w / 2 + (copy?.x ?? 0) / PX_PER_IN - size.w / 2, y: item.y + item.h / 2 + (copy?.y ?? 0) / PX_PER_IN - size.h / 2 };
+}
+
+/** A copy's objects scaled to a new overall size (each object's position and size scale with it; text grows with the smaller side). */
+export function resizeSource(source: DesignItem[], width: number, height: number): DesignItem[] {
+  const size = sourceSize(source);
+  if (size.w <= 0 || size.h <= 0) return source;
+  const sx = width / size.w, sy = height / size.h, k = Math.min(sx, sy);
+  const r = (n: number) => Math.round(n * 10000) / 10000;
+  return source.map((i) => ({ ...i, x: r(i.x * sx), y: r(i.y * sy), w: r(i.w * sx), h: r(i.h * sy), ...(i.fontSize ? { fontSize: r(i.fontSize * k) } : null) }));
+}
+
+/** A one-object source for the box and circle shortcuts. */
+export function shapeSource(kind: "box" | "circle", w: number, h: number, id: string): DesignItem[] {
+  return [{ id, type: "rect", x: 0, y: 0, w, h, fill: "#e9eee9", stroke: "none", ...(kind === "circle" ? { radius: 50, radiusUnit: "pct" as const } : null), name: kind === "circle" ? "Circle" : "Box", visible: true } as DesignItem];
 }

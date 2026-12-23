@@ -73,6 +73,10 @@ type Props = {
   onDragEnd: () => void;
   /** Double-tap on a text object: edit its words right on the canvas. */
   onEditText?: (id: string) => void;
+  /** Double-click a repeater of your own objects: step inside it to edit what it repeats. */
+  onEditRepeater?: (id: string) => void;
+  /** A faded repeater drawn behind the objects while one is being edited, so its other copies show. */
+  underlay?: DesignItem | null;
   /** The picture being cropped: its edges move while the picture stays put, and dragging inside slides the picture. */
   cropId?: string | null;
   onCrop?: (id: string, patch: Partial<DesignItem>) => void;
@@ -100,12 +104,13 @@ const GUIDE_REACH = 0.08;
 const MIN_SIZE = 0.05;
 
 /** Editable template canvas. Items may be dragged anywhere, including past the template edge and over the rulers. */
-export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, glossy, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText }: Props) {
+export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, glossy, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText, onEditRepeater, underlay }: Props) {
   const isRound = useCardShape() === "round";
   const bleed = showBleed ? bleedFull : 0; // hidden: nothing is drawn past the finished edge in the preview
   const drag = useRef<Drag | null>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   /** A double-click on a grouped object picks just that object, but only once the pointer is released without having moved (otherwise it was a quick click-and-drag of the group). */
+  const pendingToggle = useRef<string[] | null>(null);
   const pendingSingle = useRef<string | null>(null);
   const scale = PX_PER_IN * zoom;
   const wantKeyboard = useRef(false);
@@ -173,14 +178,29 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
       onEditText(item.id);
       return;
     }
-    pendingSingle.current = item.groupId && doubleTap && selectedIds.includes(item.id) && !toggle ? item.id : null;
-    const base = justThis ? [item.id] : items.filter((i) => i.visible !== false && (item.groupId ? i.groupId === item.groupId : i.id === item.id)).map((i) => i.id);
-    if (toggle) {
-      onSelect(base.every((id) => selectedIds.includes(id)) ? selectedIds.filter((id) => !base.includes(id)) : [...new Set([...selectedIds, ...base])]);
+    if (doubleTap && item.type === "repeater" && item.repeater?.shape === "objects" && !item.locked && !(multi || event.shiftKey || event.metaKey || event.ctrlKey) && onEditRepeater) {
+      event.preventDefault();
+      lastTap.current = null;
+      onEditRepeater(item.id);
       return;
     }
-    const ids = selectedIds.includes(item.id) && !justThis ? selectedIds : base;
-    if (ids !== selectedIds) onSelect(ids);
+    pendingSingle.current = item.groupId && doubleTap && selectedIds.includes(item.id) && !toggle ? item.id : null;
+    const base = justThis ? [item.id] : items.filter((i) => i.visible !== false && (item.groupId ? i.groupId === item.groupId : i.id === item.id)).map((i) => i.id);
+    // Shift-click adds to or removes from the selection, and Shift-drag also moves it along one axis, so a Shift press that
+    // moves keeps the selection (adding the object if it was not in it), and one that stays put toggles it on release.
+    const shiftOnly = event.shiftKey && !multi && !event.metaKey && !event.ctrlKey && !item.locked;
+    const allIn = base.every((id) => selectedIds.includes(id));
+    let ids: string[];
+    if (toggle && !shiftOnly) {
+      onSelect(allIn ? selectedIds.filter((id) => !base.includes(id)) : [...new Set([...selectedIds, ...base])]);
+      return;
+    } else if (shiftOnly) {
+      ids = allIn ? selectedIds : [...new Set([...selectedIds, ...base])];
+      if (!allIn) onSelect(ids); else pendingToggle.current = base;
+    } else {
+      ids = selectedIds.includes(item.id) && !justThis ? selectedIds : base;
+      if (ids !== selectedIds) onSelect(ids);
+    }
     const movable = items.filter((candidate) => ids.includes(candidate.id) && !candidate.locked);
     if (!movable.length || item.locked) return;
     event.preventDefault();
@@ -200,7 +220,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
     }
     const corner = handle.length === 2;
     const frame = itemFrame(item, record, meta, rawFields); // start from what's drawn, which can be taller than item.h for wrapped text
-    drag.current = { kind: "resize", id: item.id, handle, startX: event.clientX, startY: event.clientY, box: { x: item.x, y: item.y, w: item.w, h: frame.h / PX_PER_IN }, rotation: item.rotation ?? 0, keepAspect: corner && (item.type === "image" || event.shiftKey), targets: snapTargets([item.id]) };
+    drag.current = { kind: "resize", id: item.id, handle, startX: event.clientX, startY: event.clientY, box: { x: item.x, y: item.y, w: item.w, h: frame.h / PX_PER_IN }, rotation: item.rotation ?? 0, keepAspect: corner && (item.type === "image" || item.lockAspect === true || event.shiftKey), targets: snapTargets([item.id]) };
     (event.currentTarget as SVGElement).setPointerCapture(event.pointerId);
   };
 
@@ -300,13 +320,17 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
       // On a touch screen an object only starts to move after the finger has travelled a few pixels, so a second finger landing for a
       // two-finger pan or zoom doesn't nudge it first.
       if (!d.began) { if (event.pointerType === "touch" && Math.hypot(event.clientX - d.startX, event.clientY - d.startY) < 7) return; d.began = true; }
-      if (pendingSingle.current && Math.hypot(event.clientX - d.startX, event.clientY - d.startY) > 4) pendingSingle.current = null;
+      if ((pendingSingle.current || pendingToggle.current) && Math.hypot(event.clientX - d.startX, event.clientY - d.startY) > 4) { pendingSingle.current = null; pendingToggle.current = null; }
       const origin = d.origins.get(d.primary) ?? [...d.origins.values()][0];
-      let x = origin.x + dx, y = origin.y + dy;
+      // Holding Shift keeps the move to one direction: whichever way the pointer has gone further.
+      const lock = event.shiftKey && !d.origins.has("__none__");
+      const horizontal = Math.abs(dx) >= Math.abs(dy);
+      const mdx = lock && !horizontal ? 0 : dx, mdy = lock && horizontal ? 0 : dy;
+      let x = origin.x + mdx, y = origin.y + mdy;
       const smart = snap && !event.ctrlKey && !event.metaKey; // hold Ctrl/⌘ to move freely
       if (smart) {
         // Snap the whole selection's edges and center to other objects, the page and guides; the grid only when it is showing.
-        const r = smartSnap({ x: d.box.x + dx, y: d.box.y + dy, w: d.box.w, h: d.box.h }, d.targets, guideLines, reach, undefined, d.spacing);
+        const r = smartSnap({ x: d.box.x + mdx, y: d.box.y + mdy, w: d.box.w, h: d.box.h }, d.targets, guideLines, reach, undefined, d.spacing);
         x += r.dx; y += r.dy;
         if (gridOn && r.dx === 0) x = gridSnap(x);
         if (gridOn && r.dy === 0) y = gridSnap(y);
@@ -368,6 +392,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
 
   const endDrag = () => {
     if (pendingSingle.current) { onSelect([pendingSingle.current]); pendingSingle.current = null; }
+    if (pendingToggle.current) { const gone = pendingToggle.current; pendingToggle.current = null; onSelect(selectedIds.filter((id) => !gone.includes(id))); }
     if (snapLines.length) setSnapLines([]);
     if (drag.current) { drag.current = null; onDragEnd(); }
   };
@@ -401,11 +426,13 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         ? <ShirtBackdrop w={width * PX_PER_IN} h={height * PX_PER_IN} color={material ?? "#f4b6c2"} />
         : material && <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} rx={isRound ? undefined : (showBleed ? 0 : radius * PX_PER_IN)} fill={material} pointerEvents="none" />}
       {/* Print preview: artwork past the edge of the card is hidden, and only what is selected still shows its editing marks. You can keep selecting and editing. */}
-      {(preview || !showBleed) && <defs><clipPath id="previewClip">{isRound ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={(width / 2 + bleed) * PX_PER_IN} /> : <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} rx={!showBleed ? radius * PX_PER_IN : 0} />}</clipPath></defs>}
-      <g clipPath={preview || !showBleed ? "url(#previewClip)" : undefined}>
+      {preview && <defs><clipPath id="previewClip">{isRound ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={(width / 2 + bleed) * PX_PER_IN} /> : <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} rx={!showBleed ? radius * PX_PER_IN : 0} />}</clipPath></defs>}
+      <g clipPath={preview ? "url(#previewClip)" : undefined}>
         {items.filter((item) => item.visible !== false && !(preview && item.reference)).map((item) => (
           <ItemShape key={item.id} item={item} record={record} meta={meta} overrideMode={!!override?.active} outline={selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge cropMode={cropId === item.id} quiet={preview} onPointerDown={(event) => startMove(event, item)} />
         ))}
+        {/* While stepping inside a repeater, the whole repeater is drawn faded over the page, so the other copies show as clones. */}
+        {underlay && <g opacity={0.32} pointerEvents="none"><ItemShape item={underlay} record={record} meta={meta} quiet /></g>}
       </g>
       {finish && <FinishOverlay finish={finish} w={width * PX_PER_IN} h={height * PX_PER_IN} radius={radius} />}
       {glossy && <GlossSheen w={width * PX_PER_IN} h={height * PX_PER_IN} radius={radius * PX_PER_IN} round={isRound} />}
