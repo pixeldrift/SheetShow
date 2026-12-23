@@ -64,3 +64,19 @@ test("a source's size is its combined box, and radial copies sit at mid radius",
   const [a] = radialCopies({ count: 4, inner: 50, start: -45 }, 150); // first copy faces straight up
   assert.ok(Math.abs(a.x) < 0.01 && Math.abs(a.y + 100) < 0.01);
 });
+
+test("a grid: copies go across the columns and down the rows", () => {
+  const g = linearCopies({ count: 3, rows: 2, place: "gap", gap: 10, rowGap: 20 }, 500, 500, 50, 50);
+  assert.equal(g.length, 6);
+  assert.deepEqual(g.map((p) => [p.x, p.y]), [[0, 0], [60, 0], [120, 0], [0, 70], [60, 70], [120, 70]]);
+  const even = linearCopies({ count: 2, rows: 3, place: "even" }, 100, 200, 20, 20);
+  assert.deepEqual(even.map((p) => p.y), [0, 0, 90, 90, 180, 180]);
+});
+
+import { copyBoxes } from "../src/lib/repeater.ts";
+test("each copy of a repeater is a box other objects can snap to", () => {
+  const boxes = copyBoxes({ id: "r", type: "repeater", x: 1, y: 1, w: 3, h: 1, repeater: { mode: "linear", shape: "objects", count: 3, place: "even", source: [{ id: "s", type: "rect", x: 0, y: 0, w: 0.5, h: 0.5 }] } } as never);
+  assert.equal(boxes.length, 3);
+  assert.deepEqual(boxes.map((b) => Math.round(b.x * 100) / 100), [1, 2.25, 3.5]);
+  assert.equal(boxes[0].y, 1.25);
+});

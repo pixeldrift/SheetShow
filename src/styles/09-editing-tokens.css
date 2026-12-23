@@ -205,11 +205,8 @@ html,body{touch-action:manipulation}
 
 /* With bleed, the rulers sit outside it (0 is still the trim edge) and guide lines run out to them */
 .stage{--bleed:0px}
-.ruler-corner{left:calc(-20px - var(--bleed));top:calc(-20px - var(--bleed))}
-.ruler-top{top:calc(-20px - var(--bleed))}
-.ruler-left{left:calc(-20px - var(--bleed))}
-.guide-x{top:calc(-20px - var(--bleed));bottom:-20px}
-.guide-y{left:calc(-20px - var(--bleed));right:-20px}
+.guide-x{top:-6000px;bottom:-6000px}
+.guide-y{left:-6000px;right:-6000px}
 
 /* Page layout cards: where this card falls in the sheet's sequence (top left) and which record of the data it shows (bottom right) */
 .slot-number{display:flex;align-items:center;gap:3px;bottom:3px;right:5px;font-size:10px;font-variant-numeric:tabular-nums}

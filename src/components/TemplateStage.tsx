@@ -2,6 +2,7 @@ import { PointerEvent, RefObject, useEffect, useRef, useState } from "react";
 import { isVariable } from "../lib/instances";
 import type { DesignItem, Guide, RecordMeta, RecordRow } from "../types";
 import { PX_PER_IN, round } from "../lib/data";
+import { copyBoxes } from "../lib/repeater";
 import { aabb, boundsOf, centerOf, rotateAbout, type Box, type Transform } from "../lib/align";
 import { useCardShape } from "./CardShape";
 import { FinishOverlay } from "./FinishOverlay";
@@ -141,11 +142,11 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
     ...(snapOptions.page && bleed > 0 ? [{ x: -bleed, y: -bleed, w: width + bleed * 2, h: height + bleed * 2 }] : []),
     ...(snapOptions.margins && margins && (margins.top || margins.right || margins.bottom || margins.left)
       ? [{ x: margins.left, y: margins.top, w: Math.max(0, width - margins.left - margins.right), h: Math.max(0, height - margins.top - margins.bottom) }] : []),
-    ...(snapOptions.objects ? items.filter((i) => i.visible !== false && !i.reference && !exclude.includes(i.id)).map(framedBox) : []),
+    ...(snapOptions.objects ? items.filter((i) => i.visible !== false && !i.reference && !exclude.includes(i.id)).flatMap((i) => [framedBox(i), ...copyBoxes(i)]) : []),
   ];
   /** Objects that equal-spacing snapping measures gaps against. */
   const spacingTargets = (exclude: string[]): Box[] | undefined =>
-    snapOptions.spacing ? items.filter((i) => i.visible !== false && !i.reference && !exclude.includes(i.id)).map(framedBox) : undefined;
+    snapOptions.spacing ? items.filter((i) => i.visible !== false && !i.reference && !exclude.includes(i.id)).flatMap((i) => [framedBox(i), ...copyBoxes(i)]) : undefined;
   const guideLines = snapOptions.guides
     ? { x: guides.filter((g) => g.axis === "x").map((g) => g.position), y: guides.filter((g) => g.axis === "y").map((g) => g.position) }
     : { x: [] as number[], y: [] as number[] };

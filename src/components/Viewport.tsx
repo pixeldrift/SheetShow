@@ -46,6 +46,17 @@ export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, width
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<Gesture | null>(null);
   const paperRef = useRef<HTMLDivElement>(null);
+  // The window size, so the rulers can span it and stay in view at any zoom.
+  const [host, setHost] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const read = () => setHost({ w: el.clientWidth, h: el.clientHeight });
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [containerRef]);
   const viewRef = useRef(view);
   viewRef.current = view;
   const panToolRef = useRef(!!panTool);
@@ -212,7 +223,9 @@ export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, width
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
       const p = pageInches(event.clientX, event.clientY);
-      if ((axis === "x" ? p.x : p.y) < -bleedIn) onGuides((current) => current.filter((g) => g.id !== id));
+      const box = containerRef.current?.getBoundingClientRect();
+      const onRuler = !!box && (axis === "x" ? event.clientX < box.left + 20 : event.clientY < box.top + 20);
+      if (onRuler || (axis === "x" ? p.x : p.y) < -bleedIn) onGuides((current) => current.filter((g) => g.id !== id));
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -238,11 +251,11 @@ export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, width
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
+      {showRulers && <div className="ruler-corner" />}
+      {showRulers && <Ruler axis="x" origin={host.w / 2 + view.pan.x - paperW / 2} span={host.w} zoom={view.zoom} onPointerDown={(e) => startGuideFromRuler(e, "y")} onDoubleClick={onRulerDoubleClick} />}
+      {showRulers && <Ruler axis="y" origin={host.h / 2 + view.pan.y - paperH / 2} span={host.h} zoom={view.zoom} onPointerDown={(e) => startGuideFromRuler(e, "x")} onDoubleClick={onRulerDoubleClick} />}
       {marquee && <div className="marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
       <div className="stage" style={{ transform: `translate(calc(-50% + ${view.pan.x}px), calc(-50% + ${view.pan.y}px))`, width: paperW, height: paperH, ["--bleed" as string]: `${bleedIn * PX_PER_IN * view.zoom}px` }}>
-        {showRulers && <div className="ruler-corner" />}
-        {showRulers && <Ruler axis="x" lengthIn={widthIn} zoom={view.zoom} onPointerDown={(e) => startGuideFromRuler(e, "y")} onDoubleClick={onRulerDoubleClick} />}
-        {showRulers && <Ruler axis="y" lengthIn={heightIn} zoom={view.zoom} onPointerDown={(e) => startGuideFromRuler(e, "x")} onDoubleClick={onRulerDoubleClick} />}
         {/* Paper sits above the rulers so content dragged outside the page remains visible over them. */}
         <div ref={paperRef} className={`paper ${paperClassName ?? ""}`} style={{ width: paperW, height: paperH }}>
           <div className="paper-content" style={{ width: widthIn * PX_PER_IN, height: heightIn * PX_PER_IN, transform: `scale(${view.zoom})` }}>

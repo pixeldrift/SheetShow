@@ -107,3 +107,5 @@ tr.selected .cell{background:transparent}
 .drive-row{display:flex;align-items:center;gap:10px;text-align:left;min-height:44px;justify-content:flex-start}
 .drive-row span{display:flex;flex-direction:column;gap:2px}
 .drive-row small{color:var(--muted,#6b746e);font-weight:400}
+
+.menu .menu-sep{height:1px;margin:4px 6px;background:#e7e5de}

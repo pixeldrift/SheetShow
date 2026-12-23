@@ -57,14 +57,16 @@ export function RepeaterSection({ item, patch, onUnpack, onEdit }: { item: Desig
         })}
         {seg("What is repeated", [["box", "Box"], ["circle", "Circle"], ...(!linear ? [["wedge", "Wedges"] as [string, string]] : []), ...(spec.source?.length && !single ? [["objects", "Your objects"] as [string, string]] : [])], kind, pickShape)}
         {linear && seg("How copies are spaced", [["even", "Even"], ["gap", "Fixed gap"], ["fill", "Fill"]], place, (v) => set({ place: v as RepeaterSpec["place"] }, "place"))}
-        {!(linear && place === "fill") && <Pair label="Repeats"><NumberField value={spec.count} min={1} max={500} step={1} places={0} onChange={(n) => set({ count: Math.max(1, Math.round(n)) }, "count")} /></Pair>}
+        {!(linear && place === "fill") && <Pair label={linear && objects ? "Copies across" : "Repeats"}><NumberField value={spec.count} min={1} max={500} step={1} places={0} onChange={(n) => set({ count: Math.max(1, Math.round(n)) }, "count")} /></Pair>}
         {!linear && (
           <>
             <Pair label="Outer diameter"><NumberField value={outer * 2} min={0.2} max={40} step={0.1} unit="in" onChange={(n) => setOuter(n / 2)} /></Pair>
             <Pair label="Inner diameter"><NumberField value={spec.inner * 2} min={0} max={Math.max(0, outer * 2 - 0.04)} step={0.1} unit="in" onChange={(n) => set({ inner: Math.max(0, Math.min(n / 2, outer)) }, "inner")} /></Pair>
           </>
         )}
-        {linear && <Pair label="Length"><NumberField value={item.w} min={0.1} max={40} step={0.05} unit="in" onChange={(n) => patch({ w: n }, `repeater:${item.id}:length`)} /></Pair>}
+        {linear && objects && <Pair label="Copies down"><NumberField value={spec.rows ?? 1} min={1} max={100} step={1} places={0} onChange={(n) => set({ rows: Math.max(1, Math.round(n)) }, "rows")} /></Pair>}
+        {linear && objects && (spec.rows ?? 1) > 1 ? <Pair label="Row spacing"><NumberField value={spec.rowGap ?? spec.gap ?? 0} min={0} max={40} step={0.01} unit="in" onChange={(n) => set({ rowGap: Math.max(0, n) }, "rowgap")} /></Pair> : null}
+        {linear && <Pair label={objects ? "Width" : "Length"}><NumberField value={item.w} min={0.1} max={40} step={0.05} unit="in" onChange={(n) => patch({ w: n }, `repeater:${item.id}:length`)} /></Pair>}
         {objects && (
           <>
             <SizePair widthLabel={single ? "Shape width" : "Copy width"} heightLabel={single ? "Shape height" : "Copy height"} width={copySize.w} height={copySize.h} min={0.05} unit="in" locked={lockCopy} onLock={setLockCopy}
@@ -74,14 +76,14 @@ export function RepeaterSection({ item, patch, onUnpack, onEdit }: { item: Desig
           </>
         )}
         {linear && !objects && <Pair label="Size"><NumberField value={item.h} min={0.05} max={20} step={0.05} unit="in" onChange={(n) => patch({ h: n }, `repeater:${item.id}:size`)} /></Pair>}
-        {(!linear || place !== "even") && <Pair label="Spacing"><NumberField value={spec.gap ?? 0} min={0} max={40} step={0.01} unit="in" onChange={(n) => set({ gap: Math.max(0, n) }, "gap")} /></Pair>}
+        {(!linear || place !== "even") && <Pair label={linear && objects ? "Column spacing" : "Spacing"}><NumberField value={spec.gap ?? 0} min={0} max={40} step={0.01} unit="in" onChange={(n) => set({ gap: Math.max(0, n) }, "gap")} /></Pair>}
         {!objects && !circles && <Pair label="Corner rounding"><NumberField value={spec.corner ?? 0} min={0} max={2} step={0.01} unit="in" onChange={(n) => set({ corner: Math.max(0, n) }, "corner")} /></Pair>}
         {!linear && <Pair label="Start angle"><NumberField value={spec.start ?? 0} min={-360} max={360} step={1} unit="°" places={1} onChange={(n) => set({ start: n }, "start")} /></Pair>}
         {!linear && <Pair label="Sweep"><NumberField value={spec.sweep ?? 360} min={1} max={360} step={5} unit="°" places={1} onChange={(n) => set({ sweep: Math.max(1, Math.min(360, n)) }, "sweep")} /></Pair>}
         {!linear && objects && (
           <label className="check"><input type="checkbox" checked={spec.turn !== false} onChange={(e) => set({ turn: e.target.checked }, "turn")} /> Turn each copy to face outward</label>
         )}
-        <p className="hint">{objects ? "Double-click the repeater to edit what it repeats right on the canvas: the other copies fade and follow. " : ""}{linear ? "Turn the repeater to run the line at any angle. Even spreads the copies from end to end; Fixed gap spaces them from the start; Fill adds as many as fit." : "Angles go clockwise from the top. A sweep under 360° makes a fan or an arc."}</p>
+        <p className="hint">{objects ? "Double-click the repeater to edit what it repeats right on the canvas: the other copies fade and follow. " : ""}{linear ? "Turn the repeater to run the line at any angle; set Copies down above 1 for a grid (the box height sets how far down it spreads). Even spreads the copies from end to end; Fixed gap spaces them from the start; Fill adds as many as fit." : "Angles go clockwise from the top. A sweep under 360° makes a fan or an arc."}</p>
         {objects && onEdit && <button className="button wide" onClick={onEdit}><Pencil size={14} /> Edit the shapes inside</button>}
         {objects && onUnpack && <button className="button wide" onClick={onUnpack}><Undo2 size={14} /> Unpack into separate objects</button>}
       </Section>

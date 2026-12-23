@@ -23,11 +23,11 @@
 .canvas-object.locked{cursor:default}
 .hover-outline{opacity:0;transition:opacity .08s}
 
-.ruler,.ruler-corner{position:absolute;z-index:1;background:#eeede8;color:#90988e}
-.ruler-corner{left:-20px;top:-20px;width:19px;height:19px;border-right:1px solid #dcded7;border-bottom:1px solid #dcded7}
+.ruler,.ruler-corner{position:absolute;z-index:6;background:#eeede8;color:#90988e}
+.ruler-corner{left:0;top:0;z-index:7;width:19px;height:19px;border-right:1px solid #dcded7;border-bottom:1px solid #dcded7}
 .ruler{overflow:hidden;cursor:crosshair;touch-action:none}
-.ruler-top{left:0;top:-20px;height:19px;border-bottom:1px solid #dcded7}
-.ruler-left{top:0;left:-20px;width:19px;border-right:1px solid #dcded7}
+.ruler-top{left:20px;right:0;top:0;height:19px;border-bottom:1px solid #dcded7}
+.ruler-left{top:20px;bottom:0;left:0;width:19px;border-right:1px solid #dcded7}
 .tick{position:absolute;background:#c3c8c0;font-style:normal}
 .ruler-top .tick{bottom:0;width:1px;height:5px}.ruler-top .tick.major{height:100%}
 .ruler-left .tick{right:0;height:1px;width:5px}.ruler-left .tick.major{width:100%}

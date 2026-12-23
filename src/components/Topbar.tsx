@@ -37,19 +37,21 @@ export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, 
             <>
               <div className="menu-scrim" onClick={() => setMenu(false)} />
               <div className="menu" role="menu">
+                {/* Three groups: make a project, open one, save one. */}
                 <button role="menuitem" onClick={() => { setMenu(false); onGallery(); }}><LayoutTemplate size={15} /> New from template…</button>
                 <button role="menuitem" onClick={() => { setMenu(false); setAskNew(true); }}><FilePlus size={15} /> New blank project</button>
+                <div className="menu-sep" role="separator" />
                 <button role="menuitem" onClick={() => { setMenu(false); openRef.current?.click(); }}><FolderOpen size={15} /> Open from file…</button>
-                <button role="menuitem" onClick={() => { setMenu(false); onSave(); }}><Download size={15} /> Save to file</button>
+                {drive.available && <button role="menuitem" onClick={() => { setMenu(false); onOpenDrive(); }}><Cloud size={15} /> Open from Google Drive…</button>}
                 {linksOn()
                   ? <button role="menuitem" onClick={() => { setMenu(false); onOpenLink(); }}><Cloud size={15} /> Open from a Drive link…</button>
                   : <button role="menuitem" disabled title="Needs a Google API key when SheetShow is built. See docs/google-drive.md."><Cloud size={15} /> <span>Drive link</span> <small>not set up</small></button>}
+                <div className="menu-sep" role="separator" />
+                <button role="menuitem" onClick={() => { setMenu(false); onSave(); }}><Download size={15} /> Save to file</button>
                 {drive.available
-                  ? <>
-                      <button role="menuitem" onClick={() => { setMenu(false); onOpenDrive(); }}><Cloud size={15} /> Open from Google Drive…</button>
-                      <button role="menuitem" onClick={() => { setMenu(false); onSaveDrive(); }}><Cloud size={15} /> Save to Google Drive</button>
-                    </>
+                  ? <button role="menuitem" onClick={() => { setMenu(false); onSaveDrive(); }}><Cloud size={15} /> Save to Google Drive</button>
                   : <button role="menuitem" disabled title="Needs a Google client ID when SheetShow is built. See docs/google-drive.md."><Cloud size={15} /> <span>Google Drive</span> <small>not set up</small></button>}
+                <div className="menu-sep" role="separator" />
                 <button role="menuitem" onClick={() => { setMenu(false); onHelp(); }}><CircleHelp size={15} /> Help and guides</button>
               </div>
             </>

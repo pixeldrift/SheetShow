@@ -25,7 +25,7 @@ export function RepeaterShape({ item, w, h, strokePx, dash, record, meta }: Prop
     const inset = strokePx / 2;
     const cw = objects ? size.w * PX_PER_IN : Math.max(0, h - strokePx);
     const ch = objects ? size.h * PX_PER_IN : cw;
-    const spots = linearCopies({ ...spec, gap: px(spec.gap) }, objects ? w : w - strokePx, h, cw, ch);
+    const spots = linearCopies({ ...spec, gap: px(spec.gap), rowGap: spec.rowGap === undefined ? undefined : px(spec.rowGap), rows: objects ? spec.rows : 1 }, objects ? w : w - strokePx, h, cw, ch);
     return (
       <g>
         {spots.map((s) => objects
