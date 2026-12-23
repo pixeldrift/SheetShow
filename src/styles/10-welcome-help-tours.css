@@ -189,3 +189,8 @@
 .data-picture-card strong{display:block;color:#34443d;font-size:13px}
 .data-picture-card p{margin:4px 0 10px;font-size:12px;color:#66736b;line-height:1.4}
 .data-picture-card>svg{flex:none;margin-top:2px}
+
+/* "Editing repeater contents" bar: a slim Done that matches the text. */
+.override-chip.contents-chip{padding:3px 6px 3px 12px;gap:8px;white-space:nowrap}
+.override-chip.contents-chip button{min-height:22px;margin:0;padding:0 10px;font-size:11px;line-height:22px}
+@media (max-width:700px){.override-chip.contents-chip:has(button){flex-wrap:nowrap;border-radius:999px;padding:3px 6px 3px 12px;width:auto}.override-chip.contents-chip:has(button) button{flex:none;min-height:26px;font-size:11px}}

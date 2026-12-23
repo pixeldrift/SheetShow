@@ -23,7 +23,7 @@ export function RepeaterSection({ item, patch, onUnpack, onEdit }: { item: Desig
   const kind: string = objects ? (single ? (roundShape ? "circle" : "box") : "objects") : circles ? "circle" : linear ? "box" : "wedge";
   const copySize = sourceSize(spec.source);
   const pickShape = (v: string) => {
-    if (v === kind) return;
+    if (v === kind && (objects || v === "wedge")) return; // a built-in box or circle converts to a real shape when picked again
     if (v === "box" || v === "circle") {
       const d = linear ? Math.max(0.1, Math.round(item.h * 100) / 100) : Math.max(0.1, Math.round(Math.min(item.w, item.h) * 15) / 100);
       const made = shapeSource(v, d, d, uid());
