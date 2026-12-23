@@ -137,3 +137,11 @@ textarea.text-input{resize:vertical;min-height:60px}
 .pin-size strong{font-size:12px;color:#34443d}.pin-size small{font-size:10px;color:#78847a}
 .pin-size.active{border-color:#d77d4e;background:#fdf8f4;color:#b86e46}
 @media (max-width:420px){.pin-grid{grid-template-columns:repeat(3,1fr)}}
+
+/* The rulers stay in view: on narrow screens the drawers float over the canvas, pinned to the sides, and the left ruler (with its corner) sits beside the open drawer.
+   The top ruler runs underneath, so its numbers still line up with the page. */
+@media(max-width:850px){
+  .content-frame.rulers-on .ruler-left,.content-frame.rulers-on .ruler-corner{left:var(--left-vis,0px)}
+}
+.content-frame.rulers-on .drawer-toggle{top:28px}
+.content-frame.rulers-on .drawer-toggle.left{left:28px}
