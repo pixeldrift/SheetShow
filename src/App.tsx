@@ -164,6 +164,7 @@ function App() {
   const away = showData || showOutput; // the editor is hidden while the Data or Output tab is showing
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [multiMode, setMultiMode] = useState(false);
+  const [panTool, setPanTool] = useState(false);
   /** The picture being cropped on the canvas (its edges move while the picture stays put). */
   const [cropId, setCropId] = useState<string | null>(null);
   /** `grab` is where on the chip it was picked up, so it keeps that exact place under the finger as it travels (null for a table cell, which is shown as a small chip at the pointer). */
@@ -738,7 +739,7 @@ function App() {
           showRulers={showRulers} onRulers={() => setShowRulers((v) => !v)}
           snap={snap} onSnap={() => setSnap((v) => !v)} snapOptions={snapOptions} onSnapOptions={changeSnapOptions}
           preview={preview} onPreview={() => setPreview((v) => !v)}
-          multi={multiMode} onMulti={() => setMultiMode((v) => !v)}
+          multi={multiMode} onMulti={() => setMultiMode((v) => !v)} pan={panTool} onPan={() => setPanTool((v) => !v)}
           zoom={view.zoom} minZoom={minZoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset} onFit={fitView}
           showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddArrow={addArrow} onAddCode={addCode} onAddRepeater={addRepeater} onAddCurvedText={addCurvedText} onAddBarcode={addBarcode} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
         />
@@ -784,7 +785,7 @@ function App() {
                 onGuides={(update) => setGuides((g) => ({ ...g, [workspace]: update(g[workspace]) }))}
                 onRulerDoubleClick={() => { setSelectedIds([]); setInspectorOpen(true); }}
                 onBackgroundClick={() => { setSelectedIds([]); setInstanceSel(null); setCardSel(null); }}
-                marqueeMode={multiMode && workspace === "template"}
+                marqueeMode={multiMode && workspace === "template"} panTool={panTool}
                 onMarquee={workspace === "template" ? onMarquee : undefined}
                 paperClassName={`${preview && workspace === "layout" ? "preview" : ""}${stack || clearPaper ? " stack" : ""}${workspace === "template" && template.shape === "round" ? " round" : ""}`}
               >

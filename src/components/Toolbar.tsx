@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { SquareDashedMousePointer, ChevronDown, FileSearch, FileText, LayoutGrid, Rows3, Grid2X2, Image as ImageIcon, Magnet, Circle, Images, Maximize, Minus, MoveRight, PieChart, Barcode, Plus, QrCode, Route, Ruler, Spline, Square, Type } from "lucide-react";
+import { Hand, SquareDashedMousePointer, ChevronDown, FileSearch, FileText, LayoutGrid, Rows3, Grid2X2, Image as ImageIcon, Magnet, Circle, Images, Maximize, Minus, MoveRight, PieChart, Barcode, Plus, QrCode, Route, Ruler, Spline, Square, Type } from "lucide-react";
 import { MAX_ZOOM, MIN_ZOOM } from "./Viewport";
 import { ZoomField } from "./ZoomField";
 import { Spark } from "./Spark";
@@ -17,6 +17,8 @@ type Props = {
   onFit: () => void;
   zoom: number; minZoom?: number; onZoom: (zoom: number) => void; onZoomPreset: () => void;
   multi: boolean; onMulti: () => void;
+  /** The hand tool: drag anywhere to move the canvas. */
+  pan: boolean; onPan: () => void;
   /** Page layout: arrows from card to card in record order, and a quick way to add a card. */
   showOrder?: boolean; onShowOrder?: () => void; onAddCard?: () => void;
   onAddText: () => void; onAddCurvedText: () => void; onAddShape: () => void; onAddCircle: () => void; onAddLine: () => void; onAddArrow: () => void; onAddCode: () => void; onAddRepeater: () => void; onAddBarcode: () => void; onAddImage: () => void; onAddReference: () => void;
@@ -132,6 +134,7 @@ export function Toolbar(p: Props) {
       )}
       <div className="tool-group">
         {p.workspace === "template" && toggle(p.multi, "Select several: tap objects to add or remove them, or drag on empty canvas to draw a selection box", p.onMulti, <SquareDashedMousePointer size={16} />, "Select")}
+        {toggle(p.pan, "Move the canvas: drag anywhere to pan, even over objects (or hold the spacebar)", p.onPan, <Hand size={16} />, "Pan")}
         {toggle(p.showGrid, "Show grid", p.onGrid, <Grid2X2 size={15} />, "Grid")}
         {toggle(p.showRulers, "Show rulers", p.onRulers, <Ruler size={15} />, "Rulers")}
         <span className="split-tool">

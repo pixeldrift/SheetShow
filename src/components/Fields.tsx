@@ -42,7 +42,8 @@ export function NumberField({ value, onChange, min, max, step = 0.01, unit, plac
 
   const commit = useCallback((n: number) => {
     const { min: lo, max: hi, places: p, onChange: change } = latest.current;
-    const clamped = Number(Math.min(hi ?? Infinity, Math.max(lo ?? -Infinity, n)).toFixed(p));
+    const clamped = Number(Math.min(Number.isFinite(hi) ? hi! : Infinity, Math.max(Number.isFinite(lo) ? lo! : -Infinity, n)).toFixed(p));
+    if (!Number.isFinite(clamped)) return;
     lastCommitted.current = clamped;
     change(clamped);
   }, []);
@@ -103,6 +104,14 @@ export function NumberField({ value, onChange, min, max, step = 0.01, unit, plac
         }}
         onFocus={() => setDraft(format(value))}
         onBlur={() => setDraft(null)}
+        onKeyDown={(e) => {
+          // Enter commits what was typed and leaves the box.
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          const n = parseFloat(e.currentTarget.value);
+          if (Number.isFinite(n)) commit(n);
+          e.currentTarget.blur();
+        }}
         onChange={(e) => {
           setDraft(e.target.value);
           const n = parseFloat(e.target.value);

@@ -205,9 +205,12 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
   const [corners, setCorners] = useState(!!item.radii);
   const [pads, setPads] = useState(!!item.paddings);
   const hasStroke = !!item.stroke && item.stroke !== "none";
-  const unit = item.radiusUnit ?? "pct";
+  // Print work is in inches, so a shape with no rounding yet starts in inches; older shapes keep their percent.
+  const unit = item.radiusUnit ?? ((item.radius ?? 0) > 0 || item.radii ? "pct" : "in");
   const sidePx = Math.min(item.w, item.h) * 96;
-  const max = unit === "pct" ? 50 : unit === "in" ? Math.round((sidePx / 2 / 96) * 100) / 100 : Math.max(1, Math.floor(sidePx / 2));
+  // With several objects of different sizes selected there is no single size to limit by (each shape limits itself).
+  const sized = Number.isFinite(sidePx);
+  const max = unit === "pct" ? 50 : !sized ? undefined : unit === "in" ? Math.round((sidePx / 2 / 96) * 100) / 100 : Math.max(1, Math.floor(sidePx / 2));
   const radii = item.radii ?? ([item.radius ?? 0, item.radius ?? 0, item.radius ?? 0, item.radius ?? 0] as const);
   const mixed = !!item.radii && !item.radii.every((r) => r === item.radii![0]);
   const paddings = paddingsOf(item);
@@ -217,6 +220,7 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
   const radiusStep = unit === "pct" ? 1 : unit === "in" ? 0.01 : 0.5;
   const setUnit = (next: "pct" | "px" | "in") => {
     if (next === unit) return;
+    if (!sized || mixed || (item.radius === undefined && !item.radii)) { patch({ radiusUnit: next }); return; } // nothing single to convert
     patch({
       radiusUnit: next,
       radius: convertRadius(item.radius ?? 0, unit, next, sidePx),
@@ -225,7 +229,7 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
   };
   // The four corners are listed top-left, top-right, bottom-left, bottom-right (reading order); radii are stored clockwise.
   const CORNER_INDEX = [0, 1, 3, 2];
-  const setCorner = (index: number, value: number) => { const next = [...radii] as [number, number, number, number]; next[index] = value; patch({ radii: next }); };
+  const setCorner = (index: number, value: number) => { const next = [...radii] as [number, number, number, number]; next[index] = value; patch({ radii: next, radiusUnit: unit }); };
   const setPad = (index: number, value: number) => { const next = [...paddings] as [number, number, number, number]; next[index] = value; patch({ paddings: next }); };
   const makeCircle = () => { const side = Math.min(item.w, item.h); patch({ radius: 50, radiusUnit: "pct", radii: undefined, w: side, h: side }); };
   const borderSize = hasStroke ? item.strokeWidth ?? (item.type === "rect" ? 0.75 : 1) : 0;
@@ -284,11 +288,11 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
         <div className="pad-round-cell">
         <Pair label="Rounding" prop={["radius", "radii"]}>
           <div className="field-with-twirl">
-            <NumberField value={mixed ? 0 : radii[0]} min={0} max={max} step={radiusStep} places={1} onChange={(n) => patch({ radius: n, radii: undefined })} />
+            <NumberField value={mixed ? 0 : radii[0]} min={0} max={max} step={radiusStep} places={unit === "in" ? 3 : 1} onChange={(n) => patch({ radius: n, radii: undefined, radiusUnit: unit })} />
             <span className="seg-mini" role="group" aria-label="Rounding unit">
-              <button className={unit === "pct" ? "active" : ""} aria-pressed={unit === "pct"} onClick={() => setUnit("pct")}>%</button>
-              <button className={unit === "px" ? "active" : ""} aria-pressed={unit === "px"} onClick={() => setUnit("px")}>px</button>
               <button className={unit === "in" ? "active" : ""} aria-pressed={unit === "in"} onClick={() => setUnit("in")}>in</button>
+              <button className={unit === "px" ? "active" : ""} aria-pressed={unit === "px"} onClick={() => setUnit("px")}>px</button>
+              <button className={unit === "pct" ? "active" : ""} aria-pressed={unit === "pct"} onClick={() => setUnit("pct")}>%</button>
             </span>
             <button type="button" className="twirl-button" aria-expanded={corners} aria-label="Rounding for each corner" title="Rounding for each corner" onClick={() => setCorners((o) => !o)}><ChevronRight size={13} style={{ transform: corners ? "rotate(90deg)" : undefined }} /></button>
           </div>

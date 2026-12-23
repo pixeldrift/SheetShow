@@ -23,6 +23,8 @@ type Props = {
   onBackgroundClick: () => void;
   /** Drag on empty space draws a selection box (otherwise it pans). Shift always does this. */
   marqueeMode?: boolean;
+  /** The hand tool: a drag anywhere moves the canvas, like holding the spacebar. */
+  panTool?: boolean;
   onMarquee?: (box: { x: number; y: number; w: number; h: number }, additive: boolean) => void;
   /** Page content, laid out at 96px per inch. The viewport scales it. */
   children: ReactNode;
@@ -39,13 +41,15 @@ type Gesture =
  * Pan / zoom surface. The page is centered in the viewport and offset by `view.pan`,
  * so a pan of (0, 0) is always "centered" regardless of drawer state or zoom.
  */
-export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, widthIn, heightIn, showRulers, bleedIn = 0, guides, onGuides, onRulerDoubleClick, onBackgroundClick, marqueeMode, onMarquee, children, paperClassName }: Props) {
+export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, widthIn, heightIn, showRulers, bleedIn = 0, guides, onGuides, onRulerDoubleClick, onBackgroundClick, marqueeMode, panTool, onMarquee, children, paperClassName }: Props) {
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<Gesture | null>(null);
   const paperRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
+  const panToolRef = useRef(!!panTool);
+  panToolRef.current = !!panTool;
   const minRef = useRef(minZoom);
   minRef.current = minZoom;
 
@@ -61,7 +65,11 @@ export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, width
       event.preventDefault();
       const current = viewRef.current;
       if (event.ctrlKey || event.metaKey) {
-        onView({ zoom: clamp(current.zoom * Math.exp(-event.deltaY * 0.01), minRef.current, MAX_ZOOM) });
+        // Zoom about the pointer: the spot of the page under it stays under it.
+        const zoom = clamp(current.zoom * Math.exp(-event.deltaY * 0.01), minRef.current, MAX_ZOOM);
+        const box = el.getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+        const qx = (event.clientX - cx - current.pan.x) / current.zoom, qy = (event.clientY - cy - current.pan.y) / current.zoom;
+        onView({ zoom, pan: { x: event.clientX - cx - qx * zoom, y: event.clientY - cy - qy * zoom } });
       } else {
         onView({ pan: { x: current.pan.x - event.deltaX, y: current.pan.y - event.deltaY } });
       }
@@ -90,7 +98,7 @@ export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, width
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", reset); };
   }, [containerRef]);
   const onPointerDownCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (spaceDown.current && event.pointerType === "mouse" && event.button === 0) {
+    if ((spaceDown.current || panToolRef.current) && event.pointerType !== "touch" && event.button === 0 && !(event.target as HTMLElement).closest("[data-no-pan]")) {
       // Space is held: this press moves the canvas and never reaches the objects under it.
       event.stopPropagation(); event.preventDefault();
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -223,7 +231,7 @@ export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, width
   return (
     <div
       ref={containerRef}
-      className={spaceHeld ? "viewport space-pan" : "viewport"}
+      className={spaceHeld || panTool ? "viewport space-pan" : "viewport"}
       onPointerDownCapture={onPointerDownCapture}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
