@@ -53,7 +53,9 @@ export function RepeaterSection({ item, patch, onUnpack, onEdit }: { item: Desig
           // A line is a wide, short box; a circle is a square one. Keep the center where it is.
           const cx = item.x + item.w / 2, cy = item.y + item.h / 2;
           const w = v === "linear" ? Math.max(item.w, 3) : Math.min(item.w, item.h) , h = v === "linear" ? Math.max(0.5, Math.min(item.h, 1)) : w;
-          patch({ x: cx - w / 2, y: cy - h / 2, w, h, repeater: { ...spec, mode: v as "radial" | "linear" } }, `repeater:${item.id}:mode`);
+          // A built-in box or circle becomes a real shape of that kind, so a line has the same size and grid controls as your own objects.
+          const shape = v === "linear" && !objects && kind !== "wedge" ? (() => { const d = Math.max(0.1, Math.round(h * 100) / 100); const made = shapeSource(circles ? "circle" : "box", d, d, uid()); made[0] = { ...made[0], fill: item.fill && item.fill !== "none" ? item.fill : "#e9eee9", stroke: item.stroke ?? "none", ...(item.strokeWidth ? { strokeWidth: item.strokeWidth } : null) }; return { shape: "objects" as const, source: made }; })() : {};
+          patch({ x: cx - w / 2, y: cy - h / 2, w, h, repeater: { ...spec, ...shape, mode: v as "radial" | "linear" } }, `repeater:${item.id}:mode`);
         })}
         {seg("What is repeated", [["box", "Box"], ["circle", "Circle"], ...(!linear ? [["wedge", "Wedges"] as [string, string]] : []), ...(spec.source?.length && !single ? [["objects", "Your objects"] as [string, string]] : [])], kind, pickShape)}
         {linear && seg("How copies are spaced", [["even", "Even"], ["gap", "Fixed gap"], ["fill", "Fill"]], place, (v) => set({ place: v as RepeaterSpec["place"] }, "place"))}

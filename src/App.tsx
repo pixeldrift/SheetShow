@@ -9,6 +9,7 @@ import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, InstanceOverride, ItemPatch, LabelPreset, Project, RecordRow, Sheet, Variant, VariantRule, View, Workspace } from "./types";
 import { tokenFields, upgradeProject } from "./lib/merge";
 import { DEFAULT_SNAP_OPTIONS, type SnapOptions } from "./lib/smartSnap";
+import { shapeSource } from "./lib/repeater";
 import { PX_PER_IN, clamp, fieldDisplayName, isPlaceholderData, isPlaceholderDesign, specialFields, starterItems, starterRecords, uid, valueFor } from "./lib/data";
 import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, overriddenObjectIds, overriddenRecords, pickVariant, resolveInstance, pictureTargetIn, toItemPatch, withItemPatch } from "./lib/instances";
 import { applyConditions } from "./lib/conditions";
@@ -438,7 +439,7 @@ function App() {
   const addCode = () => { const id = uid(); addItem({ id, type: "code", x: 0.5, y: 0.4, w: 1, h: 1, code: { content: { kind: "url", value: "example.com" }, fg: "#000000", bg: "#ffffff" }, name: "QR code", visible: true }); setCodeWizardId(id); };
   /** Text already bent around a circle (a square box), for the rim of a button or badge. */
   const addCurvedText = () => addItem({ id: uid(), type: "text", text: "Curved text", fontSize: 14, color: "#34443d", weight: 600, align: "center", ...lastTextStyle(), ...toCurved({ x: 0.5, y: 0.5, w: 1.6, h: 0.3 }), visible: true });
-  const addRepeater = () => addItem({ id: uid(), type: "repeater", x: 0.5, y: 0.2, w: 1.6, h: 1.6, repeater: { count: 8, inner: 0.35, gap: 0.03, corner: 0.06 }, fill: "#e9eee9", stroke: "#34443d", strokeWidth: 1.5, name: "Repeater", visible: true });
+  const addRepeater = () => { const boxCopy = shapeSource("box", 0.6, 0.6, uid()).map((s) => ({ ...s, fill: "#e9eee9", stroke: "#34443d", strokeWidth: 1.5 })); addItem({ id: uid(), type: "repeater", x: 0.5, y: 0.2, w: 3, h: 0.6, repeater: { mode: "linear", shape: "objects", place: "even", count: 5, inner: 0, source: boxCopy }, fill: "#e9eee9", stroke: "#34443d", strokeWidth: 1.5, name: "Repeater", visible: true }); };
   const addBarcode = () => addItem({ id: uid(), type: "code", x: 0.5, y: 1.2, w: 2.2, h: 0.7, code: { symbology: "code128", content: { kind: "text", value: "{{Record number}}" }, showText: true, fg: "#000000", bg: "#ffffff" }, name: "Barcode", visible: true });
   const addArrow = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, capEnd: "arrow", visible: true });
   const addLine = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, visible: true });
@@ -753,7 +754,7 @@ function App() {
           showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddArrow={addArrow} onAddCode={addCode} onAddRepeater={addRepeater} onAddCurvedText={addCurvedText} onAddBarcode={addBarcode} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
         />
 
-        <div className={`content-frame${dataOpen ? " data-open" : ""}${inspectorOpen ? " inspector-open" : ""}${drawers.live ? " drawer-live" : ""}`} style={drawers.vars}>
+        <div className={`content-frame${showRulers && !stack && !(preview && workspace === "template") ? " rulers-on" : ""}${dataOpen ? " data-open" : ""}${inspectorOpen ? " inspector-open" : ""}${drawers.live ? " drawer-live" : ""}`} style={drawers.vars}>
           <div className={`drawer-slot left${dataOpen ? " open" : ""}`} {...({ inert: dataOpen ? undefined : "" } as Record<string, unknown>)}>
             <DataPanel chrome={{ header: (e) => drawers.start("left", e, "swipe", 10), consumeSwipe: drawers.consumeSwipe }} onPasteData={() => dialogs.set("paste", true)} onGoogleSheet={() => dialogs.set("sheets", true)} fileName={fileName} fields={fields} recordCount={activeRecords.length} totalRecords={records.length} hasTextSelected={selected?.type === "text"} onImport={importData} onField={bindField} onFieldPointerDown={startFieldDrag} workspace={workspace} templates={variants.map((v, i) => ({ id: v.id, name: v.name, letter: String.fromCharCode(65 + i), count: placements.filter((c) => (c.variantId ?? "") === v.id).length }))} onAddTemplate={(id) => addCard(id)} cardCount={slots} perSheet={perSheet} dragging={!!fieldDrag} onClose={() => setDataOpen(false)}
               layerCount={(inLayoutEdit ? instItems : liveItems).length}

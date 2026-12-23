@@ -137,3 +137,11 @@ textarea.text-input{resize:vertical;min-height:60px}
 .pin-size strong{font-size:12px;color:#34443d}.pin-size small{font-size:10px;color:#78847a}
 .pin-size.active{border-color:#d77d4e;background:#fdf8f4;color:#b86e46}
 @media (max-width:420px){.pin-grid{grid-template-columns:repeat(3,1fr)}}
+
+/* The rulers stay in view: drawers that float over the canvas start below the top ruler and beside the left one, and the toggles sit clear of them. */
+@media(max-width:850px){
+  .content-frame.rulers-on .drawer-slot{top:20px}
+  .content-frame.rulers-on .drawer-slot.left{left:20px}
+}
+.content-frame.rulers-on .drawer-toggle{top:28px}
+.content-frame.rulers-on .drawer-toggle.left{left:28px}
