@@ -74,6 +74,9 @@ export const itemFrame = (item: DesignItem, record: RecordRow, meta: RecordMeta,
   return { w, h };
 };
 
+/** The type size (px at 100%) the canvas actually draws a text object at, after any shrink-to-fit. */
+export const textFontPx = (item: DesignItem, record: RecordRow, meta: RecordMeta) => layoutItem(item, record, meta).fontSize;
+
 const ACCENT = "#d77d4e";
 export const OVERRIDE = "#2f7f78"; // teal marks anything that has been hand-edited on one record
 const PT = 96 / 72; // CSS px per point

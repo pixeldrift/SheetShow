@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { TokenEditor, type TokenEditorHandle } from "./TokenEditor";
 import type { DesignItem, TextRun } from "../types";
 import type { TextSel } from "./inspector/types";
@@ -22,13 +22,15 @@ type Props = {
   onCancel: () => void;
   /** Field names, so unknown ones are flagged. */
   fields: string[];
+  /** The type size (px at 100%) the canvas draws this object at, so editing never changes it. */
+  fontPx?: number;
 };
 
 /**
  * Edits a text object right on the canvas, over the object itself. Linked text is shown as its {{field}} tokens
  * while editing (the preview is paused), so field names and your own wording can be mixed.
  */
-export function InlineTextEditor({ item, svgRef, zoom, draft, runs, sel, onSelect, onChange, onCommit, onCancel, fields }: Props) {
+export function InlineTextEditor({ item, svgRef, zoom, draft, runs, sel, onSelect, onChange, onCommit, onCancel, fields, fontPx }: Props) {
   const ref = useRef<TokenEditorHandle>(null);
   const cancelled = useRef(false);
   const mountedAt = useRef(Date.now());
@@ -40,6 +42,22 @@ export function InlineTextEditor({ item, svgRef, zoom, draft, runs, sel, onSelec
     return () => window.removeEventListener("pointerdown", away, true);
   });
   
+
+  const size = ((fontPx ?? (item.fontSize ?? 12) * 96 / 72)) * zoom;
+  // The canvas puts the first baseline at top padding + 1.15 × type size; a text field puts it wherever the font's own spacing says.
+  // Measure the field's baseline once per size and nudge the top padding so the words stay exactly where they were.
+  const [nudge, setNudge] = useState(0);
+  const family = fontStack(item.fontFamily), weight = item.weight ?? 500, italic = !!item.italic, lh = item.lineHeight ?? 1.2;
+  useLayoutEffect(() => {
+    const probe = document.createElement("div");
+    probe.style.cssText = `position:fixed;left:-9999px;top:0;visibility:hidden;white-space:pre;padding:0;font-family:${family};font-size:${size}px;font-weight:${weight};font-style:${italic ? "italic" : "normal"};line-height:${lh}`;
+    probe.innerHTML = 'M<span style="display:inline-block;width:0;height:0;vertical-align:baseline"></span>';
+    document.body.appendChild(probe);
+    const baseline = (probe.lastElementChild as HTMLElement).getBoundingClientRect().top - probe.getBoundingClientRect().top;
+    probe.remove();
+    const wanted = 1.15 * size;
+    setNudge(Number.isFinite(baseline) ? wanted - baseline : 0);
+  }, [family, size, weight, italic, lh]);
 
   const svg = svgRef.current;
   if (!svg) return null;
@@ -72,9 +90,9 @@ export function InlineTextEditor({ item, svgRef, zoom, draft, runs, sel, onSelec
         }}
         onPointerDown={(e) => e.stopPropagation()}
         style={{
-          position: "fixed", left, top, width: Math.max(item.w * scale, 170), minHeight: item.h * scale,
-          padding: `${pt}px ${pr}px ${pb}px ${pl}px`,
-          fontFamily: fontStack(item.fontFamily), fontSize: ((item.fontSize ?? 12) * 96 / 72) * zoom, fontWeight: item.weight ?? 500, fontStyle: item.italic ? "italic" : "normal",
+          position: "fixed", left, top, width: Math.max(item.w * scale, 60), minHeight: item.h * scale,
+          padding: `${pt + nudge}px ${pr}px ${Math.max(0, pb - nudge)}px ${pl}px`,
+          fontFamily: fontStack(item.fontFamily), fontSize: size, fontWeight: item.weight ?? 500, fontStyle: item.italic ? "italic" : "normal",
           textDecoration: item.underline ? "underline" : undefined, letterSpacing: item.letterSpacing ? `${spacingPx(item) * zoom}px` : undefined, fontKerning: item.kerning === false ? "none" : undefined, lineHeight: item.lineHeight ?? 1.2, color: item.color ?? "#34443d", textAlign: item.align ?? "left",
           transform: item.rotation ? `rotate(${item.rotation}deg)` : undefined, transformOrigin: "center",
           whiteSpace: item.wrap === false ? "pre" : "pre-wrap",

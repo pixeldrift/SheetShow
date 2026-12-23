@@ -100,7 +100,7 @@ import { usePictureActions } from "./hooks/usePictureActions";
 import { useDataActions } from "./hooks/useDataActions";
 import { useDataImport } from "./hooks/useDataImport";
 import { useSelectionOps } from "./hooks/useSelectionOps";
-import { itemFrame } from "./components/ItemShape";
+import { itemFrame, textFontPx } from "./components/ItemShape";
 import { DataTable } from "./components/DataTable";
 import { ID, addColumn, blankRow, columnsOf, duplicateRows, isIncluded, keepOneRow, pasteGrid, removeColumn, renameColumn, reorderColumns, setCell, setIncluded, sortRows, toCsv, withIds } from "./lib/records";
 import { PrintRun } from "./components/PrintRun";
@@ -846,7 +846,7 @@ function App() {
               <div className="canvas-caption"><span>{caption.title}</span><span>{caption.detail}</span></div>
 
               {templateTools.floating}
-              {inlineEdit && workspace === "template" && (() => { const it = items.find((i) => i.id === inlineEdit.id); return it ? <InlineTextEditor item={it} svgRef={svgRef} zoom={view.zoom} draft={inlineEdit.draft} runs={inlineEdit.runs} sel={textSel} onSelect={setTextSel} onChange={(draft, runs) => setInlineEdit({ id: inlineEdit.id, draft, runs })} onCommit={() => finishInlineEdit(true)} onCancel={() => finishInlineEdit(false)} fields={fields} /> : null; })()}
+              {inlineEdit && workspace === "template" && (() => { const it = items.find((i) => i.id === inlineEdit.id); return it ? <InlineTextEditor item={it} svgRef={svgRef} zoom={view.zoom} draft={inlineEdit.draft} runs={inlineEdit.runs} sel={textSel} onSelect={setTextSel} onChange={(draft, runs) => setInlineEdit({ id: inlineEdit.id, draft, runs })} onCommit={() => finishInlineEdit(true)} onCancel={() => finishInlineEdit(false)} fields={fields} fontPx={textFontPx(it, currentRecord, meta)} /> : null; })()}
             </div>
 
             <RecordsDrawer
