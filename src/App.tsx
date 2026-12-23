@@ -3,13 +3,14 @@ import { ConfirmHost } from "./components/ConfirmHost";
 import { askConfirm } from "./lib/ask";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toCurved } from "./lib/curve";
-import { Braces, Eye, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, BoxSelect, ClipboardPaste, Copy, CopyPlus, Group as GroupIcon, Lock, Maximize, Repeat, Scissors, Trash2, Ungroup, Unlock, Braces, Eye, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
 import { GlobalWorkerOptions } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, InstanceOverride, ItemPatch, LabelPreset, Project, RecordRow, Sheet, Variant, VariantRule, View, Workspace } from "./types";
 import { tokenFields, upgradeProject } from "./lib/merge";
 import { DEFAULT_SNAP_OPTIONS, type SnapOptions } from "./lib/smartSnap";
 import { shapeSource } from "./lib/repeater";
+import { ContextMenu, type MenuEntry } from "./components/ContextMenu";
 import { PX_PER_IN, clamp, fieldDisplayName, isPlaceholderData, isPlaceholderDesign, specialFields, starterItems, starterRecords, uid, valueFor } from "./lib/data";
 import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, overriddenObjectIds, overriddenRecords, pickVariant, resolveInstance, pictureTargetIn, toItemPatch, withItemPatch } from "./lib/instances";
 import { applyConditions } from "./lib/conditions";
@@ -167,6 +168,9 @@ function App() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [multiMode, setMultiMode] = useState(false);
   const [panTool, setPanTool] = useState(false);
+  /** A ruler guide picked on the canvas, so Delete (or its × button) can remove it. */
+  const [selectedGuide, setSelectedGuide] = useState<string | null>(null);
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; entries: MenuEntry[] } | null>(null);
   const lastBackgroundClick = useRef(0);
   /** The picture being cropped on the canvas (its edges move while the picture stays put). */
   const [cropId, setCropId] = useState<string | null>(null);
@@ -662,7 +666,66 @@ function App() {
   });
 
   // ── Keyboard shortcuts ──────────────────────────────────────────────────
-  useShortcuts({ selectedItems, doc, workspace, away, setInstanceSel, setEditingText, setCardSel, arranging, selectedCard, deleteCard, cardPage, rotateCard, moveCard, items, setSelectedIds, copySelected, cutSelected, clipboard, pasteItems, duplicateSelected, arrange, ungroupSelected, groupSelected, deleteSelected, cropId, setCropId, snap, moveMany });
+  useShortcuts({ selectedGuide, deleteGuide: () => { setGuides((g) => ({ ...g, [workspace]: g[workspace].filter((x) => x.id !== selectedGuide) })); setSelectedGuide(null); }, clearGuide: () => setSelectedGuide(null), selectedItems, doc, workspace, away, setInstanceSel, setEditingText, setCardSel, arranging, selectedCard, deleteCard, cardPage, rotateCard, moveCard, items, setSelectedIds, copySelected, cutSelected, clipboard, pasteItems, duplicateSelected, arrange, ungroupSelected, groupSelected, deleteSelected, cropId, setCropId, snap, moveMany });
+
+  // ── Right-click menus (desktop) ───────────────────────────────────────────
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
+  const removeGuide = (id: string) => { setGuides((g) => ({ ...g, [workspace]: g[workspace].filter((x) => x.id !== id) })); setSelectedGuide((cur) => (cur === id ? null : cur)); };
+  const openMenu = (event: React.MouseEvent, entries: MenuEntry[]) => setCtxMenu({ x: event.clientX, y: event.clientY, entries });
+  const itemMenu = (event: React.MouseEvent, item: DesignItem) => {
+    // Right-clicking something outside the selection selects it first, as in any editor.
+    const picked = selectedIds.includes(item.id) ? selectedIds : (item.groupId ? items.filter((i) => i.groupId === item.groupId).map((i) => i.id) : [item.id]);
+    if (picked !== selectedIds) setSelectedIds(picked);
+    setSelectedGuide(null);
+    const chosen = items.filter((i) => picked.includes(i.id));
+    const allLocked = chosen.every((i) => i.locked);
+    const single = chosen.length === 1 ? chosen[0] : null;
+    const entries: MenuEntry[] = [];
+    if (single?.type === "text" && !single.locked) entries.push({ label: "Edit text", icon: <Type size={14} />, onClick: () => startInlineEdit(single.id) });
+    if (single?.type === "repeater" && single.repeater?.source?.length) entries.push({ label: "Edit repeater contents", icon: <PencilLine size={14} />, onClick: () => repeatEdit.enterRepeater(single.id) });
+    else if (chosen.length && chosen[0].groupId && chosen.every((i) => i.groupId === chosen[0].groupId)) entries.push({ label: "Edit group contents", icon: <PencilLine size={14} />, onClick: () => repeatEdit.enterGroup(chosen[0].groupId!) });
+    if (entries.length) entries.push("sep");
+    entries.push(
+      { label: "Cut", icon: <Scissors size={14} />, hint: `${mod}X`, onClick: cutSelected },
+      { label: "Copy", icon: <Copy size={14} />, hint: `${mod}C`, onClick: copySelected },
+      { label: "Paste", icon: <ClipboardPaste size={14} />, hint: `${mod}V`, onClick: pasteItems, disabled: !clipboard.length },
+      { label: "Duplicate", icon: <CopyPlus size={14} />, hint: `${mod}D`, onClick: duplicateSelected },
+      "sep",
+      canGroup ? { label: "Group", icon: <GroupIcon size={14} />, hint: `${mod}G`, onClick: groupSelected } : { label: "Ungroup", icon: <Ungroup size={14} />, hint: `${mod}⇧G`, onClick: ungroupSelected, disabled: !canUngroup },
+      { label: single?.type === "repeater" ? "Unpack into separate objects" : "Repeat this object", icon: <Repeat size={14} />, onClick: single?.type === "repeater" ? unpackSelected : repeatSelected },
+      "sep",
+      { label: "Bring to front", icon: <ArrowUpToLine size={14} />, hint: `${mod}⇧]`, onClick: () => arrange("front") },
+      { label: "Bring forward", icon: <ArrowUp size={14} />, hint: `${mod}]`, onClick: () => arrange("up") },
+      { label: "Send backward", icon: <ArrowDown size={14} />, hint: `${mod}[`, onClick: () => arrange("down") },
+      { label: "Send to back", icon: <ArrowDownToLine size={14} />, hint: `${mod}⇧[`, onClick: () => arrange("back") },
+      "sep",
+      { label: allLocked ? "Unlock" : "Lock", icon: allLocked ? <Unlock size={14} /> : <Lock size={14} />, onClick: () => updateMany(picked, { locked: !allLocked }) },
+      { label: "Delete", icon: <Trash2 size={14} />, hint: "Del", onClick: deleteSelected, danger: true },
+    );
+    event.preventDefault();
+    openMenu(event, entries);
+  };
+  const canvasMenu = (event: React.MouseEvent, target: { kind: "guide"; id: string } | { kind: "canvas" }) => {
+    if (target.kind === "guide") {
+      openMenu(event, [
+        { label: "Delete guide", icon: <Trash2 size={14} />, hint: "Del", onClick: () => removeGuide(target.id), danger: true },
+        { label: "Delete all guides", icon: <Trash2 size={14} />, onClick: () => { setGuides((g) => ({ ...g, [workspace]: [] })); setSelectedGuide(null); }, disabled: guides[workspace].length < 2 },
+      ]);
+      return;
+    }
+    if (workspace !== "template") { openMenu(event, [{ label: "Fit to window", icon: <Maximize size={14} />, onClick: fitView }]); return; }
+    openMenu(event, [
+      { label: "Paste", icon: <ClipboardPaste size={14} />, hint: `${mod}V`, onClick: pasteItems, disabled: !clipboard.length },
+      { label: "Select all", icon: <BoxSelect size={14} />, hint: `${mod}A`, onClick: () => setSelectedIds(items.filter((i) => i.visible !== false).map((i) => i.id)) },
+      "sep",
+      { label: "Undo", icon: <Undo2 size={14} />, hint: `${mod}Z`, onClick: history.undo, disabled: !history.canUndo },
+      { label: "Redo", icon: <Redo2 size={14} />, hint: `${mod}⇧Z`, onClick: history.redo, disabled: !history.canRedo },
+      "sep",
+      { label: "Fit to window", icon: <Maximize size={14} />, onClick: fitView },
+      { label: showRulers ? "Hide rulers" : "Show rulers", onClick: () => setShowRulers((v) => !v) },
+      { label: "Clear all guides", onClick: () => { setGuides((g) => ({ ...g, [workspace]: [] })); setSelectedGuide(null); }, disabled: !guides[workspace].length },
+    ]);
+  };
 
   // ── Render ──────────────────────────────────────────────────────────────
   /** The template as the previewed record sees it: conditional rules applied, rule-hidden objects kept (faded) so they stay selectable. */
@@ -724,6 +787,7 @@ function App() {
     <CardShapeContext.Provider value={template.shape}>
     <div className="app-shell">
       <ConfirmHost />
+      {ctxMenu && <ContextMenu x={ctxMenu.x} y={ctxMenu.y} entries={ctxMenu.entries} onClose={() => setCtxMenu(null)} />}
       <Topbar workspace={showOutput ? "output" : showData ? "data" : workspace} onWorkspace={(tab) => { if (tab === "data") { setShowData(true); setShowOutput(false); setSelectedIds([]); } else if (tab === "output") { setShowOutput(true); setShowData(false); setSelectedIds([]); } else { setShowData(false); setShowOutput(false); switchWorkspace(tab); } }} onPrint={printNow} onHelp={() => dialogs.set("help", true)} name={docName} onName={setDocName} saveState={saveState} onNew={() => dialogs.set("newProject", true)} onGallery={() => dialogs.set("gallery", true)} onOpen={openProject} onSave={saveToFile} onSaveDrive={saveToDriveNow} onOpenDrive={() => setDriveOpen(true)} onOpenLink={() => setLinkOpen("")} />
 
       {showData && (
@@ -761,7 +825,7 @@ function App() {
               layers={<LayersPanel items={inLayoutEdit ? instItems : liveItems} selectedItems={inLayoutEdit && instItem ? [instItem] : workspace === "layout" ? [] : selectedItems} flat={!!instanceBanner}
                 onSelect={(ids) => (inLayoutEdit && instanceSel ? setInstanceSel({ recordId: instanceSel.recordId, itemId: ids[0] }) : setSelectedIds(ids))}
                 onUpdate={inLayoutEdit && instRecord ? (id, patch) => setInstanceItem(instRecord[ID], id, toItemPatch(patch)) : updateItem}
-                onUpdateMany={updateMany} onReorder={reorderLayer} onRenameGroup={renameGroup} multi={multiMode} onEditRepeater={repeatEdit.enterRepeater} />} />
+                onUpdateMany={updateMany} onReorder={reorderLayer} onRenameGroup={renameGroup} multi={multiMode} onItemContextMenu={itemMenu} onEditRepeater={repeatEdit.enterRepeater} />} />
           </div>
 
           <div className="editor-content">
@@ -792,7 +856,7 @@ function App() {
                 heightIn={heightOf(workspace)}
                 showRulers={showRulers && !stack && !(preview && workspace === "template")}
                 bleedIn={workspace === "template" ? bleedIn : 0}
-                guides={stack ? [] : guides[workspace]}
+                guides={stack ? [] : guides[workspace]} selectedGuide={selectedGuide} onSelectGuide={(id) => { setSelectedGuide(id); if (id) setSelectedIds([]); }} onContextMenu={canvasMenu}
                 onGuides={(update) => setGuides((g) => ({ ...g, [workspace]: update(g[workspace]) }))}
                 onRulerDoubleClick={() => { setSelectedIds([]); setInspectorOpen(true); }}
                 onBackgroundClick={() => {
@@ -800,14 +864,14 @@ function App() {
                   const now = Date.now();
                   if (repeatEdit.mode && now - lastBackgroundClick.current < 400) { repeatEdit.exit(); lastBackgroundClick.current = 0; return; }
                   lastBackgroundClick.current = now;
-                  setSelectedIds([]); setInstanceSel(null); setCardSel(null);
+                  setSelectedIds([]); setInstanceSel(null); setCardSel(null); setSelectedGuide(null);
                 }}
                 marqueeMode={multiMode && workspace === "template"} panTool={panTool}
                 onMarquee={workspace === "template" ? onMarquee : undefined}
                 paperClassName={`${preview && workspace === "layout" ? "preview" : ""}${stack || clearPaper ? " stack" : ""}${workspace === "template" && template.shape === "round" ? " round" : ""}`}
               >
                 {workspace === "template" ? (
-                  <TemplateStage showBleed={showBleed} finish={shownFinish} material={template.material} glossy={preview && !!template.glossy && shownFinish !== "shirt" && !showBleed} radius={cardView === "bleed" ? 0 : radiusIn}
+                  <TemplateStage onItemContextMenu={itemMenu} showBleed={showBleed} finish={shownFinish} material={template.material} glossy={preview && !!template.glossy && shownFinish !== "shirt" && !showBleed} radius={cardView === "bleed" ? 0 : radiusIn}
                     items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={template.width} height={template.height} zoom={view.zoom}
                     selectedIds={selectedIds} override={{ active: recMode, peek: peeking, onToggle: toggleOverride, onPeek: setPeekOriginal }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
                     cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit} onEditRepeater={repeatEdit.enterRepeater} underlay={repeatEdit.ghost} isolate={repeatEdit.memberIds} isolateTogether={repeatEdit.mode === "repeater"} onEditGroup={repeatEdit.enterGroup}

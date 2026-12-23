@@ -18,6 +18,11 @@ type Props = {
   /** Bleed in inches (template page): the rulers and guide lines sit outside it, and guides may be placed within it. */
   bleedIn?: number;
   guides: Guide[];
+  /** The guide picked for deleting (Delete key, its × button, or the right-click menu). */
+  selectedGuide?: string | null;
+  onSelectGuide?: (id: string | null) => void;
+  /** Right-click on a guide or on empty canvas (mouse only). */
+  onContextMenu?: (event: React.MouseEvent, target: { kind: "guide"; id: string } | { kind: "canvas" }) => void;
   onGuides: (update: (guides: Guide[]) => Guide[]) => void;
   onRulerDoubleClick: () => void;
   onBackgroundClick: () => void;
@@ -41,7 +46,7 @@ type Gesture =
  * Pan / zoom surface. The page is centered in the viewport and offset by `view.pan`,
  * so a pan of (0, 0) is always "centered" regardless of drawer state or zoom.
  */
-export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, widthIn, heightIn, showRulers, bleedIn = 0, guides, onGuides, onRulerDoubleClick, onBackgroundClick, marqueeMode, panTool, onMarquee, children, paperClassName }: Props) {
+export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, widthIn, heightIn, showRulers, bleedIn = 0, guides, selectedGuide, onSelectGuide, onContextMenu, onGuides, onRulerDoubleClick, onBackgroundClick, marqueeMode, panTool, onMarquee, children, paperClassName }: Props) {
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<Gesture | null>(null);
@@ -250,7 +255,17 @@ export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, width
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onContextMenu={(e) => { if (onContextMenu && (e.nativeEvent as PointerEvent).pointerType !== "touch") { e.preventDefault(); onContextMenu(e, { kind: "canvas" }); } }}
     >
+      {(() => {
+        // The × for the picked guide rides along the ruler edge in window coordinates, so it stays in reach however far the page is panned.
+        const g = guides.find((x) => x.id === selectedGuide);
+        if (!g) return null;
+        const ppi = PX_PER_IN * view.zoom;
+        const along = g.axis === "x" ? host.w / 2 + view.pan.x - paperW / 2 + g.position * ppi : host.h / 2 + view.pan.y - paperH / 2 + g.position * ppi;
+        const pos = g.axis === "x" ? { left: Math.max(30, Math.min(host.w - 30, along)) - 11, top: 28 } : { top: Math.max(30, Math.min(host.h - 30, along)) - 11, left: 28 };
+        return <button type="button" className="guide-delete" style={pos} data-no-pan aria-label="Delete guide" title="Delete guide" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onGuides((current) => current.filter((x) => x.id !== g.id)); onSelectGuide?.(null); }}>×</button>;
+      })()}
       {showRulers && <div className="ruler-corner" />}
       {showRulers && <Ruler axis="x" origin={host.w / 2 + view.pan.x - paperW / 2} span={host.w} zoom={view.zoom} onPointerDown={(e) => startGuideFromRuler(e, "y")} onDoubleClick={onRulerDoubleClick} />}
       {showRulers && <Ruler axis="y" origin={host.h / 2 + view.pan.y - paperH / 2} span={host.h} zoom={view.zoom} onPointerDown={(e) => startGuideFromRuler(e, "x")} onDoubleClick={onRulerDoubleClick} />}
@@ -265,11 +280,12 @@ export function Viewport({ minZoom = MIN_ZOOM, containerRef, view, onView, width
             <div
               key={guide.id}
               data-no-pan
-              className={`guide guide-${guide.axis}`}
+              className={`guide guide-${guide.axis}${selectedGuide === guide.id ? " selected" : ""}`}
               style={guide.axis === "x" ? { left: guide.position * PX_PER_IN * view.zoom } : { top: guide.position * PX_PER_IN * view.zoom }}
-              onPointerDown={(event) => { event.stopPropagation(); event.preventDefault(); dragGuide(guide.id, guide.axis); }}
+              onPointerDown={(event) => { event.stopPropagation(); event.preventDefault(); onSelectGuide?.(guide.id); dragGuide(guide.id, guide.axis); }}
+              onContextMenu={(e) => { if (onContextMenu && (e.nativeEvent as PointerEvent).pointerType !== "touch") { e.preventDefault(); e.stopPropagation(); onSelectGuide?.(guide.id); onContextMenu(e, { kind: "guide", id: guide.id }); } }}
               onDoubleClick={() => onGuides((current) => current.filter((g) => g.id !== guide.id))}
-              title="Drag to move · drag onto the ruler or double-click to remove"
+              title="Click to select · drag to move · Delete removes it"
             />
           ))}
         </div>

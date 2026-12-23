@@ -77,6 +77,8 @@ type Props = {
   /** Double-click a repeater of your own objects: step inside it to edit what it repeats. */
   onEditRepeater?: (id: string) => void;
   /** A faded repeater drawn behind the objects while one is being edited, so its other copies show. */
+  /** Right-click on an object (mouse only). */
+  onItemContextMenu?: (event: React.MouseEvent, item: DesignItem) => void;
   underlay?: DesignItem | null;
   /** While stepping inside a group or repeater: the only objects that can be touched (the rest are faded and out of reach). */
   isolate?: Set<string> | null;
@@ -111,7 +113,7 @@ const GUIDE_REACH = 0.08;
 const MIN_SIZE = 0.05;
 
 /** Editable template canvas. Items may be dragged anywhere, including past the template edge and over the rulers. */
-export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, glossy, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText, onEditRepeater, underlay, isolate, isolateTogether, onEditGroup }: Props) {
+export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, glossy, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText, onEditRepeater, underlay, isolate, isolateTogether, onEditGroup, onItemContextMenu }: Props) {
   const isRound = useCardShape() === "round";
   const bleed = showBleed ? bleedFull : 0; // hidden: nothing is drawn past the finished edge in the preview
   const drag = useRef<Drag | null>(null);
@@ -442,7 +444,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
       {preview && <defs><clipPath id="previewClip">{isRound ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={(width / 2 + bleed) * PX_PER_IN} /> : <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} rx={!showBleed ? radius * PX_PER_IN : 0} />}</clipPath></defs>}
       <g clipPath={preview ? "url(#previewClip)" : undefined}>
         {items.filter((item) => item.visible !== false && !(preview && item.reference)).map((item) => (
-          <g key={item.id} opacity={isolate && !isolate.has(item.id) ? 0.3 : undefined} pointerEvents={isolate && !isolate.has(item.id) ? "none" : undefined}><ItemShape item={item} record={record} meta={meta} overrideMode={!!override?.active} outline={selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge cropMode={cropId === item.id} quiet={preview} onPointerDown={(event) => startMove(event, item)} /></g>
+          <g key={item.id} onContextMenu={(e) => { if (onItemContextMenu && !(isolate && !isolate.has(item.id)) && (e.nativeEvent as unknown as { pointerType?: string }).pointerType !== "touch") { e.preventDefault(); e.stopPropagation(); onItemContextMenu(e, item); } }} opacity={isolate && !isolate.has(item.id) ? 0.3 : undefined} pointerEvents={isolate && !isolate.has(item.id) ? "none" : undefined}><ItemShape item={item} record={record} meta={meta} overrideMode={!!override?.active} outline={selectedIds.includes(item.id) ? (selectedIds.length === 1 ? "primary" : "member") : undefined} zoom={zoom} raw={rawFields} badge cropMode={cropId === item.id} quiet={preview} onPointerDown={(event) => startMove(event, item)} /></g>
         ))}
         {/* While stepping inside a repeater, the whole repeater is drawn faded over the page, so the other copies show as clones. */}
         {underlay && <g opacity={0.32} pointerEvents="none"><ItemShape item={underlay} record={record} meta={meta} quiet /></g>}

@@ -23,10 +23,12 @@ type Props = {
   multi?: boolean;
   /** Step inside a repeater (optionally onto one of the objects it repeats). */
   onEditRepeater?: (id: string, childId?: string) => void;
+  /** Right-click on a layer row (mouse only). */
+  onItemContextMenu?: (event: React.MouseEvent, item: DesignItem) => void;
 };
 
 /** Every object in the design, front to back: select, show/hide, lock, and drag to restack. A global view, not a property of one object. */
-export function LayersPanel({ items, selectedItems, onSelect, onUpdate, onUpdateMany, onReorder, onRenameGroup, flat: flatLayers, multi, onEditRepeater }: Props) {
+export function LayersPanel({ items, selectedItems, onSelect, onUpdate, onUpdateMany, onReorder, onRenameGroup, flat: flatLayers, multi, onEditRepeater, onItemContextMenu }: Props) {
   // Double-click or double-tap a name to rename it. An empty name goes back to the automatic one.
   const [renaming, setRenaming] = useState<{ key: string; value: string } | null>(null);
   const lastTap = useRef<{ key: string; at: number } | null>(null);
@@ -77,7 +79,7 @@ export function LayersPanel({ items, selectedItems, onSelect, onUpdate, onUpdate
           const twirl = !!inside?.length && !flatLayers;
           const opened = twirl && openRepeaters.has(item.id);
           const row = (
-          <div key={item.id} data-layer-id={item.id} className={`${selectedItems.some((x) => x.id === item.id) ? "layer-row selected" : "layer-row"}${indented ? " nested" : ""}${twirl ? " group" : ""}${dropClass(item.id)}`} onClick={(e) => pick([item.id], e)}>
+          <div key={item.id} data-layer-id={item.id} className={`${selectedItems.some((x) => x.id === item.id) ? "layer-row selected" : "layer-row"}${indented ? " nested" : ""}${twirl ? " group" : ""}${dropClass(item.id)}`} onClick={(e) => pick([item.id], e)} onContextMenu={(e) => { if (onItemContextMenu && (e.nativeEvent as PointerEvent).pointerType !== "touch") { e.preventDefault(); onItemContextMenu(e, item); } }}>
             {twirl && <button className="mini-button chev" aria-label={opened ? "Collapse repeater" : "Expand repeater"} onClick={(e) => { e.stopPropagation(); setOpenRepeaters((o) => { const n = new Set(o); if (n.has(item.id)) n.delete(item.id); else n.add(item.id); return n; }); }}><ChevronDown size={13} style={{ transform: opened ? undefined : "rotate(-90deg)" }} /></button>}
             <span className="layer-kind">{kindIcon(item, 13)}</span>
             <span className="layer-label" onClick={tapName(item.id, layerLabel(item))} title="Double-tap to rename">{renaming?.key === item.id ? nameEditor(item.id, (name) => onUpdate(item.id, { name: name || undefined })) : layerLabel(item)}{isLinked(item) ? <Database size={11} className="layer-linked" aria-label="Linked to your data" /> : null}{item.reference ? <em className="ref-tag">reference</em> : null}{item.rules?.length ? <Filter size={11} className="layer-rules" aria-label="Has conditional rules" /> : null}</span>

@@ -109,3 +109,15 @@ tr.selected .cell{background:transparent}
 .drive-row small{color:var(--muted,#6b746e);font-weight:400}
 
 .menu .menu-sep{height:1px;margin:4px 6px;background:#e7e5de}
+
+/* Right-click menu */
+.context-menu{position:fixed;z-index:400;min-width:200px;max-width:280px;padding:5px;border:1px solid #e4e6df;border-radius:10px;background:#fff;box-shadow:0 10px 32px #1c2b2038,0 1px 3px #1c2b2022;font-size:12px}
+.context-menu button{width:100%;display:flex;align-items:center;gap:9px;min-height:30px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:#3f4d45;text-align:left;font-size:12px;cursor:default}
+.context-menu button.active,.context-menu button:hover:not(:disabled){background:#f6f3ee}
+.context-menu button:disabled{opacity:.45}
+.context-menu button.danger{color:var(--danger)}
+.context-menu .cm-icon{width:15px;height:15px;display:grid;place-items:center;flex:none;color:#7a877e}
+.context-menu button.danger .cm-icon{color:inherit}
+.context-menu .cm-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.context-menu kbd{font:500 10px 'DM Sans',sans-serif;color:#9aa398;margin-left:14px}
+.context-menu .menu-sep{height:1px;margin:4px 6px;background:#e7e5de}

@@ -28,6 +28,10 @@ export type ShortcutContext = {
   copySelected: () => void; cutSelected: () => void; pasteItems: () => void; duplicateSelected: () => void;
   groupSelected: () => void; ungroupSelected: () => void; deleteSelected: () => void;
   arrange: (mode: ArrangeMode) => void;
+  /** A ruler guide picked on the canvas: Delete removes it, Escape lets it go. */
+  selectedGuide?: string | null;
+  deleteGuide?: () => void;
+  clearGuide?: () => void;
   moveMany: (updates: { id: string; x: number; y: number }[]) => void;
 };
 
@@ -44,6 +48,8 @@ export function useShortcuts(c: ShortcutContext) {
       const target = doc; // one history for the whole document
       if (mod && key === "z") { event.preventDefault(); event.shiftKey ? target.redo() : target.undo(); }
       else if (mod && key === "y") { event.preventDefault(); target.redo(); }
+      else if (c.selectedGuide && !away && (key === "delete" || key === "backspace")) { event.preventDefault(); c.deleteGuide?.(); }
+      else if (c.selectedGuide && !away && key === "escape") { c.clearGuide?.(); }
       else if (workspace === "layout" && !away) {
         if (key === "escape") { setInstanceSel(null); setEditingText(null); setCardSel(null); }
         else if (arranging && selectedCard) {
