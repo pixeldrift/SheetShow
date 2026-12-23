@@ -15,7 +15,7 @@ import { PositionSection } from "./PositionSection";
 import { CodeSection } from "./CodeSection";
 import { ActionsRow } from "./ActionsRow";
 
-export function ItemProperties({ onUnpack, text: tx, cropState, multi, item, onUpdate, onDuplicate, onDelete, fontLibrary, imageTools, fitNote, instanceMode, onFitReview }: { onUnpack?: () => void; text?: Props["text"]; cropState?: Props["crop"]; multi?: MultiInfo; instanceMode?: boolean; onFitReview?: () => void; fitNote?: { text: string; bad: boolean } | null; imageTools: ImageTools; item: DesignItem; onUpdate: Props["onUpdate"]; onDuplicate: () => void; onDelete: () => void; fontLibrary: FontLibrary }) {
+export function ItemProperties({ onUnpack, onEditRepeater, text: tx, cropState, multi, item, onUpdate, onDuplicate, onDelete, fontLibrary, imageTools, fitNote, instanceMode, onFitReview }: { onUnpack?: () => void; onEditRepeater?: (id: string) => void; text?: Props["text"]; cropState?: Props["crop"]; multi?: MultiInfo; instanceMode?: boolean; onFitReview?: () => void; fitNote?: { text: string; bad: boolean } | null; imageTools: ImageTools; item: DesignItem; onUpdate: Props["onUpdate"]; onDuplicate: () => void; onDelete: () => void; fontLibrary: FontLibrary }) {
   const patch = (p: Partial<DesignItem>, key?: string) => onUpdate(item.id, p, key ?? `prop:${item.id}:${Object.keys(p).join()}`);
   // With several objects selected, `item` is a merge of them: values that differ are left blank and listed in `multi.mixed`.
   const isText = multi ? multi.allText : item.type === "text";
@@ -39,7 +39,7 @@ export function ItemProperties({ onUnpack, text: tx, cropState, multi, item, onU
         </>
       )}
 
-      {item.type === "repeater" && !multi && <RepeaterSection item={item} patch={patch} onUnpack={onUnpack} />}
+      {item.type === "repeater" && !multi && <RepeaterSection item={item} patch={patch} onUnpack={onUnpack} onEdit={onEditRepeater ? () => onEditRepeater(item.id) : undefined} />}
       {item.type === "code" && !multi && <CodeSection item={item} patch={patch} tools={imageTools} />}
       {isImage && !multi && <PictureSection item={item} patch={patch} tools={imageTools} />}
       {isImage && !multi && cropState && <CropSection item={item} patch={patch} active={cropState.id === item.id} onToggle={() => cropState.onToggle(item.id)} />}

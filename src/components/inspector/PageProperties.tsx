@@ -1,3 +1,4 @@
+import { SizePair } from "../SizePair";
 import { useState } from "react";
 import { DEFAULT_TILE, tileGrid } from "../../lib/tiles";
 import { ChevronDown, LayoutGrid, Plus, AlertTriangle, Copy, Hash, ListFilter, RotateCcw, Trash2, X, PencilLine } from "lucide-react";
@@ -69,6 +70,7 @@ function PagesSection({ pages }: { pages: Props["pages"] }) {
 }
 
 export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templateWidth, templateHeight, onPreset, onPin, sheet, onSheet, pageCount, overflow, fields, onAudit, auditCount, editedList, onDiscardAllOverrides, onJumpInstance, onResetInstanceById, printer, onCalibrationSheet }: Props) {
+  const [lockPage, setLockPage] = useState(false);
   const cardShape = useCardShape();
   const size = sheet.pageWidth === 8.5 && sheet.pageHeight === 11 ? "letter" : sheet.pageWidth === 11 && sheet.pageHeight === 17 ? "tabloid" : sheet.pageWidth === 11.69 && sheet.pageHeight === 16.54 ? "a3" : sheet.pageWidth === 8.27 && sheet.pageHeight === 11.69 ? "a4" : "custom";
   const card = cards.selected;
@@ -117,10 +119,8 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
         }}>
           <option value="letter">US Letter · 8.5 × 11 in</option><option value="tabloid">Tabloid · 11 × 17 in</option><option value="a4">A4 · 8.27 × 11.69 in</option><option value="a3">A3 · 11.69 × 16.54 in</option><option value="custom">Custom</option>
         </select>
-        <div className="two-col spaced">
-          <Pair label="Width"><NumberField value={sheet.pageWidth} min={1} step={0.05} unit="in" onChange={(n) => onSheet({ pageWidth: n })} /></Pair>
-          <Pair label="Height"><NumberField value={sheet.pageHeight} min={1} step={0.05} unit="in" onChange={(n) => onSheet({ pageHeight: n })} /></Pair>
-        </div>
+        <div className="spaced"><SizePair width={sheet.pageWidth} height={sheet.pageHeight} min={1} unit="in" locked={lockPage} onLock={setLockPage}
+          onChange={({ width, height }) => onSheet({ ...(width !== undefined ? { pageWidth: width } : null), ...(height !== undefined ? { pageHeight: height } : null) })} /></div>
         {pages.list.length > 1 && <p className="hint">Every page template uses this paper size.</p>}
       </Section>
       <TileSection sheet={sheet} onSheet={onSheet} templateWidth={templateWidth} templateHeight={templateHeight} />
