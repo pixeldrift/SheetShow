@@ -17,6 +17,8 @@ export function usePrint(setStatus: (status: null | { text: string; kind: "info"
     const problems = await preflight({ ...check, onProgress: (done, total) => setStatus({ text: `Checking web pictures… ${done} of ${total}`, kind: "info", busy: true }) });
     setStatus(null);
     if (problems.length && !(await askConfirm({ title: "Print anyway?", message: preflightQuestion(problems), confirmLabel: "Print anyway" }))) return;
+    // Phone browsers only open the print window for a tap that just happened, and the checks above can take a while: ask for a fresh tap.
+    if (window.matchMedia("(pointer: coarse)").matches && !(await askConfirm({ title: "Ready to print", message: "Your browser opens the print window only from a tap. If it doesn’t appear, use the PDF button instead.", confirmLabel: "Open print window" }))) return;
     setPrinting("sheets");
   };
   /** Saves a PDF file (no print dialog, so it works on phones and in installed apps too). */
@@ -51,7 +53,7 @@ export function usePrint(setStatus: (status: null | { text: string; kind: "info"
     if (!printing || printing === "pdf") return;
     const done = () => setPrinting(null);
     window.addEventListener("afterprint", done);
-    const timer = window.setTimeout(() => window.print(), 150);
+    const timer = window.setTimeout(() => window.print(), 60);
     return () => { window.removeEventListener("afterprint", done); window.clearTimeout(timer); };
   }, [printing]);
   return { printing, printNow, savePdf, printCalibration };
