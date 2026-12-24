@@ -12,6 +12,7 @@ import { DEFAULT_SNAP_OPTIONS, type SnapOptions } from "./lib/smartSnap";
 import { shapeSource } from "./lib/repeater";
 import { fitTemplate } from "./lib/flow";
 import { ContextMenu, type MenuEntry } from "./components/ContextMenu";
+import { LayoutWizard } from "./components/LayoutWizard";
 import { PX_PER_IN, clamp, fieldDisplayName, isPlaceholderData, isPlaceholderDesign, specialFields, starterItems, starterRecords, uid, valueFor } from "./lib/data";
 import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, overriddenObjectIds, overriddenRecords, pickVariant, resolveInstance, pictureTargetIn, toItemPatch, withItemPatch } from "./lib/instances";
 import { applyConditions } from "./lib/conditions";
@@ -299,7 +300,7 @@ function App() {
     setTemplate((t) => ({ ...t, bleed }));
     if (bleed && !standardStock && !bleedHeld && !bleed.auto && bleed.policy === "grow") setSheet((s) => ({ ...s, ...gapsFor(s, bleed.amount) }));
   };
-  const { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, mirrorCard, cardVariant, addCard, duplicateCard, deleteCard, resetToGrid, numberAll, fillSeries, selectCard, dropTemplate } = useCards({
+  const { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, mirrorCard, cardVariant, addCard, duplicateCard, copyCard, pasteCard, hasCopiedCard, deleteCard, resetToGrid, numberAll, fillSeries, selectCard, dropTemplate } = useCards({
     D, template, sheet, activeId, workspace, instanceMode, away, zoom: view.zoom, seq, activeRecordCount: activeRecords.length,
     setSheetOf, setSheet, setSheetIndex, setRecordIndex, setInstanceMode, setInstanceSel, setInspectorOpen,
   });
@@ -671,7 +672,7 @@ function App() {
   });
 
   // ── Keyboard shortcuts ──────────────────────────────────────────────────
-  useShortcuts({ selectedGuide, deleteGuide: () => { setGuides((g) => ({ ...g, [workspace]: g[workspace].filter((x) => x.id !== selectedGuide) })); setSelectedGuide(null); }, clearGuide: () => setSelectedGuide(null), selectedItems, doc, workspace, away, setInstanceSel, setEditingText, setCardSel, arranging, selectedCard, deleteCard, cardPage, rotateCard, moveCard, items, setSelectedIds, copySelected, cutSelected, clipboard, pasteItems, duplicateSelected, arrange, ungroupSelected, groupSelected, deleteSelected, cropId, setCropId, snap, moveMany });
+  useShortcuts({ duplicateCard, copyCard, pasteCard, hasCopiedCard, selectedGuide, deleteGuide: () => { setGuides((g) => ({ ...g, [workspace]: g[workspace].filter((x) => x.id !== selectedGuide) })); setSelectedGuide(null); }, clearGuide: () => setSelectedGuide(null), selectedItems, doc, workspace, away, setInstanceSel, setEditingText, setCardSel, arranging, selectedCard, deleteCard, cardPage, rotateCard, moveCard, items, setSelectedIds, copySelected, cutSelected, clipboard, pasteItems, duplicateSelected, arrange, ungroupSelected, groupSelected, deleteSelected, cropId, setCropId, snap, moveMany });
 
   // ── Right-click menus (desktop) ───────────────────────────────────────────
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
@@ -726,6 +727,7 @@ function App() {
       { label: "Undo", icon: <Undo2 size={14} />, hint: `${mod}Z`, onClick: history.undo, disabled: !history.canUndo },
       { label: "Redo", icon: <Redo2 size={14} />, hint: `${mod}⇧Z`, onClick: history.redo, disabled: !history.canRedo },
       "sep",
+      { label: "Lay out fields…", icon: <LayoutTemplate size={14} />, onClick: () => dialogs.set("wizard", true) },
       { label: "Fit to window", icon: <Maximize size={14} />, onClick: fitView },
       { label: showRulers ? "Hide rulers" : "Show rulers", onClick: () => setShowRulers((v) => !v) },
       { label: "Clear all guides", onClick: () => { setGuides((g) => ({ ...g, [workspace]: [] })); setSelectedGuide(null); }, disabled: !guides[workspace].length },
@@ -829,7 +831,7 @@ function App() {
 
         <div className={`content-frame${showRulers && !stack && !(preview && workspace === "template") ? " rulers-on" : ""}${dataOpen ? " data-open" : ""}${inspectorOpen ? " inspector-open" : ""}${drawers.live ? " drawer-live" : ""}`} style={drawers.vars}>
           <div className={`drawer-slot left${dataOpen ? " open" : ""}`} {...({ inert: dataOpen ? undefined : "" } as Record<string, unknown>)}>
-            <DataPanel chrome={{ header: (e) => drawers.start("left", e, "swipe", 10), consumeSwipe: drawers.consumeSwipe }} onPasteData={() => dialogs.set("paste", true)} onGoogleSheet={() => dialogs.set("sheets", true)} fileName={fileName} fields={fields} recordCount={activeRecords.length} totalRecords={records.length} hasTextSelected={selected?.type === "text"} onImport={importData} onField={bindField} onFieldPointerDown={startFieldDrag} workspace={workspace} templates={variants.map((v, i) => ({ id: v.id, name: v.name, letter: String.fromCharCode(65 + i), count: placements.filter((c) => (c.variantId ?? "") === v.id).length }))} onAddTemplate={(id) => addCard(id)} cardCount={slots} perSheet={perSheet} dragging={!!fieldDrag} onClose={() => setDataOpen(false)}
+            <DataPanel chrome={{ header: (e) => drawers.start("left", e, "swipe", 10), consumeSwipe: drawers.consumeSwipe }} onPasteData={() => dialogs.set("paste", true)} onLayoutWizard={() => dialogs.set("wizard", true)} onGoogleSheet={() => dialogs.set("sheets", true)} fileName={fileName} fields={fields} recordCount={activeRecords.length} totalRecords={records.length} hasTextSelected={selected?.type === "text"} onImport={importData} onField={bindField} onFieldPointerDown={startFieldDrag} workspace={workspace} templates={variants.map((v, i) => ({ id: v.id, name: v.name, letter: String.fromCharCode(65 + i), count: placements.filter((c) => (c.variantId ?? "") === v.id).length }))} onAddTemplate={(id) => addCard(id)} cardCount={slots} perSheet={perSheet} dragging={!!fieldDrag} onClose={() => setDataOpen(false)}
               layerCount={(inLayoutEdit ? instItems : liveItems).length}
               layers={<LayersPanel items={inLayoutEdit ? instItems : liveItems} selectedItems={inLayoutEdit && instItem ? [instItem] : workspace === "layout" ? [] : selectedItems} flat={!!instanceBanner}
                 onSelect={(ids) => (inLayoutEdit && instanceSel ? setInstanceSel({ recordId: instanceSel.recordId, itemId: ids[0] }) : setSelectedIds(ids))}
@@ -1019,6 +1021,15 @@ function App() {
       {dialogs.help && <HelpDialog topic={helpTopic} onClose={() => { setHelpTopic(undefined); dialogs.set("help", false); }} onReplayWelcome={() => { dialogs.set("help", false); dialogs.set("welcome", true); }} onStartTour={(id) => { dialogs.set("help", false); if (id === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(id); } window.setTimeout(() => setTour(id), 350); }} />}
       {tour && <TourOverlay key={tour} tour={tour} onClose={() => setTour(null)} />}
       <TapTips />
+      {dialogs.wizard && <LayoutWizard fields={fields} records={activeRecords} templateWidth={template.width} hasDesign={!isPlaceholderDesign(items) && items.length > 0}
+        onCancel={() => dialogs.set("wizard", false)}
+        onApply={(made, height, grows, replace) => {
+          dialogs.set("wizard", false);
+          const below = replace ? 0 : Math.max(0, ...items.map((i) => i.y + i.h));
+          history.set((list) => [...(replace ? [] : list), ...made.map((i) => ({ ...i, y: Math.round((i.y + below) * 1000) / 1000 }))]);
+          setTemplate((t) => ({ ...t, height: Math.max(replace ? 0 : t.height, Math.round((height + below) * 100) / 100), grow: grows ? { axis: "height", anchor: "start", min: t.grow?.min ?? 0.4 } : t.grow }));
+          setSelectedIds(made.map((i) => i.id));
+        }} />}
       {dialogs.gallery && <TemplateGalleryDialog onUse={useTemplate} onClose={() => dialogs.set("gallery", false)} />}
       {auditDialog && <TextAuditDialog issues={issues} itemId={auditDialog.itemId} onFix={(issue) => fixOnPage(issue.recordId, issue.itemId)} onClose={() => setAuditDialog(null)} />}
 

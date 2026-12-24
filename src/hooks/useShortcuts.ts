@@ -23,6 +23,10 @@ export type ShortcutContext = {
   setEditingText: (selection: null) => void;
   setCardSel: (selection: null) => void;
   deleteCard: (pageId: string, id: string) => void;
+  duplicateCard?: (pageId: string, id: string) => void;
+  copyCard?: (pageId: string, id: string) => void;
+  pasteCard?: () => void;
+  hasCopiedCard?: () => boolean;
   rotateCard: (pageId: string, id: string, turn: number | "next") => void;
   moveCard: (pageId: string, id: string, x: number, y: number) => void;
   copySelected: () => void; cutSelected: () => void; pasteItems: () => void; duplicateSelected: () => void;
@@ -52,6 +56,10 @@ export function useShortcuts(c: ShortcutContext) {
       else if (c.selectedGuide && !away && key === "escape") { c.clearGuide?.(); }
       else if (workspace === "layout" && !away) {
         if (key === "escape") { setInstanceSel(null); setEditingText(null); setCardSel(null); }
+        else if (arranging && mod && key === "d") { event.preventDefault(); if (selectedCard) c.duplicateCard?.(cardPage, selectedCard.id); } // also stops the browser's bookmark shortcut
+        else if (arranging && mod && key === "c") { if (selectedCard) { event.preventDefault(); c.copyCard?.(cardPage, selectedCard.id); } }
+        else if (arranging && mod && key === "x") { if (selectedCard) { event.preventDefault(); c.copyCard?.(cardPage, selectedCard.id); deleteCard(cardPage, selectedCard.id); } }
+        else if (arranging && mod && key === "v") { if (c.hasCopiedCard?.()) { event.preventDefault(); c.pasteCard?.(); } }
         else if (arranging && selectedCard) {
           if (key === "delete" || key === "backspace") { event.preventDefault(); deleteCard(cardPage, selectedCard.id); }
           else if (key === "r" && !mod) { event.preventDefault(); rotateCard(cardPage, selectedCard.id, "next"); }
@@ -67,7 +75,7 @@ export function useShortcuts(c: ShortcutContext) {
       else if (mod && key === "c") { if (has) { event.preventDefault(); copySelected(); } }
       else if (mod && key === "x") { if (has) { event.preventDefault(); cutSelected(); } }
       else if (mod && key === "v") { if (clipboard.length) { event.preventDefault(); pasteItems(); } }
-      else if (mod && key === "d") { if (has) { event.preventDefault(); duplicateSelected(); } }
+      else if (mod && key === "d") { event.preventDefault(); if (has) duplicateSelected(); }
       else if (mod && (event.code === "BracketRight" || event.code === "BracketLeft")) { if (has) { event.preventDefault(); arrange(event.code === "BracketRight" ? (event.shiftKey ? "front" : "up") : (event.shiftKey ? "back" : "down")); } }
       else if (mod && key === "g") { event.preventDefault(); if (event.shiftKey) ungroupSelected(); else groupSelected(); }
       else if (key === "delete" || key === "backspace") { if (has) { event.preventDefault(); deleteSelected(); } }

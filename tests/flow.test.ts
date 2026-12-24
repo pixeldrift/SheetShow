@@ -46,3 +46,16 @@ test("text that grows pushes the rows below it down", () => {
   const out = flowStacks(items, tall) as { y: number }[];
   assert.equal(out[1].y, 1.35); // 1.25 tall plus the 0.1 designed gap
 });
+
+import { buildFlowLayout } from "../src/lib/wizard.ts";
+test("the layout wizard makes one stacking group whose rows close up", () => {
+  const { items, height } = buildFlowLayout({ fields: ["name", "notes"], heading: true, labels: "above", stack: true, divider: true, dividerSkipsLast: true, width: 3 });
+  assert.ok(items.every((i) => i.groupId === items[0].groupId && i.stack?.dir === "down"));
+  assert.ok(height > 0.8);
+  const rows = stackRows(items, "down");
+  assert.equal(rows.length, 3); // heading, notes (name and value together), divider
+  const record = { name: "Milk", notes: "" } as never;
+  const flowed = flowStacks(items, { record, meta: { recordNumber: 2, pageNumber: 1, recordCount: 3, pageCount: 1 }, extent: (i) => ({ w: i.w, h: i.h }) });
+  assert.equal(flowed.filter((i) => i.visible === false && i.field === "notes").length, 1);
+  assert.equal(flowed.filter((i) => i.visible === false && i.type === "text" && !i.field && i.text === "notes").length, 1); // its label goes with it
+});

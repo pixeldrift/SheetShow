@@ -57,6 +57,7 @@ The **field names** button at the right of the bar swaps every linked text for i
 - **Reference objects**: switch on **Reference only** for any object (or add a **Reference image**) to use it as a guide: a scan to trace, a mock-up to match. Reference objects are faded to 50% (change it if you like), never print, and a reference image is added locked at the bottom.
 - **Drawers**: pull a closed drawer open from the strip on the edge of the canvas. The same strip stays beside an open drawer: drag it to resize the drawer (SheetShow remembers the width), or flick it toward the edge of the screen to close it. Swiping the drawer’s header toward the edge also closes it, and the arrow in the header does too. Nothing else changes a drawer’s width.
 - **Select several**: with a keyboard, Shift- or Ctrl/⌘-click objects (or layers). On a touch screen, turn on the multi-select button in the toolbar; then tapping objects or layers adds or removes them, and dragging on empty canvas draws a selection box.
+- **Page layout shortcuts:** with a card picked, Ctrl/⌘+D duplicates it, Ctrl/⌘+C and Ctrl/⌘+V copy and paste it, Ctrl/⌘+X cuts it, and Delete removes it.
 - **Right-click** (on a computer) an object, a layer, a ruler guide or empty canvas for a menu of what you can do there: edit, cut, copy, paste, group, arrange, lock, delete and more. **Click a ruler guide** to pick it, then press **Delete** (or its **×** button) to remove it.
 - **Move and resize with the keyboard held**: hold **Shift** while dragging an object to keep it on one line (straight across or straight up and down). Hold **Shift** on a corner handle to keep its proportions, or turn on the link between **Width** and **Height** in Properties so they always keep their shape. Hold **Alt/Option** while resizing to grow or shrink from the center. The **Pan** button in the toolbar (or holding the spacebar) lets you drag anywhere to move the canvas.
 - **Move, resize and rotate**: drag an object, use its square handles, or the round handle above it to rotate.
@@ -130,6 +131,19 @@ A **data-driven picture** shows a different image for each record. Point it at a
 Open **Shapes** and choose **QR code**. A short set of steps asks what it should do (web address, contact, Wi-Fi…), whether it is the same on every card or different for each record, and then lets you fill it in with a live look at the first few records. Choose **Skip** to place a plain code, and reopen the steps any time with **Set up with steps…** in Properties. Or do it by hand: in Properties, pick what the code says (a web address, text, email, phone number, Wi-Fi network or contact) and fill it in. Type `{{field}}` in any entry to make a different code for every record, like `https://example.com/{{ID}}`.
 
 Change the dot shape and colors under **Code look**. To put a logo in the middle, choose one from your picture library under **Logo in the middle**; the code switches to high error correction so it still scans. Keep a dark code on a light background, leave a little blank border around the code, and always scan a printed sample before printing a full run. Accents and other languages work. If a record's text is too long for a code, Properties warns you and the pre-print check counts it.
+
+### Rows that close up, and cards that fit their content
+
+For records where some fields are blank (allergens with no notes, an optional phone number), you can stop a card from holding empty space:
+
+1. **Group** the objects that should move (select them, Ctrl/⌘+G). Choose **Stack** in the group's Properties.
+2. Objects side by side form one **row**. When everything in a row that comes from your data is blank, the row disappears and the rows after it move up, keeping your designed spacing. Put a divider line in the group as its last row and it always follows the last visible row.
+3. In **Template** properties, **Size follows content** makes the card itself grow or shrink with each record. Choose which edge stays fixed (top, bottom or middle) and the smallest size. In design view the moving edge is striped and a dashed line marks the smallest size; **Preview** shows each record at its own size.
+4. A rule on any object can use **Is the first record** or **Is the last record**, for example to hide the divider after the last record.
+
+**Lay out fields…** (in the Fields panel, or right-click empty canvas) builds all of this for you: pick the fields and their order, choose where the field names go, and it makes the stacked rows, the divider and the growing card, with a preview of the first records.
+
+In a grid page layout each card sits in its slot at its own size. Cards that flow down the page by their real heights are the next step.
 
 ### Repeaters
 
