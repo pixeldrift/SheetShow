@@ -186,7 +186,7 @@ Choose **Shapes → Barcode** for a Code 128 barcode, the kind most scanners and
 - **See every sheet**: beside the toolbar buttons in Page layout, switch between one sheet, all sheets in a scrolling column, or a grid. The arrows under the canvas turn to the next sheet in any of them.
 - **One record per sheet**: in Page layout settings choose “One record per sheet” to fill each sheet with copies of a single record, with a sheet for every record, handy for a page of return-address labels per person. The arrows under the canvas turn sheets, and picking a record in the records list jumps to its sheet.
 - **Printing** checks your pictures and text first, then opens your browser's print window.
-- **PDF** (the button beside Print, on phones too) saves every sheet as a PDF file without a print window: on a phone it opens the share sheet (Save to Files, Drive, AirDrop and so on), on a computer it downloads. Pages are saved as 200 dpi pictures with your fonts built in, so the text is not selectable; for the sharpest printing use Print.
+- **Picture PDF** (the button beside Print, on phones too) saves every sheet as a PDF file without a print window. It is a **raster** file: each page is a 200 dpi image with your fonts built in, so the text is not selectable and cannot be edited. On a phone it opens the share sheet (Save to Files, Drive, AirDrop and so on); on a computer it downloads, named "(picture)". For a true PDF with real text and vector shapes, use **Print** and choose **Save as PDF** as the printer.
 
 ## Saving your work
 

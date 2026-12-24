@@ -72,7 +72,7 @@ export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, 
       </div>
       <div className="top-actions">
         <button className="icon-button help-btn" title="Help: how to use SheetShow" aria-label="Help" onClick={onHelp}><CircleHelp size={17} /></button>
-        <button className="button pdf-btn" onClick={() => onPrint(true)} title="Save all sheets as a PDF file"><FileDown size={16} /><span>PDF</span></button>
+        <button className="button pdf-btn" onClick={() => onPrint(true)} title="Save all sheets as a picture PDF: every page is a 200 dpi image, so the text is not selectable. For a true PDF, use Print and choose Save as PDF." aria-label="Save a picture PDF (images, not selectable text)"><FileDown size={16} /><span>Picture PDF</span></button>
         <button className="button button-primary" onClick={() => onPrint()} title="Print all sheets"><Printer size={16} /><span>Print</span></button>
       </div>
     {askNew && <ConfirmDialog title="Start a new blank project?" message="Unsaved changes in this browser will be replaced." confirmLabel="New blank project" onConfirm={() => { setAskNew(false); onNew(); }} onCancel={() => setAskNew(false)} />}

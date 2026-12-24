@@ -18,7 +18,7 @@ export function usePrint(setStatus: (status: null | { text: string; kind: "info"
     setStatus(null);
     if (problems.length && !(await askConfirm({ title: "Print anyway?", message: preflightQuestion(problems), confirmLabel: "Print anyway" }))) return;
     // Phone browsers only open the print window for a tap that just happened, and the checks above can take a while: ask for a fresh tap.
-    if (window.matchMedia("(pointer: coarse)").matches && !(await askConfirm({ title: "Ready to print", message: "Your browser opens the print window only from a tap. If it doesn’t appear, use the PDF button instead.", confirmLabel: "Open print window" }))) return;
+    if (window.matchMedia("(pointer: coarse)").matches && !(await askConfirm({ title: "Ready to print", message: "Your browser opens the print window only from a tap. In the print window, choose Save as PDF for a PDF with real text. If it doesn’t appear, the Picture PDF button saves a file instead.", confirmLabel: "Open print window" }))) return;
     setPrinting("sheets");
   };
   /** Saves a PDF file (no print dialog, so it works on phones and in installed apps too). */
@@ -40,11 +40,11 @@ export function usePrint(setStatus: (status: null | { text: string; kind: "info"
       try {
         const root = document.querySelector(".print-root");
         if (!root) throw new Error("The pages were not ready.");
-        const blob = await pdfFromPrintRun(root, (n, total) => live && setStatus({ text: `Making the PDF… page ${Math.min(n + 1, total)} of ${total}`, kind: "info", busy: true }));
-        const how = await deliverPdf(blob, `${fileName.replace(/[\\/:*?"<>|]+/g, " ").trim() || "SheetShow"}.pdf`);
-        setStatus(how === "cancelled" ? null : { text: how === "shared" ? "PDF ready." : "PDF saved to your downloads.", kind: "ok", busy: false });
+        const blob = await pdfFromPrintRun(root, (n, total) => live && setStatus({ text: `Making the picture PDF… page ${Math.min(n + 1, total)} of ${total}`, kind: "info", busy: true }));
+        const how = await deliverPdf(blob, `${fileName.replace(/[\\/:*?"<>|]+/g, " ").trim() || "SheetShow"} (picture).pdf`);
+        setStatus(how === "cancelled" ? null : { text: how === "shared" ? "Picture PDF ready." : "Picture PDF saved to your downloads.", kind: "ok", busy: false });
       } catch (e) {
-        setStatus({ text: `Couldn’t make the PDF: ${(e as Error).message}. Try Print and choose Save as PDF.`, kind: "warn", busy: false });
+        setStatus({ text: `Couldn’t make the picture PDF: ${(e as Error).message}. Try Print and choose Save as PDF.`, kind: "warn", busy: false });
       } finally { if (live) setPrinting(null); }
     })();
     return () => { live = false; };
