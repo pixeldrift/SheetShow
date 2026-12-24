@@ -185,7 +185,8 @@ Choose **Shapes → Barcode** for a Code 128 barcode, the kind most scanners and
 - **Printer calibration**: if your printer lands a little off, nudge the whole page in the Page layout settings. Save the setting for that printer, and print the calibration sheet to measure.
 - **See every sheet**: beside the toolbar buttons in Page layout, switch between one sheet, all sheets in a scrolling column, or a grid. The arrows under the canvas turn to the next sheet in any of them.
 - **One record per sheet**: in Page layout settings choose “One record per sheet” to fill each sheet with copies of a single record, with a sheet for every record, handy for a page of return-address labels per person. The arrows under the canvas turn sheets, and picking a record in the records list jumps to its sheet.
-- **Printing** checks your pictures and text first. Choose **Save as PDF** in the print dialog to make a PDF.
+- **Printing** checks your pictures and text first, then opens your browser's print window.
+- **PDF** (the button beside Print, on phones too) saves every sheet as a PDF file without a print window: on a phone it opens the share sheet (Save to Files, Drive, AirDrop and so on), on a computer it downloads. Pages are saved as 200 dpi pictures with your fonts built in, so the text is not selectable; for the sharpest printing use Print.
 
 ## Saving your work
 

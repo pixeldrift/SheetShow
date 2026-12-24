@@ -646,12 +646,14 @@ function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-  const printJob = usePrint(setStatus);
+  const printJob = usePrint(setStatus, docName);
   const printing = printJob.printing, printCalibration = printJob.printCalibration;
-  const printNow = (asPdf?: boolean) => { if (asPdf === true) setStatus({ text: "In the print window, choose “Save as PDF” as the printer.", kind: "info", busy: false }); return printJob.printNow({
-    indices: allIndices(), records: activeRecords, itemsFor: (record, index) => instanceFor(record, index, index % slots).items, metaFor,
+  const printCheck = () => ({
+    indices: allIndices(), records: activeRecords, itemsFor: (record: RecordRow, index: number) => instanceFor(record, index, index % slots).items, metaFor,
     card: { w: template.width, h: template.height }, resolver: library.resolver,
-  }); };
+  });
+  /** Print opens the browser's print window; PDF makes a file (saved, or sent to the phone's share sheet) without needing one. */
+  const printNow = (asPdf?: boolean) => (asPdf === true ? printJob.savePdf(printCheck()) : printJob.printNow(printCheck()));
 
   const meta = { recordNumber: recordIndex + 1, pageNumber: currentPage + 1, recordCount: activeRecords.length, pageCount };
   const { deleteSelected, copySelected, cutSelected, pasteItems, duplicateSelected, wholeGroup, canGroup, canUngroup, groupSelected, ungroupSelected, repeatSelected, unpackSelected, renameGroup, selectGroupOf, rotateSelectionBy, align, distribute, onMarquee, arrange, reorderLayer, framed, rotateGroup, clipboard } = useSelectionOps({
@@ -1067,7 +1069,7 @@ function App() {
         : <div className="drag-ghost" style={{ left: fieldDrag.x, top: fieldDrag.y }}>{fieldDisplayName(fieldDrag.field)}</div>)}
 
       {printing && (
-        <PrintRun bleed={bleedIn} kind={printing} offset={printer} sheets={D.sheets} sequence={seq} firstPageId={mainId} records={activeRecords} templateWidth={template.width} templateHeight={template.height} instanceFor={instanceFor} />
+        <PrintRun bleed={bleedIn} kind={printing === "calibration" ? "calibration" : "sheets"} offset={printer} sheets={D.sheets} sequence={seq} firstPageId={mainId} records={activeRecords} templateWidth={template.width} templateHeight={template.height} instanceFor={instanceFor} />
       )}
     </div>
     </CardShapeContext.Provider>
