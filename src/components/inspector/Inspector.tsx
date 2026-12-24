@@ -33,7 +33,7 @@ export function Inspector(props: Props) {
         {selectedItems.length > 1 ? (
           <>
           <MultiEdit items={selectedItems} props={props} />
-          <MultiProperties group={props.groups.wholeGroup ? { id: selectedItems[0].groupId!, name: selectedItems[0].groupName ?? "" } : null} groups={props.groups} count={selectedItems.length} onRotateBy={props.onRotateBy} onDuplicate={props.onDuplicate} onDelete={props.onDelete} />
+          <MultiProperties items={selectedItems} group={props.groups.wholeGroup ? { id: selectedItems[0].groupId!, name: selectedItems[0].groupName ?? "" } : null} groups={props.groups} count={selectedItems.length} onRotateBy={props.onRotateBy} onDuplicate={props.onDuplicate} onDelete={props.onDelete} />
           </>
         ) : selected ? (
           <>

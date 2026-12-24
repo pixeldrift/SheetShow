@@ -7,7 +7,7 @@ import { tileWindow } from "../lib/tiles";
 import { cardTransform, cropMarkLines, footprint, placementsOf, recordAt } from "../lib/placements";
 
 /** What one record renders: the objects after its template, rules and override are applied. */
-export type InstanceInfo = { variantId: string; items: DesignItem[]; override?: InstanceOverride };
+export type InstanceInfo = { variantId: string; items: DesignItem[]; override?: InstanceOverride; /** This record's card size when the template grows with its content. */ size?: { w: number; h: number } };
 
 export type SheetViewProps = {
   sheet: Sheet;
@@ -56,7 +56,7 @@ export function SheetView({ sheet, templateWidth, templateHeight, records, insta
         const meta: RecordMeta | null = record ? { recordNumber: index + 1, pageNumber, recordCount: records.length, pageCount } : null;
         const info = record ? instanceFor(record, index, slot, card.variantId) : null;
         const art = record && meta && info
-          ? <TemplateThumbnail items={info.items} record={record} width={templateWidth} height={templateHeight} bleed={bleed} finish={finish} radius={radius} meta={meta} quiet zoom={zoom} />
+          ? <TemplateThumbnail items={info.items} record={record} width={info.size?.w ?? templateWidth} height={info.size?.h ?? templateHeight} bleed={bleed} finish={finish} radius={radius} meta={meta} quiet zoom={zoom} />
           : <span className="empty-slot">Empty</span>;
         return (
           <div key={card.id} className={round ? "layout-slot round" : "layout-slot"} style={{ left: (card.x + ox) * PX_PER_IN, top: (card.y + oy) * PX_PER_IN, width: fp.w * PX_PER_IN, height: fp.h * PX_PER_IN }}>

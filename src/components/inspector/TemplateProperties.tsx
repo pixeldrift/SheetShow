@@ -12,7 +12,7 @@ import { FINISHES, type Finish } from "../../lib/finish";
 import { NO_MIXED } from "./types";
 import type { TextSel } from "./types";
 
-export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, scaleWithSize, onScaleWithSize, onTemplateRound, templateFinish, onTemplateFinish, templateMaterial, onTemplateMaterial, templateGlossy, onTemplateGlossy, templateRadius, onTemplateRadius, onPreset, onPin, variants, sheet }: Props) {
+export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, scaleWithSize, onScaleWithSize, onTemplateRound, templateFinish, onTemplateFinish, templateMaterial, onTemplateMaterial, templateGlossy, onTemplateGlossy, templateRadius, onTemplateRadius, templateGrow, onTemplateGrow, onPreset, onPin, variants, sheet }: Props) {
   const round = useCardShape() === "round";
   const [lockSize, setLockSize] = useState(false);
   return (
@@ -45,6 +45,35 @@ export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo,
         {!round && <Pair label="Corner radius"><NumberField value={templateRadius} min={0} max={1} step={0.01} places={3} unit="in" onChange={onTemplateRadius} /></Pair>}
         {!round && <p className="hint">Rounds the corners in the Face and look views. Label stock usually has a small radius. The printed artwork stays square.</p>}
       </Section>
+      {!round && (
+        <Section title="SIZE FOLLOWS CONTENT" defaultOpen={!!templateGrow} spark={{ id: "grow", title: "Size follows content", text: "Each record gets a card as big as its content needs: rows with nothing to show close up and the card shrinks, long text makes it grow. Group objects and set the group to stack, so the rows below can move." }}>
+          <Pair label="Size">
+            <select className="select" aria-label="How the template's size is set" value={templateGrow?.axis ?? "fixed"} onChange={(e) => {
+              const v = e.target.value;
+              onTemplateGrow(v === "fixed" ? undefined : { axis: v as "height" | "width", anchor: "start", min: templateGrow?.min ?? Math.round((v === "height" ? templateHeight : templateWidth) * 25) / 100 });
+            }}>
+              <option value="fixed">Fixed (as designed)</option>
+              <option value="height">Height follows content</option>
+              <option value="width">Width follows content</option>
+            </select>
+          </Pair>
+          {templateGrow && (
+            <>
+              <Pair label="Keep this edge fixed">
+                <select className="select" aria-label="Edge that stays put" value={templateGrow.anchor ?? "start"} onChange={(e) => onTemplateGrow({ ...templateGrow, anchor: e.target.value as "start" | "center" | "end" })}>
+                  {templateGrow.axis === "height"
+                    ? [["start", "Top"], ["center", "Middle (grows both ways)"], ["end", "Bottom"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)
+                    : [["start", "Left"], ["center", "Center (grows both ways)"], ["end", "Right"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+              </Pair>
+              <Pair label={templateGrow.axis === "height" ? "Smallest height" : "Smallest width"}>
+                <NumberField value={templateGrow.min ?? 0} min={0} step={0.05} unit="in" onChange={(n) => onTemplateGrow({ ...templateGrow, min: Math.max(0, n) })} />
+              </Pair>
+              <p className="hint">Design with everything showing: the size you drew is the biggest it gets. In Preview each record gets its own size, and the margin below the last object stays. Striped edges and a dashed line mark this on the canvas. To close up empty rows, group the objects and choose <strong>Stack</strong> on the group.</p>
+            </>
+          )}
+        </Section>
+      )}
       <Section title="MARGINS" defaultOpen={false} spark={{ id: "margins", title: "Safe area", text: "A dashed guide showing how far from the edge to keep text. It never prints, and objects can snap to it." }}>
         <div className="two-col">
           {(["top", "right", "bottom", "left"] as const).map((side) => {
