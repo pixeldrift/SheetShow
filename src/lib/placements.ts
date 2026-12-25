@@ -146,3 +146,38 @@ export function fitGrid(sheet: Pick<Sheet, "pageWidth" | "pageHeight" | "marginX
 
 /** The space between cards that spreads `count` cards of `size` evenly across `room` (the page minus its margins). */
 export const spreadGap = (room: number, size: number, count: number): number => (count > 1 ? Math.max(0, Number(((room - count * size) / (count - 1)).toFixed(3))) : 0);
+
+/**
+ * Packs cards of different sizes onto sheets, in order. Down the columns (the default): each card goes under the last one; a column is as
+ * wide as its widest card, and the next column starts when the page is full. Across the rows: each row is as tall as its tallest card, and
+ * the next row starts when the row is full. `sheet.columns` is the most cards across (or the most columns). Cards are numbered 1, 2, 3… per sheet.
+ */
+export function flowPack(sizes: { w: number; h: number }[], sheet: Pick<Sheet, "pageWidth" | "pageHeight" | "columns" | "marginX" | "marginY" | "gapX" | "gapY" | "fillOrder">): { count: number; cards: Placement[] }[] {
+  const cap = Math.max(1, sheet.columns), bottom = sheet.pageHeight - sheet.marginY, right = sheet.pageWidth - sheet.marginX, eps = 0.0005;
+  const sheets: { count: number; cards: Placement[] }[] = [];
+  let cur: Placement[] = [];
+  const put = (x: number, y: number, size: { w: number; h: number }) => cur.push({ id: `f${sheets.length}-${cur.length}`, x: Number(x.toFixed(4)), y: Number(y.toFixed(4)), w: size.w, h: size.h, number: cur.length + 1 });
+  const flush = () => { if (cur.length) sheets.push({ count: cur.length, cards: cur }); cur = []; };
+  if (sheet.fillOrder === "rows") {
+    let x = sheet.marginX, y = sheet.marginY, rowH = 0, inRow = 0;
+    for (const size of sizes) {
+      if (inRow > 0 && (inRow >= cap || x + size.w > right + eps)) { y += rowH + sheet.gapY; x = sheet.marginX; rowH = 0; inRow = 0; }
+      if (cur.length && y + size.h > bottom + eps) { flush(); y = sheet.marginY; x = sheet.marginX; rowH = 0; inRow = 0; }
+      put(x, y, size);
+      x += size.w + sheet.gapX; rowH = Math.max(rowH, size.h); inRow++;
+    }
+  } else {
+    // Columns first. A column's width is known only once it is full, so cards are gathered per column and placed when it closes.
+    let colX = sheet.marginX, y = sheet.marginY, colW = 0, col: { w: number; h: number }[] = [], cols = 0, colTop: number[] = [];
+    const closeColumn = () => { col.forEach((c, k) => put(colX, colTop[k], c)); colX += colW + sheet.gapX; col = []; colTop = []; colW = 0; cols++; y = sheet.marginY; };
+    for (const size of sizes) {
+      if (col.length && y + size.h > bottom + eps) closeColumn();
+      if (cols > 0 && (cols >= cap || (!col.length && colX + size.w > right + eps))) { flush(); colX = sheet.marginX; cols = 0; }
+      colTop.push(y); col.push(size); colW = Math.max(colW, size.w);
+      y += size.h + sheet.gapY;
+    }
+    if (col.length) closeColumn();
+  }
+  flush();
+  return sheets;
+}

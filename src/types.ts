@@ -138,7 +138,7 @@ export type Template = { width: number; height: number; /** Grows or shrinks wit
  * One copy of the individual template on a page. `number` is its position among the records on this sheet: cards with the same
  * number show the same record, and each higher number is the next record. `variantId` picks a template (unset = by the alternating rules).
  */
-export type Placement = { id: string; x: number; y: number; number: number; variantId?: string; /** Turned clockwise in quarter turns; x and y are the corner of the turned card's footprint. */ rotation?: 0 | 90 | 180 | 270; /** Printed as a mirror image (left and right swapped), for iron-on and transfer paper. */ mirror?: boolean };
+export type Placement = { id: string; /** A flowed card's own width and height (inches); set only on sheets that flow by content. */ w?: number; h?: number; x: number; y: number; number: number; variantId?: string; /** Turned clockwise in quarter turns; x and y are the corner of the turned card's footprint. */ rotation?: 0 | 90 | 180 | 270; /** Printed as a mirror image (left and right swapped), for iron-on and transfer paper. */ mirror?: boolean };
 
 export type Sheet = {
   pageWidth: number;
@@ -152,6 +152,8 @@ export type Sheet = {
   repeatMode: "same" | "next";
   /** The order records fill a grid: across each row first (default) or down each column first. */
   fillOrder?: "rows" | "columns";
+  /** Cards take the height their record needs and follow each other down the columns (or across the rows), starting a new sheet when one fills. */
+  flow?: boolean;
   /** A hand-arranged page. Unset means the columns, rows, gaps and margins above lay the cards out. */
   placements?: Placement[];
   cropMarks: boolean;
