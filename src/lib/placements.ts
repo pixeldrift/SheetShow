@@ -146,3 +146,35 @@ export function fitGrid(sheet: Pick<Sheet, "pageWidth" | "pageHeight" | "marginX
 
 /** The space between cards that spreads `count` cards of `size` evenly across `room` (the page minus its margins). */
 export const spreadGap = (room: number, size: number, count: number): number => (count > 1 ? Math.max(0, Number(((room - count * size) / (count - 1)).toFixed(3))) : 0);
+
+/**
+ * Packs cards of different heights onto sheets, in order. Down the columns (the default): each card goes under the last one, then the
+ * next column starts when the page is full. Across the rows: each row is as tall as its tallest card. Cards are numbered 1, 2, 3… per sheet.
+ */
+export function flowPack(heights: number[], sheet: Pick<Sheet, "pageWidth" | "pageHeight" | "columns" | "marginX" | "marginY" | "gapX" | "gapY" | "fillOrder">, w: number): { count: number; cards: Placement[] }[] {
+  const cols = Math.max(1, sheet.columns), bottom = sheet.pageHeight - sheet.marginY, eps = 0.0005;
+  const sheets: { count: number; cards: Placement[] }[] = [];
+  let cur: Placement[] = [];
+  const x = (c: number) => Number((sheet.marginX + c * (w + sheet.gapX)).toFixed(4));
+  const put = (c: number, y: number, h: number) => cur.push({ id: `f${sheets.length}-${cur.length}`, x: x(c), y: Number(y.toFixed(4)), h, number: cur.length + 1 });
+  const flush = () => { if (cur.length) sheets.push({ count: cur.length, cards: cur }); cur = []; };
+  if (sheet.fillOrder === "rows") {
+    let y = sheet.marginY, i = 0;
+    while (i < heights.length) {
+      const row = heights.slice(i, i + cols), rowH = Math.max(...row);
+      if (cur.length && y + rowH > bottom + eps) { flush(); y = sheet.marginY; }
+      row.forEach((h, c) => put(c, y, h));
+      y += rowH + sheet.gapY; i += row.length;
+    }
+  } else {
+    let c = 0, y = sheet.marginY;
+    for (const h of heights) {
+      if (y > sheet.marginY + eps && y + h > bottom + eps) { c++; y = sheet.marginY; }
+      if (c >= cols) { flush(); c = 0; y = sheet.marginY; }
+      put(c, y, h);
+      y += h + sheet.gapY;
+    }
+  }
+  flush();
+  return sheets;
+}

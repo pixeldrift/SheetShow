@@ -30,7 +30,7 @@ export function PrintRun({ bleed, kind = "sheets", offset, sheets, sequence, fir
           <div key={K} className="print-page" style={{ width: `${s.pageWidth}in`, height: `${s.pageHeight}in`, page: `p-${ref.pageId}` } as React.CSSProperties}>
             <SheetView
               offset={offset} sheet={s} records={records} templateWidth={templateWidth} templateHeight={templateHeight} instanceFor={instanceFor}
-              pageId={ref.pageId} base={ref.base} limit={ref.limit} tile={ref.tile} pageNumber={K + 1} pageCount={sequence.length} bleed={bleed}
+              pageId={ref.pageId} base={ref.base} limit={ref.limit} tile={ref.tile} flow={ref.flow} pageNumber={K + 1} pageCount={sequence.length} bleed={bleed}
             />
           </div>
         );

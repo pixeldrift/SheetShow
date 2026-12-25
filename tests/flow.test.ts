@@ -69,3 +69,15 @@ test("auto gaps spread the cards evenly between the margins", () => {
   assert.equal(spreadGap(8, 3.5, 1), 0);
   assert.equal(spreadGap(7, 3.5, 3), 0); // never negative
 });
+
+import { flowPack } from "../src/lib/placements.ts";
+test("flow packs cards of different heights down the columns and onto new sheets", () => {
+  const page = { pageWidth: 8, pageHeight: 10, columns: 2, marginX: 0, marginY: 0, gapX: 0, gapY: 0, fillOrder: undefined };
+  const out = flowPack([4, 4, 4, 6, 3, 3, 3], page, 3);
+  // column 1: 4+4 (a third 4 would pass 10); column 2: 4+6; the next sheet starts with 3, 3, 3
+  assert.deepEqual(out.map((s) => s.count), [4, 3]);
+  assert.deepEqual(out[0].cards.map((c) => [c.x, c.y]), [[0, 0], [0, 4], [3, 0], [3, 4]]);
+  assert.deepEqual(out[0].cards.map((c) => c.number), [1, 2, 3, 4]);
+  const rows = flowPack([2, 5, 3], { ...page, fillOrder: "rows" }, 3);
+  assert.deepEqual(rows[0].cards.map((c) => [c.x, c.y]), [[0, 0], [3, 0], [0, 5]]);
+});

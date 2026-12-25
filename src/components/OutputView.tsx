@@ -29,7 +29,7 @@ function Thumb({ ref_, K, p, width }: { ref_: SheetRef; K: number; p: Props; wid
   const scale = width / (sheet.pageWidth * PX_PER_IN);
   const height = sheet.pageHeight * PX_PER_IN * scale;
   const per = perSheetOf(sheet, p.templateWidth, p.templateHeight);
-  const first = ref_.base + 1, last = Math.min(ref_.limit, ref_.base + per);
+  const first = ref_.base + 1, last = Math.min(ref_.limit, ref_.base + (ref_.count ?? per));
   const name = p.pages.find((x) => x.id === ref_.pageId)?.name ?? "Page";
   return (
     <button ref={box} className="out-sheet" style={{ width }} onClick={() => p.onOpen(K)} aria-label={`Open sheet ${K + 1}, ${name}`}>
@@ -37,7 +37,7 @@ function Thumb({ ref_, K, p, width }: { ref_: SheetRef; K: number; p: Props; wid
         {near && (
           <span style={{ display: "block", width: sheet.pageWidth * PX_PER_IN, transform: `scale(${scale})`, transformOrigin: "0 0" }}>
             <SheetView sheet={sheet} templateWidth={p.templateWidth} templateHeight={p.templateHeight} records={p.records} instanceFor={p.instanceFor} pageId={ref_.pageId}
-              base={ref_.base} limit={ref_.limit} tile={ref_.tile} pageNumber={K + 1} pageCount={p.seq.length} bleed={p.bleed} />
+              base={ref_.base} limit={ref_.limit} tile={ref_.tile} flow={ref_.flow} pageNumber={K + 1} pageCount={p.seq.length} bleed={p.bleed} />
           </span>
         )}
       </span>
@@ -74,7 +74,7 @@ export function OutputView(p: Props) {
       if (q) {
         const per = perSheetOf(p.sheets[ref.pageId], p.templateWidth, p.templateHeight);
         let hit = false;
-        for (let i = ref.base; i < Math.min(ref.limit, ref.base + per); i++) if (p.records[i] && recordLabel(p.records[i]).toLowerCase().includes(q)) hit = true;
+        for (let i = ref.base; i < Math.min(ref.limit, ref.base + (ref.count ?? per)); i++) if (p.records[i] && recordLabel(p.records[i]).toLowerCase().includes(q)) hit = true;
         if (!hit) return;
       }
       const packet = p.plan.group > 0;

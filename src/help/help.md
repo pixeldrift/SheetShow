@@ -141,7 +141,7 @@ For records where some fields are blank (allergens with no notes, an optional ph
 3. In **Template** properties, **Size follows content** makes the card itself grow or shrink with each record. Choose which edge stays fixed (top, bottom or middle) and the smallest size. In design view the moving edge is striped and a dashed line marks the smallest size; **Preview** shows each record at its own size.
 4. A rule on any object can use **Is the first record** or **Is the last record**, for example to hide the divider after the last record.
 
-In a grid page layout each card sits in its slot at its own size. Cards that flow down the page by their real heights are the next step.
+In a page layout, **Auto layout…** has a **Flow by content** choice: each card takes the height its record needs and follows the one before it down the column, then the next column, then a new sheet. Use it with a template whose size follows its content. (A flowed sheet is arranged by the flow, so cards are not dragged by hand.)
 
 ### Repeaters
 

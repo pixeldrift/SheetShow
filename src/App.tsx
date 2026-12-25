@@ -225,11 +225,17 @@ function App() {
   }, [records, mainSheet.sortField, mainSheet.sortDir, D.copies]);
   const currentRecord = activeRecords[recordIndex] ?? {};
   // ── Sheets: every page that prints, in order. The sheet on screen decides which page design is being edited. ──
-  const seq = useMemo(() => buildSequence(D.plan, D.sheets, D.template.width, D.template.height, activeRecords.length), [D.plan, D.sheets, D.template.width, D.template.height, activeRecords.length]);
+  /** How tall each record's card is, for the page designs that flow by content (nothing is worked out when none does). */
+  const flowing = Object.values(D.sheets).some((s) => s.flow);
+  const flowHeights = useMemo(() => {
+    if (!flowing) return undefined;
+    return activeRecords.map((record, i) => resolveInstance({ items: D.items, variants, rules, overrides: instanceOverrides, basis: mainSheet.variantBasis ?? "record", template, extent: (item, rec, m) => ({ w: item.w, h: itemFrame(item, rec, m).h / PX_PER_IN }) }, record, i, 0, { recordNumber: i + 1, pageNumber: 1, recordCount: activeRecords.length, pageCount: 1 }).size?.h ?? template.height);
+  }, [flowing, activeRecords, D.items, variants, rules, instanceOverrides, template, mainSheet.variantBasis]);
+  const seq = useMemo(() => buildSequence(D.plan, D.sheets, D.template.width, D.template.height, activeRecords.length, flowHeights), [D.plan, D.sheets, D.template.width, D.template.height, activeRecords.length, flowHeights]);
   const perSheetFor = (pageId: string) => perSheetOf(D.sheets[pageId] ?? mainSheet, D.template.width, D.template.height);
   const sheetOf = (index: number) => Math.max(0, sheetIndexOf(seq, index, perSheetFor));
   const pageCount = Math.max(1, seq.length);
-  const showsRecord = (i: number, K: number) => { const r = seq[K]; return !!r && i >= r.base && i < Math.min(r.limit, r.base + perSheetFor(r.pageId)); };
+  const showsRecord = (i: number, K: number) => { const r = seq[K]; return !!r && i >= r.base && i < Math.min(r.limit, r.base + (r.count ?? perSheetFor(r.pageId))); };
   const currentPage = showsRecord(recordIndex, rawSheet) ? rawSheet : sheetOf(recordIndex);
   const activeId = seq[currentPage]?.pageId ?? mainId;
   const sheet = D.sheets[activeId] ?? mainSheet;
@@ -779,7 +785,7 @@ function App() {
   const renderSheet = (K: number) => {
     const ref = seq[K] ?? { pageId: mainId, base: 0, limit: 0, group: 0 };
     return (
-      <LayoutStage bleed={bleedIn} showBleed={showBleed} finish={shownFinish} radius={cardView === "bleed" ? 0 : radiusIn} pageId={ref.pageId} base={ref.base} limit={ref.limit} tile={ref.tile} arrange={arranging} selectedCard={cardSel?.page === ref.pageId ? cardSel.id : null} onSelectCard={(id) => selectCard(ref.pageId, id, K)} onMoveCard={(id, x, y) => moveCard(ref.pageId, id, x, y)} onNumberCard={(id, n) => numberCard(ref.pageId, id, n)} onRotateCard={(id) => rotateCard(ref.pageId, id, "next")} onCardDragEnd={doc.breakGroup} showOrder={showOrder}
+      <LayoutStage bleed={bleedIn} showBleed={showBleed} finish={shownFinish} radius={cardView === "bleed" ? 0 : radiusIn} pageId={ref.pageId} base={ref.base} limit={ref.limit} tile={ref.tile} flow={ref.flow} arrange={arranging} selectedCard={cardSel?.page === ref.pageId ? cardSel.id : null} onSelectCard={(id) => selectCard(ref.pageId, id, K)} onMoveCard={(id, x, y) => moveCard(ref.pageId, id, x, y)} onNumberCard={(id, n) => numberCard(ref.pageId, id, n)} onRotateCard={(id) => rotateCard(ref.pageId, id, "next")} onCardDragEnd={doc.breakGroup} showOrder={showOrder}
                     sheet={D.sheets[ref.pageId] ?? sheet} templateWidth={template.width} templateHeight={template.height} records={activeRecords} instanceFor={instanceFor}
                     pageNumber={K + 1} pageCount={pageCount} showGrid={showGrid} preview={preview}
                     offset={printer} edit={instanceMode} zoom={view.zoom} selected={instanceSel} editing={editingText}

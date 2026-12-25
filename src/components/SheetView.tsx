@@ -1,4 +1,4 @@
-import type { DesignItem, InstanceOverride, RecordMeta, RecordRow, Sheet } from "../types";
+import type { DesignItem, InstanceOverride, RecordMeta, Placement, RecordRow, Sheet } from "../types";
 import { PX_PER_IN } from "../lib/data";
 import { TemplateThumbnail } from "./ItemShape";
 import { useCardShape } from "./CardShape";
@@ -35,28 +35,30 @@ export type SheetViewProps = {
   zoom?: number;
   /** For a tiled page design: which tile of the design this sheet shows. */
   tile?: number;
+  /** For a page design that flows by content: where each card sits (each with its own height). */
+  flow?: Placement[];
 };
 
 /**
  * One printed sheet with no editor around it: every card at its true physical position, artwork clipped to the card (or running out
  * into the bleed), and crop marks when the page design asks for them. The editor's preview, the Output tab and the print run all use it.
  */
-export function SheetView({ sheet, templateWidth, templateHeight, records, instanceFor, pageId, base, limit, pageNumber, pageCount, bleed, finish, radius, offset, zoom, tile }: SheetViewProps) {
+export function SheetView({ sheet, templateWidth, templateHeight, records, instanceFor, pageId, base, limit, pageNumber, pageCount, bleed, finish, radius, offset, zoom, tile, flow }: SheetViewProps) {
   if (sheet.tile) return <TiledSheet {...{ sheet, templateWidth, templateHeight, records, instanceFor, pageId, base, limit, pageNumber, pageCount, bleed, finish, radius, offset, zoom }} tile={tile ?? 0} />;
   const round = useCardShape() === "round";
   const ox = offset?.x ?? 0, oy = offset?.y ?? 0;
-  const list = placementsOf(sheet, templateWidth, templateHeight);
-  const marks = sheet.cropMarks ? cropMarkLines(list, templateWidth, templateHeight, sheet.pageWidth, sheet.pageHeight) : [];
+  const list = flow ?? placementsOf(sheet, templateWidth, templateHeight);
+  const marks = sheet.cropMarks && !flow ? cropMarkLines(list, templateWidth, templateHeight, sheet.pageWidth, sheet.pageHeight) : [];
   return (
     <div className="layout-page" data-page-id={pageId} style={{ width: sheet.pageWidth * PX_PER_IN, height: sheet.pageHeight * PX_PER_IN }}>
       {list.map((card, slot) => {
         const index = recordAt(list, card, base);
-        const fp = footprint(card, templateWidth, templateHeight);
+        const fp = flow ? { w: templateWidth, h: card.h ?? templateHeight } : footprint(card, templateWidth, templateHeight);
         const record = index < limit ? records[index] : undefined;
         const meta: RecordMeta | null = record ? { recordNumber: index + 1, pageNumber, recordCount: records.length, pageCount } : null;
         const info = record ? instanceFor(record, index, slot, card.variantId) : null;
         const art = record && meta && info
-          ? <TemplateThumbnail items={info.items} record={record} width={info.size?.w ?? templateWidth} height={info.size?.h ?? templateHeight} bleed={bleed} finish={finish} radius={radius} meta={meta} quiet zoom={zoom} />
+          ? <TemplateThumbnail items={info.items} record={record} width={info.size?.w ?? templateWidth} height={flow ? fp.h : info.size?.h ?? templateHeight} bleed={bleed} finish={finish} radius={radius} meta={meta} quiet zoom={zoom} />
           : <span className="empty-slot">Empty</span>;
         return (
           <div key={card.id} className={round ? "layout-slot round" : "layout-slot"} style={{ left: (card.x + ox) * PX_PER_IN, top: (card.y + oy) * PX_PER_IN, width: fp.w * PX_PER_IN, height: fp.h * PX_PER_IN }}>
