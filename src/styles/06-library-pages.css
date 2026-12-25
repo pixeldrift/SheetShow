@@ -191,3 +191,10 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .wizard-preview{display:flex;flex-direction:column;gap:12px;align-items:flex-start;background:#f1efe9;border-radius:10px;padding:14px;min-height:200px;overflow:auto;max-height:420px}
 .wizard-card{position:relative;flex:none;background:#fff;box-shadow:0 2px 8px #28382d1c;overflow:hidden}
 @media(max-width:620px){.wizard-body{grid-template-columns:1fr}}
+
+/* Auto layout */
+.auto-layout-dialog{width:min(460px,100%)}
+.auto-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:6px;padding-bottom:16px}
+.auto-option{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font:inherit;text-align:center}
+.auto-option span{font-size:11px;color:#8f968d}
+.auto-option.active{border-color:#e28b55;background:#fdf4ec}

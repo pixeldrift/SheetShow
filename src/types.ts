@@ -150,6 +150,8 @@ export type Sheet = {
   marginX: number;
   marginY: number;
   repeatMode: "same" | "next";
+  /** The order records fill a grid: across each row first (default) or down each column first. */
+  fillOrder?: "rows" | "columns";
   /** A hand-arranged page. Unset means the columns, rows, gaps and margins above lay the cards out. */
   placements?: Placement[];
   cropMarks: boolean;

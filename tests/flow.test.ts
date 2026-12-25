@@ -59,3 +59,12 @@ test("the layout wizard makes one stacking group whose rows close up", () => {
   assert.equal(flowed.filter((i) => i.visible === false && i.field === "notes").length, 1);
   assert.equal(flowed.filter((i) => i.visible === false && i.type === "text" && !i.field && i.text === "notes").length, 1); // its label goes with it
 });
+
+import { gridPlacements } from "../src/lib/placements.ts";
+test("column-first fill numbers the cards down each column", () => {
+  const sheet = { pageWidth: 8.5, pageHeight: 11, columns: 2, rows: 3, gapX: 0, gapY: 0, marginX: 0, marginY: 0, repeatMode: "next", cropMarks: false } as never;
+  const across = gridPlacements(sheet, 2, 2).map((p) => p.number);
+  const down = gridPlacements({ ...(sheet as object), fillOrder: "columns" } as never, 2, 2).map((p) => p.number);
+  assert.deepEqual(across, [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(down, [1, 4, 2, 5, 3, 6]); // slots are row by row; numbers run down each column
+});

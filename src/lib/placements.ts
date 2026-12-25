@@ -9,7 +9,7 @@ export function readingOrder<T extends { x: number; y: number }>(list: T[]): T[]
 export function gridPlacements(sheet: Sheet, w: number, h: number): Placement[] {
   const out: Placement[] = [];
   for (let r = 0; r < sheet.rows; r++) for (let c = 0; c < sheet.columns; c++) {
-    const i = r * sheet.columns + c;
+    const i = sheet.fillOrder === "columns" ? c * sheet.rows + r : r * sheet.columns + c;
     out.push({ id: `g${i}`, x: Number((sheet.marginX + c * (w + sheet.gapX)).toFixed(4)), y: Number((sheet.marginY + r * (h + sheet.gapY)).toFixed(4)), number: sheet.repeatMode === "same" ? 1 : i + 1 });
   }
   return out;
