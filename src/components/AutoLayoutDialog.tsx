@@ -7,19 +7,32 @@ import { NumberField, Pair } from "./Fields";
 type Order = NonNullable<Sheet["fillOrder"]>;
 type Draft = Pick<Sheet, "columns" | "rows" | "gapX" | "gapY" | "marginX" | "marginY"> & { fillOrder: Order; flow: boolean };
 
-/** Cards of different heights following each other down the columns: what "flow by content" does. */
-function FlowDiagram({ columns, active }: { columns: number; active: boolean }) {
-  const cols = Math.min(columns, 4), cw = 100 / cols;
-  const heights = [34, 22, 40, 18, 30, 26, 44, 20, 28, 36];
+/** Cards of different sizes following each other: down the columns, or across rows that are as tall as their tallest card. */
+function FlowDiagram({ across, columns, active }: { across: boolean; columns: number; active: boolean }) {
+  const cols = Math.min(columns, 4);
+  const sizes = [34, 22, 40, 18, 30, 26, 44, 20, 28, 36, 24, 32];
   const boxes = [];
-  let n = 0;
-  for (let c = 0; c < cols; c++) {
-    let y = 2;
-    for (let k = 0; k < 6 && n < heights.length; k++, n++) {
-      const h = heights[(n + c * 3) % heights.length];
-      if (y + h > 118) break;
-      boxes.push(<g key={`${c}-${k}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={h - 2} rx="3" fill="#fff" stroke="#d6dad4" />{cw > 14 && <text x={c * cw + cw / 2} y={y + h / 2 + 2} textAnchor="middle" fontSize="10" fontWeight="700" fill="#e28b55">{n + 1}</text>}</g>);
-      y += h;
+  if (!across) {
+    const cw = 100 / cols;
+    let n = 0;
+    for (let c = 0; c < cols; c++) {
+      let y = 2;
+      for (let k = 0; k < 6; k++, n++) {
+        const h = sizes[(n + c * 3) % sizes.length];
+        if (y + h > 118) break;
+        boxes.push(<g key={`${c}-${k}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={h - 2} rx="3" fill="#fff" stroke="#d6dad4" />{cw > 14 && <text x={c * cw + cw / 2} y={y + h / 2 + 2} textAnchor="middle" fontSize="10" fontWeight="700" fill="#e28b55">{n + 1}</text>}</g>);
+        y += h;
+      }
+    }
+  } else {
+    const cw = 100 / cols;
+    let y = 2, n = 0;
+    for (let r = 0; r < 4; r++) {
+      const hs = Array.from({ length: cols }, (_, c) => sizes[(n + c * 5) % sizes.length]);
+      const rowH = Math.min(...[Math.max(...hs) * 0.8]);
+      if (y + rowH > 118) break;
+      hs.forEach((h, c) => { boxes.push(<g key={`${r}-${c}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={Math.min(h * 0.8, rowH) - 2} rx="3" fill="#fff" stroke="#d6dad4" />{cw > 14 && <text x={c * cw + cw / 2} y={y + Math.min(h * 0.8, rowH) / 2 + 2} textAnchor="middle" fontSize="10" fontWeight="700" fill="#e28b55">{n + c + 1}</text>}</g>); });
+      n += cols; y += rowH;
     }
   }
   return (
@@ -92,7 +105,7 @@ export function AutoLayoutDialog({ sheet, templateWidth, templateHeight, numberi
     <div className="dialog-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="dialog auto-layout-dialog" role="dialog" aria-modal="true" aria-labelledby="auto-title">
         <div className="dialog-head">
-          <div><h2 id="auto-title">Auto layout</h2><p>Fill the page with your cards in order, with nothing to position by hand.</p></div>
+          <div><h2 id="auto-title">Auto layout</h2><p>Fill the page with your cards in order, with nothing to position by hand. Flow choices size each card to its content and start a new sheet when one fills.</p></div>
           <button className="icon-button" aria-label="Close" onClick={onClose}><X size={17} /></button>
         </div>
         <div className="dialog-body" data-scroll>
@@ -104,10 +117,12 @@ export function AutoLayoutDialog({ sheet, templateWidth, templateHeight, numberi
                 <strong>{o.title}</strong><span>{o.text}</span>
               </button>
             ))}
-            <button className={d.flow ? "auto-option active wide" : "auto-option wide"} aria-pressed={d.flow} onClick={() => set({ flow: true, fillOrder: "columns" })}>
-              <FlowDiagram columns={d.columns} active={d.flow} />
-              <strong>Flow by content</strong><span>Each card takes the height its record needs and follows the one before, down each column. A new sheet starts when one fills. Best with a template whose size follows its content.</span>
-            </button>
+            {([["columns", "Flow down columns", "Each card takes the height its record needs and goes under the one before. Best when the template's height follows its content."], ["rows", "Flow across rows", "Each card takes the width its record needs, and a row is as tall as its tallest card. Best when the width follows its content."]] as const).map(([order, title, text]) => (
+              <button key={order} className={d.flow && d.fillOrder === order ? "auto-option active" : "auto-option"} aria-pressed={d.flow && d.fillOrder === order} onClick={() => set({ flow: true, fillOrder: order })}>
+                <FlowDiagram across={order === "rows"} columns={d.columns} active={d.flow && d.fillOrder === order} />
+                <strong>{title}</strong><span>{text}</span>
+              </button>
+            ))}
           </div>
           <h3 className="auto-heading">{flowOn ? "Columns" : "Columns and rows"}</h3>
           <button className="button wide" onClick={auto}><Sparkles size={14} /> Auto: fit as many as possible</button>

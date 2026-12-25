@@ -53,12 +53,12 @@ export function SheetView({ sheet, templateWidth, templateHeight, records, insta
     <div className="layout-page" data-page-id={pageId} style={{ width: sheet.pageWidth * PX_PER_IN, height: sheet.pageHeight * PX_PER_IN }}>
       {list.map((card, slot) => {
         const index = recordAt(list, card, base);
-        const fp = flow ? { w: templateWidth, h: card.h ?? templateHeight } : footprint(card, templateWidth, templateHeight);
+        const fp = flow ? { w: card.w ?? templateWidth, h: card.h ?? templateHeight } : footprint(card, templateWidth, templateHeight);
         const record = index < limit ? records[index] : undefined;
         const meta: RecordMeta | null = record ? { recordNumber: index + 1, pageNumber, recordCount: records.length, pageCount } : null;
         const info = record ? instanceFor(record, index, slot, card.variantId) : null;
         const art = record && meta && info
-          ? <TemplateThumbnail items={info.items} record={record} width={info.size?.w ?? templateWidth} height={flow ? fp.h : info.size?.h ?? templateHeight} bleed={bleed} finish={finish} radius={radius} meta={meta} quiet zoom={zoom} />
+          ? <TemplateThumbnail items={info.items} record={record} width={flow ? fp.w : info.size?.w ?? templateWidth} height={flow ? fp.h : info.size?.h ?? templateHeight} bleed={bleed} finish={finish} radius={radius} meta={meta} quiet zoom={zoom} />
           : <span className="empty-slot">Empty</span>;
         return (
           <div key={card.id} className={round ? "layout-slot round" : "layout-slot"} style={{ left: (card.x + ox) * PX_PER_IN, top: (card.y + oy) * PX_PER_IN, width: fp.w * PX_PER_IN, height: fp.h * PX_PER_IN }}>

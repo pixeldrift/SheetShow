@@ -71,13 +71,22 @@ test("auto gaps spread the cards evenly between the margins", () => {
 });
 
 import { flowPack } from "../src/lib/placements.ts";
+const sq = (w: number, ...hs: number[]) => hs.map((h) => ({ w, h }));
 test("flow packs cards of different heights down the columns and onto new sheets", () => {
   const page = { pageWidth: 8, pageHeight: 10, columns: 2, marginX: 0, marginY: 0, gapX: 0, gapY: 0, fillOrder: undefined };
-  const out = flowPack([4, 4, 4, 6, 3, 3, 3], page, 3);
+  const out = flowPack(sq(3, 4, 4, 4, 6, 3, 3, 3), page);
   // column 1: 4+4 (a third 4 would pass 10); column 2: 4+6; the next sheet starts with 3, 3, 3
   assert.deepEqual(out.map((s) => s.count), [4, 3]);
   assert.deepEqual(out[0].cards.map((c) => [c.x, c.y]), [[0, 0], [0, 4], [3, 0], [3, 4]]);
   assert.deepEqual(out[0].cards.map((c) => c.number), [1, 2, 3, 4]);
-  const rows = flowPack([2, 5, 3], { ...page, fillOrder: "rows" }, 3);
+});
+test("flow across the rows makes each row as tall as its tallest card", () => {
+  const page = { pageWidth: 8, pageHeight: 10, columns: 3, marginX: 0, marginY: 0, gapX: 0, gapY: 0, fillOrder: "rows" as const };
+  const rows = flowPack(sq(3, 2, 5, 3), { ...page, columns: 2 });
   assert.deepEqual(rows[0].cards.map((c) => [c.x, c.y]), [[0, 0], [3, 0], [0, 5]]);
+});
+test("flow across the rows wraps by each card's own width", () => {
+  const page = { pageWidth: 10, pageHeight: 10, columns: 9, marginX: 0, marginY: 0, gapX: 0, gapY: 0, fillOrder: "rows" as const };
+  const rows = flowPack([{ w: 4, h: 2 }, { w: 5, h: 3 }, { w: 3, h: 2 }], page);
+  assert.deepEqual(rows[0].cards.map((c) => [c.x, c.y]), [[0, 0], [4, 0], [0, 3]]); // 4 + 5 fit; the 3 would pass 10
 });

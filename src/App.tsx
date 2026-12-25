@@ -227,11 +227,11 @@ function App() {
   // ── Sheets: every page that prints, in order. The sheet on screen decides which page design is being edited. ──
   /** How tall each record's card is, for the page designs that flow by content (nothing is worked out when none does). */
   const flowing = Object.values(D.sheets).some((s) => s.flow);
-  const flowHeights = useMemo(() => {
+  const flowSizes = useMemo(() => {
     if (!flowing) return undefined;
-    return activeRecords.map((record, i) => resolveInstance({ items: D.items, variants, rules, overrides: instanceOverrides, basis: mainSheet.variantBasis ?? "record", template, extent: (item, rec, m) => ({ w: item.w, h: itemFrame(item, rec, m).h / PX_PER_IN }) }, record, i, 0, { recordNumber: i + 1, pageNumber: 1, recordCount: activeRecords.length, pageCount: 1 }).size?.h ?? template.height);
+    return activeRecords.map((record, i) => resolveInstance({ items: D.items, variants, rules, overrides: instanceOverrides, basis: mainSheet.variantBasis ?? "record", template, extent: (item, rec, m) => ({ w: item.w, h: itemFrame(item, rec, m).h / PX_PER_IN }) }, record, i, 0, { recordNumber: i + 1, pageNumber: 1, recordCount: activeRecords.length, pageCount: 1 }).size ?? { w: template.width, h: template.height });
   }, [flowing, activeRecords, D.items, variants, rules, instanceOverrides, template, mainSheet.variantBasis]);
-  const seq = useMemo(() => buildSequence(D.plan, D.sheets, D.template.width, D.template.height, activeRecords.length, flowHeights), [D.plan, D.sheets, D.template.width, D.template.height, activeRecords.length, flowHeights]);
+  const seq = useMemo(() => buildSequence(D.plan, D.sheets, D.template.width, D.template.height, activeRecords.length, flowSizes), [D.plan, D.sheets, D.template.width, D.template.height, activeRecords.length, flowSizes]);
   const perSheetFor = (pageId: string) => perSheetOf(D.sheets[pageId] ?? mainSheet, D.template.width, D.template.height);
   const sheetOf = (index: number) => Math.max(0, sheetIndexOf(seq, index, perSheetFor));
   const pageCount = Math.max(1, seq.length);

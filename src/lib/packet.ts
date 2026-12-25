@@ -16,7 +16,7 @@ export const perSheetOf = (sheet: Sheet, w: number, h: number) => sheet.tile ? 1
  * as many sheets of its page design as the packet's records need, so a letter (one record per sheet) prints once per person and a
  * badge sheet once per eight.
  */
-export function buildSequence(plan: Plan, sheets: Record<string, Sheet>, w: number, h: number, recordCount: number, heights?: number[]): SheetRef[] {
+export function buildSequence(plan: Plan, sheets: Record<string, Sheet>, w: number, h: number, recordCount: number, sizes?: { w: number; h: number }[]): SheetRef[] {
   const steps = plan.steps.filter((s) => sheets[s.pageId]);
   if (!steps.length) return [];
   const tiles = (id: string) => (sheets[id].tile ? tileGrid(sheets[id], w, h).count : 0);
@@ -30,9 +30,9 @@ export function buildSequence(plan: Plan, sheets: Record<string, Sheet>, w: numb
       if (step.when && !(packet + 1 >= step.when.start && (packet + 1 - step.when.start) % Math.max(1, step.when.every) === 0)) continue;
       const nt = tiles(step.pageId);
       if (nt) { for (let j = 0; j < count; j++) for (let tile = 0; tile < nt; tile++) out.push({ pageId: step.pageId, base: start + j, limit: start + count, group: packet, tile }); continue; }
-      if (sheets[step.pageId].flow && heights) {
+      if (sheets[step.pageId].flow && sizes) {
         let at = start;
-        for (const chunk of flowPack(heights.slice(start, start + count), sheets[step.pageId], w)) { out.push({ pageId: step.pageId, base: at, limit: at + chunk.count, group: packet, count: chunk.count, flow: chunk.cards }); at += chunk.count; }
+        for (const chunk of flowPack(sizes.slice(start, start + count), sheets[step.pageId])) { out.push({ pageId: step.pageId, base: at, limit: at + chunk.count, group: packet, count: chunk.count, flow: chunk.cards }); at += chunk.count; }
         continue;
       }
       const k = per.get(step.pageId) ?? 1;
