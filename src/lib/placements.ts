@@ -137,3 +137,9 @@ export function fillWithSeries(list: Placement[], series: { variantId: string; c
   const order = new Map(readingOrder(list).map((p, i) => [p.id, i]));
   return list.map((p) => ({ ...p, variantId: cycle[(order.get(p.id) ?? 0) % cycle.length], ...(same ? { number: 1 } : {}) }));
 }
+
+/** The most cards that fit on the page as a grid (using the sheet's margins and spacing), as columns and rows. */
+export function fitGrid(sheet: Pick<Sheet, "pageWidth" | "pageHeight" | "marginX" | "marginY" | "gapX" | "gapY">, w: number, h: number): { columns: number; rows: number } {
+  const across = (room: number, size: number, gap: number) => Math.max(1, Math.floor((room + gap + 1e-6) / (size + gap)));
+  return { columns: across(sheet.pageWidth - sheet.marginX * 2, w, sheet.gapX), rows: across(sheet.pageHeight - sheet.marginY * 2, h, sheet.gapY) };
+}

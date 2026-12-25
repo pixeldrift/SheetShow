@@ -140,7 +140,7 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
       <>
       <Section title="CARDS PER SHEET">
         <button className="button wide" onClick={() => setAutoOpen(true)}><LayoutGrid size={14} /> Auto layout… <small>({sheet.fillOrder === "columns" ? "column first" : "row first"})</small></button>
-        {autoOpen && <AutoLayoutDialog sheet={sheet} onChoose={(fillOrder) => onSheet({ fillOrder })} onClose={() => setAutoOpen(false)} />}
+        {autoOpen && <AutoLayoutDialog sheet={sheet} templateWidth={templateWidth} templateHeight={templateHeight} numbering={cards.mode} onNumbering={cards.onNumberAll} onApply={onSheet} onClose={() => setAutoOpen(false)} />}
         <div className="two-col">
           <Pair label="Columns"><NumberField value={sheet.columns} min={1} max={20} step={1} places={0} onChange={(n) => onSheet({ columns: Math.round(n) })} /></Pair>
           <Pair label="Rows"><NumberField value={sheet.rows} min={1} max={30} step={1} places={0} onChange={(n) => onSheet({ rows: Math.round(n) })} /></Pair>
