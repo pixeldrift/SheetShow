@@ -1,4 +1,5 @@
-import type { DesignItem, InstanceOverride, ItemPatch, RecordMeta, RecordRow, Variant, VariantRule } from "../types";
+import type { DesignItem, InstanceOverride, ItemPatch, RecordMeta, RecordRow, Template, Variant, VariantRule } from "../types";
+import { fitTemplate } from "./flow";
 import { applyConditions } from "./conditions";
 import { ID } from "./records";
 
@@ -115,16 +116,25 @@ export type InstanceSource = {
   overrides: Record<string, InstanceOverride>;
   /** Whether "every Nth" rules count records or card positions on the sheet. */
   basis?: "record" | "slot";
+  /** The template's size and how it grows, and how big an object really is for a record: together they stack rows and size each card. */
+  template?: Pick<Template, "width" | "height" | "grow">;
+  extent?: (item: DesignItem, record: RecordRow, meta: RecordMeta) => { w: number; h: number };
 };
 
 /**
  * The objects one record renders: its template (chosen by the template rules, or `variantOverride` when a card names one), then the
  * conditional rules for this record, then this record's own override, which wins.
  */
-export function resolveInstance(source: InstanceSource, record: RecordRow, index: number, slot: number, meta: RecordMeta, variantOverride?: string): { variantId: string; items: DesignItem[]; override?: InstanceOverride } {
+export function resolveInstance(source: InstanceSource, record: RecordRow, index: number, slot: number, meta: RecordMeta, variantOverride?: string): { variantId: string; items: DesignItem[]; override?: InstanceOverride; /** This record's card size when the template grows with its content. */ size?: { w: number; h: number } } {
   const { items, variants, rules, overrides, basis = "record" } = source;
   const variantId = variantOverride && variants.some((v) => v.id === variantOverride) ? variantOverride : pickVariant(rules, variants, record, index, slot, basis);
   const base = items[variantId] ?? items[variants[0]?.id] ?? [];
   const override = overrides[record[ID]];
-  return { variantId, items: applyOverride(applyConditions(base, record, meta), override), override };
+  const edited = applyOverride(applyConditions(base, record, meta), override);
+  const { template, extent } = source;
+  if (template && extent && (template.grow || edited.some((i) => i.stack))) {
+    const fit = fitTemplate(edited, template, { record, meta, extent: (item) => extent(item, record, meta) }, base);
+    return { variantId, items: fit.items, override, size: { w: fit.width, h: fit.height } };
+  }
+  return { variantId, items: edited, override };
 }

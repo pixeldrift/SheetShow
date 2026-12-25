@@ -110,6 +110,7 @@ What is still ahead. Everything above under "What's shipped" is done.
 - [ ] **Icon library**: pick from a library of icons and set their color; icons can be driven by data like any other object
 - [ ] **UI cleanup**: one name per concept everywhere, consistent button and section patterns, fewer places to look, the summary line and "Ready to print?" check, the "next step"
 - [ ] Linked text boxes and continuation pages for longer documents
+- [ ] **Named styles** (to look at later): define styles such as "Title" and "Subheading", like InDesign or Google Docs, but for more than text: a style can hold a shape's fill, border and rounding, a picture's fit and effects, spacing and shadows, so changing the style updates every object that uses it. Most useful for longer documents and page layouts with a lot of text; less needed for a one-template badge or business card where the single template already makes everything variable. Open questions: how styles show in Properties and Layers, overriding one object without breaking the link, importing a style set from a template, and how rules and per-record overrides combine with a style
 
 ### Later
 - [ ] **Responsive layout with pinning**: pin an object to another (or to the template edge) with a gap, so when text grows or wraps the object below it moves with it; stretch, hug-contents and fill behaviors, working with groups, auto-fit and conditions

@@ -10,7 +10,9 @@ import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, 
 import { tokenFields, upgradeProject } from "./lib/merge";
 import { DEFAULT_SNAP_OPTIONS, type SnapOptions } from "./lib/smartSnap";
 import { shapeSource } from "./lib/repeater";
+import { fitTemplate } from "./lib/flow";
 import { ContextMenu, type MenuEntry } from "./components/ContextMenu";
+import { LayoutWizard } from "./components/LayoutWizard";
 import { PX_PER_IN, clamp, fieldDisplayName, isPlaceholderData, isPlaceholderDesign, specialFields, starterItems, starterRecords, uid, valueFor } from "./lib/data";
 import { applyOverride, changeOverride, diffToPatches, hasEdits, isVariable, overriddenObjectIds, overriddenRecords, pickVariant, resolveInstance, pictureTargetIn, toItemPatch, withItemPatch } from "./lib/instances";
 import { applyConditions } from "./lib/conditions";
@@ -298,7 +300,7 @@ function App() {
     setTemplate((t) => ({ ...t, bleed }));
     if (bleed && !standardStock && !bleedHeld && !bleed.auto && bleed.policy === "grow") setSheet((s) => ({ ...s, ...gapsFor(s, bleed.amount) }));
   };
-  const { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, mirrorCard, cardVariant, addCard, duplicateCard, deleteCard, resetToGrid, numberAll, fillSeries, selectCard, dropTemplate } = useCards({
+  const { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, mirrorCard, cardVariant, addCard, duplicateCard, copyCard, pasteCard, hasCopiedCard, deleteCard, resetToGrid, numberAll, fillSeries, selectCard, dropTemplate } = useCards({
     D, template, sheet, activeId, workspace, instanceMode, away, zoom: view.zoom, seq, activeRecordCount: activeRecords.length,
     setSheetOf, setSheet, setSheetIndex, setRecordIndex, setInstanceMode, setInstanceSel, setInspectorOpen,
   });
@@ -313,7 +315,7 @@ function App() {
   // ── Alternating templates + per-record edits ────────────────────────────
   /** The items one record renders: its template (chosen by the rules) with that record's hand edits applied. */
   const instanceFor = (record: RecordRow, index: number, slot: number, variantOverride?: string): InstanceInfo =>
-    resolveInstance({ items: itemsDoc.value, variants, rules, overrides: instanceOverrides, basis: sheet.variantBasis ?? "record" }, record, index, slot, metaFor(index), variantOverride);
+    resolveInstance({ items: itemsDoc.value, variants, rules, overrides: instanceOverrides, basis: sheet.variantBasis ?? "record", template, extent: (item, rec, m) => ({ w: item.w, h: itemFrame(item, rec, m).h / PX_PER_IN }) }, record, index, slot, metaFor(index), variantOverride);
   const metaFor = (index: number) => ({ recordNumber: index + 1, pageNumber: sheetOf(index) + 1, recordCount: activeRecords.length, pageCount });
   const indexOfRecord = (recordId: string) => activeRecords.findIndex((r) => r[ID] === recordId);
 
@@ -359,8 +361,10 @@ function App() {
   // In the preview, a card with rounded or round corners (or a mockup) sits straight on the canvas, with no white sheet behind its corners.
   const clearPaper = preview && workspace === "template" && cardView !== "bleed" && (radiusIn > 0 || template.shape === "round" || templateFinish !== "plain");
   const shirtShown = shownFinish === "shirt";
-  const widthOf = (w: Workspace) => (w === "template" ? template.width : stack ? stackW : sheet.pageWidth);
-  const heightOf = (w: Workspace) => (w === "template" ? template.height : stack ? stackH : sheet.pageHeight);
+  /** The template's size as shown now: for a growing template in Preview, this record's own size. */
+  const shownSize = useRef({ w: template.width, h: template.height });
+  const widthOf = (w: Workspace) => (w === "template" ? shownSize.current.w : stack ? stackW : sheet.pageWidth);
+  const heightOf = (w: Workspace) => (w === "template" ? shownSize.current.h : stack ? stackH : sheet.pageHeight);
 
   /** The zoom that shows the whole thing in the window, however big it is. */
   const rawFit = (w: Workspace) => {
@@ -668,7 +672,7 @@ function App() {
   });
 
   // ── Keyboard shortcuts ──────────────────────────────────────────────────
-  useShortcuts({ selectedGuide, deleteGuide: () => { setGuides((g) => ({ ...g, [workspace]: g[workspace].filter((x) => x.id !== selectedGuide) })); setSelectedGuide(null); }, clearGuide: () => setSelectedGuide(null), selectedItems, doc, workspace, away, setInstanceSel, setEditingText, setCardSel, arranging, selectedCard, deleteCard, cardPage, rotateCard, moveCard, items, setSelectedIds, copySelected, cutSelected, clipboard, pasteItems, duplicateSelected, arrange, ungroupSelected, groupSelected, deleteSelected, cropId, setCropId, snap, moveMany });
+  useShortcuts({ duplicateCard, copyCard, pasteCard, hasCopiedCard, selectedGuide, deleteGuide: () => { setGuides((g) => ({ ...g, [workspace]: g[workspace].filter((x) => x.id !== selectedGuide) })); setSelectedGuide(null); }, clearGuide: () => setSelectedGuide(null), selectedItems, doc, workspace, away, setInstanceSel, setEditingText, setCardSel, arranging, selectedCard, deleteCard, cardPage, rotateCard, moveCard, items, setSelectedIds, copySelected, cutSelected, clipboard, pasteItems, duplicateSelected, arrange, ungroupSelected, groupSelected, deleteSelected, cropId, setCropId, snap, moveMany });
 
   // ── Right-click menus (desktop) ───────────────────────────────────────────
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
@@ -723,6 +727,7 @@ function App() {
       { label: "Undo", icon: <Undo2 size={14} />, hint: `${mod}Z`, onClick: history.undo, disabled: !history.canUndo },
       { label: "Redo", icon: <Redo2 size={14} />, hint: `${mod}⇧Z`, onClick: history.redo, disabled: !history.canRedo },
       "sep",
+      { label: "Lay out fields…", icon: <LayoutTemplate size={14} />, onClick: () => dialogs.set("wizard", true) },
       { label: "Fit to window", icon: <Maximize size={14} />, onClick: fitView },
       { label: showRulers ? "Hide rulers" : "Show rulers", onClick: () => setShowRulers((v) => !v) },
       { label: "Clear all guides", onClick: () => { setGuides((g) => ({ ...g, [workspace]: [] })); setSelectedGuide(null); }, disabled: !guides[workspace].length },
@@ -731,7 +736,11 @@ function App() {
 
   // ── Render ──────────────────────────────────────────────────────────────
   /** The template as the previewed record sees it: conditional rules applied, rule-hidden objects kept (faded) so they stay selectable. */
-  const displayItems = applyConditions(liveItems, currentRecord, meta, !preview);
+  // A template that stacks or grows is shown flowed for this record in Preview; in design view it stays as designed (with its edges marked).
+  const flows = workspace === "template" && preview && (!!template.grow || liveItems.some((i) => i.stack));
+  const fitted = flows ? fitTemplate(applyConditions(liveItems, currentRecord, meta, false), template, { record: currentRecord, meta, extent: (item) => ({ w: item.w, h: itemFrame(item, currentRecord, meta).h / PX_PER_IN }) }, liveItems) : null;
+  const displayItems = fitted ? fitted.items : applyConditions(liveItems, currentRecord, meta, !preview);
+  shownSize.current = { w: fitted?.width ?? template.width, h: fitted?.height ?? template.height };
   const toolDefs = workspace === "template" ? [
     { id: "edit", always: true, node: (
       <EditBar canGroup={canGroup} canUngroup={canUngroup} onGroup={groupSelected} onUngroup={ungroupSelected}
@@ -822,7 +831,7 @@ function App() {
 
         <div className={`content-frame${showRulers && !stack && !(preview && workspace === "template") ? " rulers-on" : ""}${dataOpen ? " data-open" : ""}${inspectorOpen ? " inspector-open" : ""}${drawers.live ? " drawer-live" : ""}`} style={drawers.vars}>
           <div className={`drawer-slot left${dataOpen ? " open" : ""}`} {...({ inert: dataOpen ? undefined : "" } as Record<string, unknown>)}>
-            <DataPanel chrome={{ header: (e) => drawers.start("left", e, "swipe", 10), consumeSwipe: drawers.consumeSwipe }} onPasteData={() => dialogs.set("paste", true)} onGoogleSheet={() => dialogs.set("sheets", true)} fileName={fileName} fields={fields} recordCount={activeRecords.length} totalRecords={records.length} hasTextSelected={selected?.type === "text"} onImport={importData} onField={bindField} onFieldPointerDown={startFieldDrag} workspace={workspace} templates={variants.map((v, i) => ({ id: v.id, name: v.name, letter: String.fromCharCode(65 + i), count: placements.filter((c) => (c.variantId ?? "") === v.id).length }))} onAddTemplate={(id) => addCard(id)} cardCount={slots} perSheet={perSheet} dragging={!!fieldDrag} onClose={() => setDataOpen(false)}
+            <DataPanel chrome={{ header: (e) => drawers.start("left", e, "swipe", 10), consumeSwipe: drawers.consumeSwipe }} onPasteData={() => dialogs.set("paste", true)} onLayoutWizard={() => dialogs.set("wizard", true)} onGoogleSheet={() => dialogs.set("sheets", true)} fileName={fileName} fields={fields} recordCount={activeRecords.length} totalRecords={records.length} hasTextSelected={selected?.type === "text"} onImport={importData} onField={bindField} onFieldPointerDown={startFieldDrag} workspace={workspace} templates={variants.map((v, i) => ({ id: v.id, name: v.name, letter: String.fromCharCode(65 + i), count: placements.filter((c) => (c.variantId ?? "") === v.id).length }))} onAddTemplate={(id) => addCard(id)} cardCount={slots} perSheet={perSheet} dragging={!!fieldDrag} onClose={() => setDataOpen(false)}
               layerCount={(inLayoutEdit ? instItems : liveItems).length}
               layers={<LayersPanel items={inLayoutEdit ? instItems : liveItems} selectedItems={inLayoutEdit && instItem ? [instItem] : workspace === "layout" ? [] : selectedItems} flat={!!instanceBanner}
                 onSelect={(ids) => (inLayoutEdit && instanceSel ? setInstanceSel({ recordId: instanceSel.recordId, itemId: ids[0] }) : setSelectedIds(ids))}
@@ -874,7 +883,7 @@ function App() {
               >
                 {workspace === "template" ? (
                   <TemplateStage onItemContextMenu={itemMenu} showBleed={showBleed} finish={shownFinish} material={template.material} glossy={preview && !!template.glossy && shownFinish !== "shirt" && !showBleed} radius={cardView === "bleed" ? 0 : radiusIn}
-                    items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={template.width} height={template.height} zoom={view.zoom}
+                    items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={shownSize.current.w} height={shownSize.current.h} grow={template.grow} zoom={view.zoom}
                     selectedIds={selectedIds} override={{ active: recMode, peek: peeking, onToggle: toggleOverride, onPeek: setPeekOriginal }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
                     cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit} onEditRepeater={repeatEdit.enterRepeater} underlay={repeatEdit.ghost} isolate={repeatEdit.memberIds} isolateTogether={repeatEdit.mode === "repeater"} onEditGroup={repeatEdit.enterGroup}
                   />
@@ -939,7 +948,7 @@ function App() {
               fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={{ ...imageTools, onCodeSetup: setCodeWizardId }}
               onDuplicate={duplicateSelected} onDelete={deleteSelected} onReorder={reorderLayer}
               groups={{ onEditRepeater: repeatEdit.enterRepeater, wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRepeat: repeatSelected, onUnpack: unpackSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
-              templateWidth={template.width} templateHeight={template.height} templateRadius={radiusIn} onTemplateRadius={(cornerRadius) => setTemplate((t) => ({ ...t, cornerRadius }))} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} templateGlossy={!!template.glossy} onTemplateGlossy={(glossy) => setTemplate((t) => ({ ...t, glossy: glossy || undefined }))} templateMaterial={template.material} onTemplateMaterial={(material) => setTemplate((t) => ({ ...t, material }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={resizeTemplate} scaleWithSize={scaleWithSize} onScaleWithSize={setScaleWithSize} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
+              templateWidth={template.width} templateHeight={template.height} templateGrow={template.grow} onTemplateGrow={(grow) => setTemplate((t) => ({ ...t, grow }))} templateRadius={radiusIn} onTemplateRadius={(cornerRadius) => setTemplate((t) => ({ ...t, cornerRadius }))} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} templateGlossy={!!template.glossy} onTemplateGlossy={(glossy) => setTemplate((t) => ({ ...t, glossy: glossy || undefined }))} templateMaterial={template.material} onTemplateMaterial={(material) => setTemplate((t) => ({ ...t, material }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={resizeTemplate} scaleWithSize={scaleWithSize} onScaleWithSize={setScaleWithSize} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
                 list: D.pages, activeId, plan: D.plan, summary: describePlan(D.plan, (id) => D.pages.find((x) => x.id === id)?.name ?? "Page", seq.length, activeRecords.length), sheetCount: seq.length, perSheet: Object.fromEntries(Object.keys(D.sheets).map((id) => [id, perSheetFor(id)])),
                 onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.map((p) => p.name), D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,
                 onAdd: () => addPage(), onPlan: setPlan,
@@ -1012,6 +1021,15 @@ function App() {
       {dialogs.help && <HelpDialog topic={helpTopic} onClose={() => { setHelpTopic(undefined); dialogs.set("help", false); }} onReplayWelcome={() => { dialogs.set("help", false); dialogs.set("welcome", true); }} onStartTour={(id) => { dialogs.set("help", false); if (id === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(id); } window.setTimeout(() => setTour(id), 350); }} />}
       {tour && <TourOverlay key={tour} tour={tour} onClose={() => setTour(null)} />}
       <TapTips />
+      {dialogs.wizard && <LayoutWizard fields={fields} records={activeRecords} templateWidth={template.width} hasDesign={!isPlaceholderDesign(items) && items.length > 0}
+        onCancel={() => dialogs.set("wizard", false)}
+        onApply={(made, height, grows, replace) => {
+          dialogs.set("wizard", false);
+          const below = replace ? 0 : Math.max(0, ...items.map((i) => i.y + i.h));
+          history.set((list) => [...(replace ? [] : list), ...made.map((i) => ({ ...i, y: Math.round((i.y + below) * 1000) / 1000 }))]);
+          setTemplate((t) => ({ ...t, height: Math.max(replace ? 0 : t.height, Math.round((height + below) * 100) / 100), grow: grows ? { axis: "height", anchor: "start", min: t.grow?.min ?? 0.4 } : t.grow }));
+          setSelectedIds(made.map((i) => i.id));
+        }} />}
       {dialogs.gallery && <TemplateGalleryDialog onUse={useTemplate} onClose={() => dialogs.set("gallery", false)} />}
       {auditDialog && <TextAuditDialog issues={issues} itemId={auditDialog.itemId} onFix={(issue) => fixOnPage(issue.recordId, issue.itemId)} onClose={() => setAuditDialog(null)} />}
 

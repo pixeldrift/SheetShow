@@ -50,6 +50,7 @@ export type Props = {
   onTemplateRound: (round: boolean) => void;
   /** The physical look shown in the "as made" view (see lib/finish.ts), and its setter. */
   templateRadius: number; onTemplateRadius: (radius: number) => void;
+  templateGrow: import("../../types").Template["grow"]; onTemplateGrow: (grow: import("../../types").Template["grow"]) => void;
   templateGlossy: boolean; onTemplateGlossy: (glossy: boolean) => void;
   templateMaterial?: string; onTemplateMaterial: (color: string | undefined) => void;
   templateFinish: Finish; onTemplateFinish: (finish: Finish) => void;

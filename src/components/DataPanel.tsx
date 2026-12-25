@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ClipboardPaste, Sheet, Upload, BadgeCheck, Braces, ChevronDown, ChevronLeft, Database, FileText, Hash, GripVertical, LayoutTemplate, Layers, Plus, MousePointer2, Search, Type } from "lucide-react";
+import { ClipboardPaste, Sheet, Upload, BadgeCheck, Braces, ChevronDown, ChevronLeft, Database, FileText, Hash, GripVertical, LayoutTemplate, Layers, Plus, MousePointer2, Search, Type, LayoutList } from "lucide-react";
 import { specialFields, prettyField } from "../lib/data";
 import type { DrawerChrome } from "./DrawerChrome";
 
@@ -21,6 +21,8 @@ type Props = {
   onAddTemplate?: (id: string) => void;
   cardCount?: number; perSheet?: number;
   onPasteData: () => void;
+  /** Open the layout wizard (lay the fields out as rows). */
+  onLayoutWizard?: () => void;
   onGoogleSheet: () => void;
   /** Gestures: drag the edge or the header to resize, flick toward the screen edge to close. */
   chrome: DrawerChrome;
@@ -29,7 +31,7 @@ type Props = {
   layerCount: number;
 };
 
-export function DataPanel({ fileName, fields, recordCount, totalRecords, hasTextSelected, onImport, onField, onFieldPointerDown, dragging, onClose, layers, layerCount, onPasteData, onGoogleSheet, chrome, workspace = "template", templates = [], onAddTemplate, cardCount = 0, perSheet = 1 }: Props) {
+export function DataPanel({ fileName, fields, recordCount, totalRecords, hasTextSelected, onImport, onField, onFieldPointerDown, dragging, onClose, layers, layerCount, onPasteData, onLayoutWizard, onGoogleSheet, chrome, workspace = "template", templates = [], onAddTemplate, cardCount = 0, perSheet = 1 }: Props) {
   const [sourceMenu, setSourceMenu] = useState<{ x: number; y: number } | null>(null);
   const sourceRef = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState<"fields" | "templates" | "layers">("fields");
@@ -108,6 +110,7 @@ export function DataPanel({ fileName, fields, recordCount, totalRecords, hasText
         <div className="field-group-label special">SPECIAL FIELDS <span>{visibleSpecial.length}</span></div>
         <div className="field-list">{visibleSpecial.map((field) => row(field.key, field.label, <Hash size={12} />, true))}</div>
 
+        {onLayoutWizard && <button className="button wide wizard-link" onClick={onLayoutWizard}><LayoutList size={14} /> Lay out fields…</button>}
         <div className="drag-hint"><MousePointer2 size={13} /> Drag (touch: press and hold, then drag) a field onto your design, or select text and tap a field to link it.</div>
       </div>
       )}

@@ -45,6 +45,8 @@ export function valueOf(field: string, record: RecordRow, meta?: RecordMeta): st
     case "__page_number": return String(meta?.pageNumber ?? "");
     case "__record_count": return String(meta?.recordCount ?? "");
     case "__page_count": return String(meta?.pageCount ?? "");
+    case "__first_record": return meta && meta.recordNumber === 1 ? "yes" : "no";
+    case "__last_record": return meta && meta.recordNumber === meta.recordCount ? "yes" : "no";
     default: return record[field] ?? "";
   }
 }

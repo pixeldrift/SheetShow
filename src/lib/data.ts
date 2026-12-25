@@ -88,9 +88,15 @@ export const specialFields = [
   { key: "__page_count", label: "Page count" },
 ] as const;
 
+/** Automatic fields that only conditions can use (they are yes or no, so they make no sense as text). */
+export const conditionOnlyFields = [
+  { key: "__first_record", label: "Is the first record" },
+  { key: "__last_record", label: "Is the last record" },
+] as const;
+
 export const prettyField = (field: string) => field.replaceAll("_", " ");
 export const fieldDisplayName = (field: string) =>
-  specialFields.find((entry) => entry.key === field)?.label ?? prettyField(field);
+  [...specialFields, ...conditionOnlyFields].find((entry) => entry.key === field)?.label ?? prettyField(field);
 
 function rawValueFor(item: DesignItem, record: RecordRow, meta: RecordMeta): string {
   if (!item.field) return mergeText(item.text ?? "", record, specialValues(meta));

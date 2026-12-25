@@ -1,6 +1,6 @@
 import { Group, Repeat, Ungroup, Copy, RotateCcw, RotateCw, Trash2 } from "lucide-react";
 import type { DesignItem } from "../../types";
-import { Section } from "../Fields";
+import { NumberField, Pair, Section } from "../Fields";
 import type { Props, MultiInfo } from "./types";
 import { NO_MIXED } from "./types";
 import type { TextSel } from "./types";
@@ -18,13 +18,27 @@ export function MultiEdit({ items, props }: { items: DesignItem[]; props: Props 
   );
 }
 
-export function MultiProperties({ count, onRotateBy, onDuplicate, onDelete, group, groups }: { group: { id: string; name: string } | null; groups: Props["groups"]; count: number; onRotateBy: (deg: number) => void; onDuplicate: () => void; onDelete: () => void }) {
+export function MultiProperties({ count, onRotateBy, onDuplicate, onDelete, group, groups, items }: { items: DesignItem[]; group: { id: string; name: string } | null; groups: Props["groups"]; count: number; onRotateBy: (deg: number) => void; onDuplicate: () => void; onDelete: () => void }) {
+  const stackIds = group ? items.map((i) => i.id) : null;
+  const stack = items[0]?.stack;
   return (
     <>
       {group ? (
         <Section title="GROUP">
           <input className="property-input" value={group.name} aria-label="Group name" onChange={(e) => groups.onRename(group.id, e.target.value)} />
           <button className="button wide" onClick={groups.onUngroup}><Ungroup size={14} /> Ungroup</button>
+          {stackIds && (
+            <>
+              <label className="check-row"><input type="checkbox" checked={!!stack} onChange={(e) => groups.onUpdateMany(stackIds, { stack: e.target.checked ? { dir: "down" } : undefined }, "stack")} /><span>Stack: rows follow each other, empty rows close up</span></label>
+              {stack && (
+                <>
+                  <Pair label="Direction"><select className="select" aria-label="Direction of the stack" value={stack.dir} onChange={(e) => groups.onUpdateMany(stackIds, { stack: { ...stack, dir: e.target.value as "down" | "right" } }, "stack")}><option value="down">Top to bottom</option><option value="right">Left to right</option></select></Pair>
+                  <Pair label="Spacing"><NumberField value={stack.gap ?? 0} min={0} step={0.01} unit="in" onChange={(n) => groups.onUpdateMany(stackIds, { stack: { ...stack, gap: n > 0 ? n : undefined } }, "stack")} /></Pair>
+                  <p className="hint">Objects side by side form one row. A row disappears when everything in it that comes from your data is blank, and the rows after it move up (Preview shows it). Spacing 0 keeps the gaps as you designed them. Put the divider line inside the group as the last row so it always follows the last visible row.</p>
+                </>
+              )}
+            </>
+          )}
           <p className="hint">Click a group to select all of it. <strong>Alt/Option-click</strong> or <strong>double-click</strong> an item to pick just that one. Drag the handles to resize the whole group, text included.</p>
         </Section>
       ) : groups.canGroup && (

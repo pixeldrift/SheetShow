@@ -100,6 +100,11 @@ export type DesignItem = {
   groupId?: string;
   groupName?: string;
   /** Conditional formatting: show/hide this object or restyle it depending on a record's values. */
+  /**
+   * Set on every member of a group that stacks: its objects (rows, found as bands side by side) follow one another, and a row
+   * with nothing to show disappears and closes the gap. Spacing between rows is kept as designed unless `gap` (inches) is set.
+   */
+  stack?: { dir: "down" | "right"; gap?: number };
   rules?: ConditionalRule[];
   /** When several rules match: apply only the first (default) or all of them, later ones winning. */
   rulesMode?: "first" | "all";
@@ -127,7 +132,7 @@ export type View = { zoom: number; pan: { x: number; y: number }; fitted: boolea
  */
 export type Bleed = { amount: number; auto: boolean; policy: "limit" | "grow" };
 /** `shape: "round"` makes the template a circle (width = height): the trim, margin and bleed lines are all circles. */
-export type Template = { width: number; height: number; shape?: "round"; /** Corner radius in inches, shown in the face and finish views (never printed). Unset: what its finish usually has (label stock is softly rounded). */ cornerRadius?: number; /** What it looks like as a physical thing in the "as made" view (see lib/finish.ts). Unset: a button when round, otherwise plain. */ finish?: "plain" | "card" | "sticker" | "badge" | "button" | "shirt"; /** The color of what it prints on (a pink shirt, a cream paper stock), shown behind the artwork on the canvas and never printed. */ material?: string; /** Shown with a plastic sheen in the preview (never printed). */ glossy?: boolean; margins?: { top: number; right: number; bottom: number; left: number }; bleed?: Bleed };
+export type Template = { width: number; height: number; /** Grows or shrinks with each record's content along one axis. `anchor` is the edge that stays put; `min` is the smallest size (inches). */ grow?: { axis: "height" | "width"; anchor?: "start" | "center" | "end"; min?: number }; shape?: "round"; /** Corner radius in inches, shown in the face and finish views (never printed). Unset: what its finish usually has (label stock is softly rounded). */ cornerRadius?: number; /** What it looks like as a physical thing in the "as made" view (see lib/finish.ts). Unset: a button when round, otherwise plain. */ finish?: "plain" | "card" | "sticker" | "badge" | "button" | "shirt"; /** The color of what it prints on (a pink shirt, a cream paper stock), shown behind the artwork on the canvas and never printed. */ material?: string; /** Shown with a plastic sheen in the preview (never printed). */ glossy?: boolean; margins?: { top: number; right: number; bottom: number; left: number }; bleed?: Bleed };
 
 /**
  * One copy of the individual template on a page. `number` is its position among the records on this sheet: cards with the same

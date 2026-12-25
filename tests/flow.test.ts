@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fitTemplate, flowStacks, stackRows } from "../src/lib/flow.ts";
+
+const meta = { recordNumber: 1, pageNumber: 1, recordCount: 3, pageCount: 1 };
+const text = (id: string, y: number, h: number, field?: string, extra = {}) => ({ id, type: "text", x: 0, y, w: 3, h, field, text: field ? undefined : id, groupId: "g", stack: { dir: "down" }, ...extra }) as never;
+const ctx = (record: Record<string, string>) => ({ record: record as never, meta, extent: (i: { w: number; h: number }) => ({ w: i.w, h: i.h }) });
+
+test("objects side by side are one row", () => {
+  const rows = stackRows([text("a", 0, 0.5), { ...(text("b", 0.1, 0.3) as object), x: 3 } as never, text("c", 0.8, 0.5)], "down");
+  assert.deepEqual(rows.map((r) => r.map((i: { id: string }) => i.id)), [["a", "b"], ["c"]]);
+});
+
+test("a row with every linked object blank disappears and the rows below move up", () => {
+  const items = [text("name", 0, 0.5, "name"), text("notes", 0.6, 0.5, "notes"), text("line", 1.2, 0.1, undefined)];
+  const full = flowStacks(items, ctx({ name: "Milk", notes: "Contains lactose" })) as { id: string; y: number; visible?: boolean }[];
+  assert.deepEqual(full.map((i) => i.y), [0, 0.6, 1.2]);
+  const empty = flowStacks(items, ctx({ name: "Milk", notes: "" })) as { id: string; y: number; visible?: boolean }[];
+  assert.equal(empty[1].visible, false);
+  assert.equal(empty[2].y, 0.6); // the line closes up, keeping the 0.1 designed gap before it
+  assert.equal(empty[2].visible, undefined);
+});
+
+test("a label row with no linked objects stays; a static label next to a blank field goes with it", () => {
+  const label = { ...(text("label", 0.6, 0.5) as object), w: 1 } as never;
+  const value = { ...(text("value", 0.6, 0.5, "notes") as object), x: 1 } as never;
+  const out = flowStacks([text("name", 0, 0.5, "name"), label, value], ctx({ name: "x", notes: "" })) as { id: string; visible?: boolean }[];
+  assert.equal(out.find((i) => i.id === "label")!.visible, false);
+});
+
+test("growing keeps the margin below the last object, respects the minimum, and the anchor decides which edge stays", () => {
+  const items = [text("name", 0.1, 0.5, "name"), text("notes", 0.7, 0.5, "notes")];
+  const base = { width: 3, height: 1.5 }; // designed content ends at 1.2, so 0.3 of margin
+  const grown = fitTemplate(items, { ...base, grow: { axis: "height", min: 0.5 } }, ctx({ name: "a", notes: "" }));
+  assert.equal(grown.height, 0.9); // 0.1 + 0.5 + 0.3
+  const tiny = fitTemplate(items, { ...base, grow: { axis: "height", min: 2 } }, ctx({ name: "a", notes: "" }));
+  assert.equal(tiny.height, 2);
+  const bottom = fitTemplate(items, { ...base, grow: { axis: "height", anchor: "end", min: 0.5 } }, ctx({ name: "a", notes: "" }));
+  assert.equal(bottom.height, 0.9);
+  assert.equal((bottom.items[0] as { y: number }).y, 0.1 + (0.9 - 1.5)); // everything rides up with the bottom edge
+});
+
+test("text that grows pushes the rows below it down", () => {
+  const items = [text("note", 0, 0.5, "note"), text("line", 0.6, 0.1)];
+  const tall = { record: { note: "long" } as never, meta, extent: (i: { id: string; w: number; h: number }) => ({ w: i.w, h: i.id === "note" ? 1.25 : i.h }) };
+  const out = flowStacks(items, tall) as { y: number }[];
+  assert.equal(out[1].y, 1.35); // 1.25 tall plus the 0.1 designed gap
+});
+
+import { buildFlowLayout } from "../src/lib/wizard.ts";
+test("the layout wizard makes one stacking group whose rows close up", () => {
+  const { items, height } = buildFlowLayout({ fields: ["name", "notes"], heading: true, labels: "above", stack: true, divider: true, dividerSkipsLast: true, width: 3 });
+  assert.ok(items.every((i) => i.groupId === items[0].groupId && i.stack?.dir === "down"));
+  assert.ok(height > 0.8);
+  const rows = stackRows(items, "down");
+  assert.equal(rows.length, 3); // heading, notes (name and value together), divider
+  const record = { name: "Milk", notes: "" } as never;
+  const flowed = flowStacks(items, { record, meta: { recordNumber: 2, pageNumber: 1, recordCount: 3, pageCount: 1 }, extent: (i) => ({ w: i.w, h: i.h }) });
+  assert.equal(flowed.filter((i) => i.visible === false && i.field === "notes").length, 1);
+  assert.equal(flowed.filter((i) => i.visible === false && i.type === "text" && !i.field && i.text === "notes").length, 1); // its label goes with it
+});

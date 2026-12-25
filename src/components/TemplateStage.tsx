@@ -1,6 +1,6 @@
 import { PointerEvent, RefObject, useEffect, useRef, useState } from "react";
 import { isVariable } from "../lib/instances";
-import type { DesignItem, Guide, RecordMeta, RecordRow } from "../types";
+import type { DesignItem, Guide, RecordMeta, RecordRow, Template } from "../types";
 import { PX_PER_IN, round } from "../lib/data";
 import { copyBoxes } from "../lib/repeater";
 import { aabb, boundsOf, centerOf, rotateAbout, type Box, type Transform } from "../lib/align";
@@ -79,6 +79,8 @@ type Props = {
   /** A faded repeater drawn behind the objects while one is being edited, so its other copies show. */
   /** Right-click on an object (mouse only). */
   onItemContextMenu?: (event: React.MouseEvent, item: DesignItem) => void;
+  /** The template grows or shrinks with each record: drawn in design view as striped edges and a minimum-size line. */
+  grow?: Template["grow"];
   underlay?: DesignItem | null;
   /** While stepping inside a group or repeater: the only objects that can be touched (the rest are faded and out of reach). */
   isolate?: Set<string> | null;
@@ -113,7 +115,7 @@ const GUIDE_REACH = 0.08;
 const MIN_SIZE = 0.05;
 
 /** Editable template canvas. Items may be dragged anywhere, including past the template edge and over the rulers. */
-export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, glossy, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText, onEditRepeater, underlay, isolate, isolateTogether, onEditGroup, onItemContextMenu }: Props) {
+export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, glossy, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText, onEditRepeater, underlay, grow, isolate, isolateTogether, onEditGroup, onItemContextMenu }: Props) {
   const isRound = useCardShape() === "round";
   const bleed = showBleed ? bleedFull : 0; // hidden: nothing is drawn past the finished edge in the preview
   const drag = useRef<Drag | null>(null);
@@ -470,6 +472,34 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
             <path d={inner} stroke="#34443d" strokeWidth={1.5 / zoom} />
             <path d={outer} stroke="#fff" strokeOpacity="0.85" strokeWidth={3 / zoom} />
             <path d={outer} {...dash} />
+          </g>
+        );
+      })()}
+      {grow && !preview && (() => {
+        // Where the template can grow: the edges that move with the content are striped and labeled, and a line shows the smallest it gets.
+        const vertical = grow.axis === "height", total = (vertical ? height : width) * PX_PER_IN, across = (vertical ? width : height) * PX_PER_IN;
+        const anchor = grow.anchor ?? "start";
+        const min = Math.min(total, (grow.min ?? 0) * PX_PER_IN), u = 1 / zoom, band = 10 * u;
+        // Edges that move: the far edge when the start is anchored, the near edge when the end is, both when centered.
+        const edges: number[] = anchor === "start" ? [total] : anchor === "end" ? [0] : [0, total];
+        const minLines: number[] = anchor === "start" ? [min] : anchor === "end" ? [total - min] : [(total - min) / 2, (total + min) / 2];
+        const at = (n: number) => (vertical ? { x1: 0, y1: n, x2: across, y2: n } : { x1: n, y1: 0, x2: n, y2: across });
+        const label = vertical ? "Height follows content" : "Width follows content";
+        return (
+          <g pointerEvents="none">
+            <defs><pattern id="growStripes" width={8 * u} height={8 * u} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width={4 * u} height={8 * u} fill="#d77d4e" fillOpacity="0.35" /></pattern></defs>
+            {edges.map((n) => {
+              const outward = (n === 0 ? -1 : 1) * band;
+              const x = vertical ? 0 : Math.min(n, n + outward), y = vertical ? Math.min(n, n + outward) : 0;
+              return (
+                <g key={n}>
+                  <rect x={x} y={y} width={vertical ? across : band} height={vertical ? band : across} fill="url(#growStripes)" />
+                  <text x={vertical ? across / 2 : x + band / 2} y={vertical ? (n === 0 ? y - 4 * u : y + band + 11 * u) : across / 2} fontSize={9 * u} fontWeight={700} fill="#b4501f" textAnchor="middle" transform={vertical ? undefined : `rotate(90 ${x + band / 2} ${across / 2})`} style={{ letterSpacing: 0.4 * u }}>{label.toUpperCase()}</text>
+                </g>
+              );
+            })}
+            {grow.min ? minLines.map((n) => <line key={n} {...at(n)} stroke="#d77d4e" strokeWidth={1.25 * u} strokeDasharray={`${6 * u} ${4 * u}`} />) : null}
+            {grow.min ? <text x={vertical ? 4 * u : minLines[0] + 4 * u} y={vertical ? minLines[0] - 4 * u : 10 * u} fontSize={9 * u} fill="#b4501f" fontWeight={600}>Smallest size</text> : null}
           </g>
         );
       })()}

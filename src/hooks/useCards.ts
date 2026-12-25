@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Placement, RecordRow, Sheet } from "../types";
 import type { Doc } from "../lib/document";
 import { PX_PER_IN, clamp, uid } from "../lib/data";
@@ -55,6 +55,16 @@ export function useCards({ D, template, sheet, activeId, workspace, instanceMode
     editCards(pageId, (list) => duplicateCardIn(list, id, copy));
     setCardSel({ page: pageId, id: copy });
   };
+  /** Copy and paste of a card: the clipboard keeps its template, turn and mirror; pasting puts a new card in the next free spot. */
+  const copied = useRef<Placement | null>(null);
+  const copyCard = (pageId: string, id: string) => { const from = placementsOf(D.sheets[pageId] ?? sheet, template.width, template.height).find((c) => c.id === id); if (from) copied.current = from; };
+  const pasteCard = () => {
+    const from = copied.current;
+    if (!from) return;
+    const id = uid();
+    editCards(activeId, (cards) => addCardTo(cards, card, D.sheets[activeId] ?? sheet, id, from.variantId).map((c) => (c.id === id ? { ...c, rotation: from.rotation, mirror: from.mirror } : c)));
+    setCardSel({ page: activeId, id });
+  };
   const deleteCard = (pageId: string, id: string) => {
     if (placementsOf(D.sheets[pageId] ?? sheet, template.width, template.height).length > 1) { editCards(pageId, (list) => removeCardFrom(list, id)); setCardSel(null); }
   };
@@ -80,5 +90,5 @@ export function useCards({ D, template, sheet, activeId, workspace, instanceMode
     addCard(variantId, { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) }, pageId);
   };
 
-  return { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, mirrorCard, cardVariant, addCard, duplicateCard, deleteCard, resetToGrid, numberAll, fillSeries, selectCard, dropTemplate };
+  return { cardSel, setCardSel, showOrder, setShowOrder, arranging, selectedCard, cardPage, card, editCards, moveCard, numberCard, rotateCard, mirrorCard, cardVariant, addCard, duplicateCard, copyCard, pasteCard, hasCopiedCard: () => !!copied.current, deleteCard, resetToGrid, numberAll, fillSeries, selectCard, dropTemplate };
 }

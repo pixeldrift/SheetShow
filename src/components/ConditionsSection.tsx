@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import type { Condition, ConditionGroup, ConditionalRule, DesignItem, RecordRow, RuleStyle } from "../types";
 import { OPS, OP_LABELS, countFires, firedRules, needsValue } from "../lib/conditions";
-import { prettyField, specialFields, uid } from "../lib/data";
+import { conditionOnlyFields, prettyField, specialFields, uid } from "../lib/data";
 import { NumberField, Section } from "./Fields";
 
 type Patch = (patch: Partial<DesignItem>, key?: string) => void;
@@ -78,7 +78,7 @@ export function ConditionsSection({ item, patch, fields, records, record }: Prop
                       <select className="select" value={c.field} aria-label="Field" onChange={(e) => update(rule.id, (r) => ({ ...r, when: { ...r.when!, conditions: r.when!.conditions.map((x) => (x.id === c.id ? { ...x, field: e.target.value } : x)) } }))}>
                         {fields.map((f) => <option key={f} value={f}>{prettyField(f)}</option>)}
                         {!fields.includes(c.field) && c.field && !c.field.startsWith("__") && <option value={c.field}>{c.field} (missing)</option>}
-                        <optgroup label="Automatic">{specialFields.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}</optgroup>
+                        <optgroup label="Automatic">{[...specialFields, ...conditionOnlyFields].map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}</optgroup>
                       </select>
                       <select className="select" value={c.op} aria-label="Condition" onChange={(e) => update(rule.id, (r) => ({ ...r, when: { ...r.when!, conditions: r.when!.conditions.map((x) => (x.id === c.id ? { ...x, op: e.target.value as Condition["op"] } : x)) } }))}>
                         {OPS.map((op) => <option key={op} value={op}>{OP_LABELS[op]}</option>)}
@@ -86,7 +86,7 @@ export function ConditionsSection({ item, patch, fields, records, record }: Prop
                       {needsValue(c.op) && (
                         <>
                           <input className="property-input" list={`vals-${c.id}`} value={c.value} placeholder="value" aria-label="Value" onChange={(e) => update(rule.id, (r) => ({ ...r, when: { ...r.when!, conditions: r.when!.conditions.map((x) => (x.id === c.id ? { ...x, value: e.target.value } : x)) } }))} />
-                          <datalist id={`vals-${c.id}`}>{distinct(c.field).map((v) => <option key={v} value={v} />)}</datalist>
+                          <datalist id={`vals-${c.id}`}>{(conditionOnlyFields.some((f) => f.key === c.field) ? ["yes", "no"] : distinct(c.field)).map((v) => <option key={v} value={v} />)}</datalist>
                         </>
                       )}
                       <button className="mini-button" aria-label="Remove condition" disabled={rule.when!.conditions.length < 2} onClick={() => update(rule.id, (r) => ({ ...r, when: { ...r.when!, conditions: r.when!.conditions.filter((x) => x.id !== c.id) } }))}><X size={13} /></button>
