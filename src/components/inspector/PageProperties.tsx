@@ -1,5 +1,6 @@
 import { SizePair } from "../SizePair";
 import { useState } from "react";
+import { AutoLayoutDialog } from "../AutoLayoutDialog";
 import { DEFAULT_TILE, tileGrid } from "../../lib/tiles";
 import { ChevronDown, LayoutGrid, Plus, AlertTriangle, Copy, Hash, ListFilter, RotateCcw, Trash2, X, PencilLine } from "lucide-react";
 import type { Plan, Sheet } from "../../types";
@@ -70,6 +71,7 @@ function PagesSection({ pages }: { pages: Props["pages"] }) {
 }
 
 export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templateWidth, templateHeight, onPreset, onPin, sheet, onSheet, pageCount, overflow, fields, onAudit, auditCount, editedList, onDiscardAllOverrides, onJumpInstance, onResetInstanceById, printer, onCalibrationSheet }: Props) {
+  const [autoOpen, setAutoOpen] = useState(false);
   const [lockPage, setLockPage] = useState(false);
   const cardShape = useCardShape();
   const size = sheet.pageWidth === 8.5 && sheet.pageHeight === 11 ? "letter" : sheet.pageWidth === 11 && sheet.pageHeight === 17 ? "tabloid" : sheet.pageWidth === 11.69 && sheet.pageHeight === 16.54 ? "a3" : sheet.pageWidth === 8.27 && sheet.pageHeight === 11.69 ? "a4" : "custom";
@@ -137,6 +139,8 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
       ) : (
       <>
       <Section title="CARDS PER SHEET">
+        <button className="button wide" onClick={() => setAutoOpen(true)}><LayoutGrid size={14} /> Auto layout… <small>({sheet.fillOrder === "columns" ? "column first" : "row first"})</small></button>
+        {autoOpen && <AutoLayoutDialog sheet={sheet} templateWidth={templateWidth} templateHeight={templateHeight} numbering={cards.mode} onNumbering={cards.onNumberAll} templates={cards.templates} onApply={onSheet} onFill={cards.onFill} onClose={() => setAutoOpen(false)} />}
         <div className="two-col">
           <Pair label="Columns"><NumberField value={sheet.columns} min={1} max={20} step={1} places={0} onChange={(n) => onSheet({ columns: Math.round(n) })} /></Pair>
           <Pair label="Rows"><NumberField value={sheet.rows} min={1} max={30} step={1} places={0} onChange={(n) => onSheet({ rows: Math.round(n) })} /></Pair>

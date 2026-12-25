@@ -47,15 +47,25 @@ test("text that grows pushes the rows below it down", () => {
   assert.equal(out[1].y, 1.35); // 1.25 tall plus the 0.1 designed gap
 });
 
-import { buildFlowLayout } from "../src/lib/wizard.ts";
-test("the layout wizard makes one stacking group whose rows close up", () => {
-  const { items, height } = buildFlowLayout({ fields: ["name", "notes"], heading: true, labels: "above", stack: true, divider: true, dividerSkipsLast: true, width: 3 });
-  assert.ok(items.every((i) => i.groupId === items[0].groupId && i.stack?.dir === "down"));
-  assert.ok(height > 0.8);
-  const rows = stackRows(items, "down");
-  assert.equal(rows.length, 3); // heading, notes (name and value together), divider
-  const record = { name: "Milk", notes: "" } as never;
-  const flowed = flowStacks(items, { record, meta: { recordNumber: 2, pageNumber: 1, recordCount: 3, pageCount: 1 }, extent: (i) => ({ w: i.w, h: i.h }) });
-  assert.equal(flowed.filter((i) => i.visible === false && i.field === "notes").length, 1);
-  assert.equal(flowed.filter((i) => i.visible === false && i.type === "text" && !i.field && i.text === "notes").length, 1); // its label goes with it
+import { gridPlacements } from "../src/lib/placements.ts";
+test("column-first fill numbers the cards down each column", () => {
+  const sheet = { pageWidth: 8.5, pageHeight: 11, columns: 2, rows: 3, gapX: 0, gapY: 0, marginX: 0, marginY: 0, repeatMode: "next", cropMarks: false } as never;
+  const across = gridPlacements(sheet, 2, 2).map((p) => p.number);
+  const down = gridPlacements({ ...(sheet as object), fillOrder: "columns" } as never, 2, 2).map((p) => p.number);
+  assert.deepEqual(across, [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(down, [1, 4, 2, 5, 3, 6]); // slots are row by row; numbers run down each column
+});
+
+import { fitGrid } from "../src/lib/placements.ts";
+test("auto layout fits as many cards as the page holds", () => {
+  const page = { pageWidth: 8.5, pageHeight: 11, marginX: 0.25, marginY: 0.5, gapX: 0.2, gapY: 0 };
+  assert.deepEqual(fitGrid(page, 3.5, 2), { columns: 2, rows: 5 });
+  assert.deepEqual(fitGrid(page, 20, 20), { columns: 1, rows: 1 });
+});
+
+import { spreadGap } from "../src/lib/placements.ts";
+test("auto gaps spread the cards evenly between the margins", () => {
+  assert.equal(spreadGap(8, 3.5, 2), 1);
+  assert.equal(spreadGap(8, 3.5, 1), 0);
+  assert.equal(spreadGap(7, 3.5, 3), 0); // never negative
 });
