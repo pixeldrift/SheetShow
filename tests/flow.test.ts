@@ -62,3 +62,10 @@ test("auto layout fits as many cards as the page holds", () => {
   assert.deepEqual(fitGrid(page, 3.5, 2), { columns: 2, rows: 5 });
   assert.deepEqual(fitGrid(page, 20, 20), { columns: 1, rows: 1 });
 });
+
+import { spreadGap } from "../src/lib/placements.ts";
+test("auto gaps spread the cards evenly between the margins", () => {
+  assert.equal(spreadGap(8, 3.5, 2), 1);
+  assert.equal(spreadGap(8, 3.5, 1), 0);
+  assert.equal(spreadGap(7, 3.5, 3), 0); // never negative
+});

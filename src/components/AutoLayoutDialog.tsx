@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Copy, ListFilter, Sparkles, X } from "lucide-react";
 import type { Sheet } from "../types";
-import { fitGrid } from "../lib/placements";
+import { fitGrid, spreadGap } from "../lib/placements";
 import { NumberField, Pair } from "./Fields";
 
 type Order = NonNullable<Sheet["fillOrder"]>;
@@ -35,13 +35,18 @@ type Props = {
   /** Whether every card shows the same record ("same") or each card is the next record ("each"). */
   numbering: "same" | "each" | "custom";
   onNumbering: (mode: "same" | "each") => void;
+  /** The templates you have (the choice of a repeating pattern shows only when there is more than one). */
+  templates: { id: string; name: string }[];
   onApply: (patch: Partial<Sheet>) => void;
+  onFill: (series: { variantId: string; count: number }[], same: boolean) => void;
   onClose: () => void;
 };
 
 /** Set up the page without placing anything by hand: the order records fill it, how many columns and rows, the spacing, and how records are numbered. */
-export function AutoLayoutDialog({ sheet, templateWidth, templateHeight, numbering, onNumbering, onApply, onClose }: Props) {
+export function AutoLayoutDialog({ sheet, templateWidth, templateHeight, numbering, onNumbering, templates, onApply, onFill, onClose }: Props) {
   const [d, setD] = useState<Draft>({ columns: sheet.columns, rows: sheet.rows, gapX: sheet.gapX, gapY: sheet.gapY, marginX: sheet.marginX, marginY: sheet.marginY, fillOrder: sheet.fillOrder ?? "rows" });
+  const [autoX, setAutoX] = useState(false), [autoY, setAutoY] = useState(false);
+  const [pattern, setPattern] = useState(false), [counts, setCounts] = useState<Record<string, number>>({}), [sameEvery, setSameEvery] = useState(false);
   const [mode, setMode] = useState<"same" | "each" | null>(numbering === "custom" ? null : numbering);
   useEffect(() => {
     const onEsc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -49,9 +54,12 @@ export function AutoLayoutDialog({ sheet, templateWidth, templateHeight, numberi
     return () => window.removeEventListener("keydown", onEsc);
   }, [onClose]);
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
-  const auto = () => set(fitGrid({ ...sheet, ...d }, templateWidth, templateHeight));
-  const fits = d.marginX * 2 + d.columns * templateWidth + (d.columns - 1) * d.gapX <= sheet.pageWidth + 0.001 && d.marginY * 2 + d.rows * templateHeight + (d.rows - 1) * d.gapY <= sheet.pageHeight + 0.001;
-  const apply = () => { onApply(d); if (mode) onNumbering(mode); onClose(); };
+  /** The gaps in use: typed in, or spread so the cards reach both margins. */
+  const eff: Draft = { ...d, gapX: autoX ? spreadGap(sheet.pageWidth - d.marginX * 2, templateWidth, d.columns) : d.gapX, gapY: autoY ? spreadGap(sheet.pageHeight - d.marginY * 2, templateHeight, d.rows) : d.gapY };
+  const auto = () => set(fitGrid({ ...sheet, ...d, gapX: autoX ? Math.min(0.1, d.gapX) : d.gapX, gapY: autoY ? Math.min(0.1, d.gapY) : d.gapY }, templateWidth, templateHeight));
+  const series = templates.map((t) => ({ variantId: t.id, count: counts[t.id] ?? 1 }));
+  const fits = d.marginX * 2 + d.columns * templateWidth + (d.columns - 1) * eff.gapX <= sheet.pageWidth + 0.001 && d.marginY * 2 + d.rows * templateHeight + (d.rows - 1) * eff.gapY <= sheet.pageHeight + 0.001;
+  const apply = () => { onApply(eff); if (mode) onNumbering(mode); if (pattern && series.some((x) => x.count > 0)) onFill(series, sameEvery); onClose(); };
   const orders: { order: Order; title: string; text: string }[] = [
     { order: "rows", title: "Row first", text: "Left to right, then the next row down." },
     { order: "columns", title: "Column first", text: "Top to bottom, then the next column over." },
@@ -78,10 +86,14 @@ export function AutoLayoutDialog({ sheet, templateWidth, templateHeight, numberi
           <div className="two-col">
             <Pair label="Columns"><NumberField value={d.columns} min={1} max={20} step={1} places={0} onChange={(n) => set({ columns: Math.round(n) })} /></Pair>
             <Pair label="Rows"><NumberField value={d.rows} min={1} max={30} step={1} places={0} onChange={(n) => set({ rows: Math.round(n) })} /></Pair>
-            <Pair label="Space between (across)"><NumberField value={d.gapX} min={0} unit="in" onChange={(n) => set({ gapX: n })} /></Pair>
-            <Pair label="Space between (down)"><NumberField value={d.gapY} min={0} unit="in" onChange={(n) => set({ gapY: n })} /></Pair>
+            <Pair label="Space between columns"><NumberField value={eff.gapX} min={0} unit="in" onChange={(n) => { setAutoX(false); set({ gapX: n }); }} /></Pair>
+            <Pair label="Space between rows"><NumberField value={eff.gapY} min={0} unit="in" onChange={(n) => { setAutoY(false); set({ gapY: n }); }} /></Pair>
             <Pair label="Left margin"><NumberField value={d.marginX} min={0} unit="in" onChange={(n) => set({ marginX: n })} /></Pair>
             <Pair label="Top margin"><NumberField value={d.marginY} min={0} unit="in" onChange={(n) => set({ marginY: n })} /></Pair>
+          </div>
+          <div className="auto-checks">
+            <label className="check-row"><input type="checkbox" checked={autoX} onChange={(e) => setAutoX(e.target.checked)} /><span>Space the columns evenly across the page</span></label>
+            <label className="check-row"><input type="checkbox" checked={autoY} onChange={(e) => setAutoY(e.target.checked)} /><span>Space the rows evenly down the page</span></label>
           </div>
           <p className={fits ? "hint" : "hint warn"}>{fits ? `${d.columns * d.rows} cards per sheet.` : `${d.columns * d.rows} cards per sheet, but they don't all fit on the page. Press Auto, or reduce the spacing.`}</p>
           <h3 className="auto-heading">Records on each sheet</h3>
@@ -89,7 +101,22 @@ export function AutoLayoutDialog({ sheet, templateWidth, templateHeight, numberi
             <button className={mode === "each" ? "mode-option active" : "mode-option"} onClick={() => setMode("each")}><ListFilter size={15} /><span><strong>Each card a new record</strong><small>Numbers the cards 1, 2, 3… in the order above</small></span></button>
             <button className={mode === "same" ? "mode-option active" : "mode-option"} onClick={() => setMode("same")}><Copy size={15} /><span><strong>One record per sheet</strong><small>Every card on a sheet shows the same record</small></span></button>
           </div>
-          <p className="hint">Other patterns (every second record, a set of templates repeated down the page) are under Record numbering and Repeat templates on the sheet in the page properties.</p>
+          {templates.length > 1 && (
+            <>
+              <h3 className="auto-heading">Templates on the sheet</h3>
+              <div className="mode-options">
+                <button className={!pattern ? "mode-option active" : "mode-option"} onClick={() => setPattern(false)}><ListFilter size={15} /><span><strong>By each record's rules</strong><small>Alternating templates picks the design for every record</small></span></button>
+                <button className={pattern ? "mode-option active" : "mode-option"} onClick={() => setPattern(true)}><Copy size={15} /><span><strong>Repeat a pattern</strong><small>For example two of A, then one of B, across the sheet</small></span></button>
+              </div>
+              {pattern && (
+                <>
+                  {templates.map((t, i) => <Pair key={t.id} label={`${String.fromCharCode(65 + i)} · ${t.name}`}><NumberField value={counts[t.id] ?? 1} min={0} max={99} step={1} places={0} onChange={(n) => setCounts({ ...counts, [t.id]: Math.max(0, Math.round(n)) })} /></Pair>)}
+                  <label className="check-row"><input type="checkbox" checked={sameEvery} onChange={(e) => setSameEvery(e.target.checked)} /><span>Every sheet is the same (no data needed)</span></label>
+                </>
+              )}
+            </>
+          )}
+          <p className="hint">This sets the page up once. Move any card afterward and the page becomes a hand-arranged one.</p>
         </div>
         <div className="dialog-foot">
           <span className="spacer" />

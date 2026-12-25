@@ -143,3 +143,6 @@ export function fitGrid(sheet: Pick<Sheet, "pageWidth" | "pageHeight" | "marginX
   const across = (room: number, size: number, gap: number) => Math.max(1, Math.floor((room + gap + 1e-6) / (size + gap)));
   return { columns: across(sheet.pageWidth - sheet.marginX * 2, w, sheet.gapX), rows: across(sheet.pageHeight - sheet.marginY * 2, h, sheet.gapY) };
 }
+
+/** The space between cards that spreads `count` cards of `size` evenly across `room` (the page minus its margins). */
+export const spreadGap = (room: number, size: number, count: number): number => (count > 1 ? Math.max(0, Number(((room - count * size) / (count - 1)).toFixed(3))) : 0);
