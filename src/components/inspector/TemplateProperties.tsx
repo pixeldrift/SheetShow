@@ -46,7 +46,7 @@ export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo,
         {!round && <p className="hint">Rounds the corners in the Face and look views. Label stock usually has a small radius. The printed artwork stays square.</p>}
       </Section>
       {!round && (
-        <Section title="SIZE FOLLOWS CONTENT" defaultOpen={!!templateGrow} spark={{ id: "grow", title: "Size follows content", text: "Each record gets a card as big as its content needs: rows with nothing to show close up and the card shrinks, long text makes it grow. Group objects and set the group to stack, so the rows below can move." }}>
+        <Section title="VARIABLE HEIGHT OR WIDTH" defaultOpen spark={{ id: "grow", title: "Size follows content", text: "Each record gets a card as big as its content needs: rows with nothing to show close up and the card shrinks, long text makes it grow. Group objects and set the group to stack, so the rows below can move." }}>
           <Pair label="Size">
             <select className="select" aria-label="How the template's size is set" value={templateGrow?.axis ?? "fixed"} onChange={(e) => {
               const v = e.target.value;

@@ -138,7 +138,7 @@ For records where some fields are blank (allergens with no notes, an optional ph
 
 1. **Group** the objects that should move (select them, Ctrl/⌘+G). Choose **Stack** in the group's Properties.
 2. Objects side by side form one **row**. When everything in a row that comes from your data is blank, the row disappears and the rows after it move up, keeping your designed spacing. Put a divider line in the group as its last row and it always follows the last visible row.
-3. In **Template** properties, **Size follows content** makes the card itself grow or shrink with each record. Choose which edge stays fixed (top, bottom or middle) and the smallest size. In design view the moving edge is striped and a dashed line marks the smallest size; **Preview** shows each record at its own size.
+3. In **Template** properties, **Variable height or width** makes the card itself grow or shrink with each record. Choose which edge stays fixed (top, bottom or middle) and the smallest size. In design view the moving edge is striped and a dashed line marks the smallest size; **Preview** shows each record at its own size.
 4. A rule on any object can use **Is the first record** or **Is the last record**, for example to hide the divider after the last record.
 
 In a page layout, **Auto layout…** has two flow choices. **Flow down columns** gives each card the height its record needs and stacks them down each column, then the next column, then a new sheet. **Flow across rows** gives each card the width its record needs; a row is as tall as its tallest card. Use them with a template whose height (or width) follows its content. A flowed sheet is arranged by the flow, so cards are not dragged by hand.
