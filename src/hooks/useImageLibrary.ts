@@ -99,6 +99,32 @@ export function useImageLibrary() {
     try { await storeDelete(id); } catch { /* ignore */ }
   }, []);
 
+  /** Renames a picture's file (keeping its folder and extension) or moves pictures to another folder (empty = the top level). A name already taken in that folder gets a number. */
+  const revise = useCallback(async (changes: { id: string; name?: string; folder?: string }[]) => {
+    const next = new Map(assets.map((a) => [a.id, a]));
+    const taken = new Set(assets.map((a) => a.path.toLowerCase()));
+    const clean = (s: string) => s.replace(/[\\:*?"<>|]/g, "").replace(/^\/+|\/+$/g, "").trim();
+    for (const change of changes) {
+      const asset = next.get(change.id);
+      if (!asset) continue;
+      const dir = change.folder !== undefined ? clean(change.folder) : asset.path.includes("/") ? asset.path.slice(0, asset.path.lastIndexOf("/")) : "";
+      const ext = asset.name.includes(".") ? asset.name.slice(asset.name.lastIndexOf(".")) : "";
+      let base = change.name !== undefined ? clean(change.name).replace(/\//g, "") : asset.name;
+      if (!base) base = asset.name;
+      if (change.name !== undefined && ext && !base.toLowerCase().endsWith(ext.toLowerCase())) base += ext;
+      const make = (n: string) => (dir ? `${dir}/${n}` : n);
+      taken.delete(asset.path.toLowerCase());
+      let name = base, k = 2;
+      while (taken.has(make(name).toLowerCase())) { const stem = base.slice(0, base.length - ext.length); name = `${stem} ${k++}${ext}`; }
+      taken.add(make(name).toLowerCase());
+      const updated = { ...asset, name, path: make(name) };
+      next.set(asset.id, updated);
+      const blob = blobs.current.get(asset.id);
+      if (blob) { try { await storePut(updated, blob); } catch { /* keep it in memory for this session */ } }
+    }
+    setAssets([...next.values()].sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true })));
+  }, [assets]);
+
   const clear = useCallback(async () => {
     for (const id of [...blobs.current.keys()]) forget(id);
     setAssets([]);
@@ -122,7 +148,7 @@ export function useImageLibrary() {
   const blobOf = useCallback((id: string) => blobs.current.get(id), []);
   const resolver = useMemo(() => createResolver(assets), [assets]);
 
-  return { assets, ready, progress, urlFor, blobOf, addFiles, addRemote, remove, clear, exportZip, replaceAll, resolver };
+  return { assets, ready, progress, urlFor, blobOf, addFiles, addRemote, remove, revise, clear, exportZip, replaceAll, resolver };
 }
 
 export type ImageLibrary = ReturnType<typeof useImageLibrary>;

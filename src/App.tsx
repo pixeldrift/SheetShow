@@ -27,7 +27,7 @@ import { HelpDialog } from "./components/HelpDialog";
 import { WelcomeDialog } from "./components/WelcomeDialog";
 import { TapTips } from "./components/TapTips";
 import { Spark } from "./components/Spark";
-import { shouldWelcome, useGuide } from "./lib/guide";
+import { isFirstRun, shouldWelcome, useGuide } from "./lib/guide";
 import { OutputView } from "./components/OutputView";
 import { TourOverlay } from "./components/TourOverlay";
 import type { TourId } from "./lib/tours";
@@ -160,7 +160,8 @@ function App() {
   const fontLibrary = useFontLibrary(initial?.fonts ?? []);
 
   // ── UI state ────────────────────────────────────────────────────────────
-  const dialogs = useDialogs(shouldWelcome(!!initial));
+  const welcomeAtStart = shouldWelcome(!!initial);
+  const dialogs = useDialogs(welcomeAtStart, welcomeAtStart && isFirstRun());
   const [workspace, setWorkspace] = useState<Workspace>("template");
   const [showData, setShowData] = useState(false);
   /** The Output tab: every sheet that will print, together. */
@@ -556,7 +557,8 @@ function App() {
   };
   /** Starts a new project from a gallery template. The image library is kept. */
   const useTemplate = async (project: Project) => {
-    if (!(await askConfirm({ title: `Start from “${project.name}”?`, message: "This replaces your current project (its design, data and page layout).", confirmLabel: "Start from it" }))) return;
+    const untouched = isPlaceholderData(records) && isPlaceholderDesign(items);
+    if (!untouched && !(await askConfirm({ title: `Start from “${project.name}”?`, message: "This replaces your current project (its design, data and page layout).", confirmLabel: "Start from it" }))) return;
     dialogs.set("gallery", false); setShowData(false); setWorkspace("template"); setPreview(false);
     await applyProject(project);
   };
@@ -1021,11 +1023,11 @@ function App() {
       {linkOpen !== null && <DriveLinkDialog initial={linkOpen || undefined} onCancel={() => setLinkOpen(null)} onOpen={(file) => { setLinkOpen(null); void openProject(file); }} />}
       {driveOpen && <DriveOpenDialog onCancel={() => setDriveOpen(false)} onOpen={(file) => { setDriveOpen(false); void openProject(file); }} />}
       {dialogs.save && <SaveDialog pictureCount={library.assets.length} size={embeddedSize(library.assets, library.blobOf)} fileName={projectFileName(docName)} onSave={writeFile} onCancel={() => dialogs.set("save", false)} />}
+      {dialogs.gallery && <TemplateGalleryDialog onUse={useTemplate} onClose={() => dialogs.set("gallery", false)} />}
       {dialogs.welcome && <WelcomeDialog onClose={() => dialogs.set("welcome", false)} onGo={(place) => { if (place === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(place); } }} />}
       {dialogs.help && <HelpDialog topic={helpTopic} onClose={() => { setHelpTopic(undefined); dialogs.set("help", false); }} onReplayWelcome={() => { dialogs.set("help", false); dialogs.set("welcome", true); }} onStartTour={(id) => { dialogs.set("help", false); if (id === "data") { setShowData(true); setSelectedIds([]); } else { setShowData(false); switchWorkspace(id); } window.setTimeout(() => setTour(id), 350); }} />}
       {tour && <TourOverlay key={tour} tour={tour} onClose={() => setTour(null)} />}
       <TapTips />
-      {dialogs.gallery && <TemplateGalleryDialog onUse={useTemplate} onClose={() => dialogs.set("gallery", false)} />}
       {auditDialog && <TextAuditDialog issues={issues} itemId={auditDialog.itemId} onFix={(issue) => fixOnPage(issue.recordId, issue.itemId)} onClose={() => setAuditDialog(null)} />}
 
       {status && (

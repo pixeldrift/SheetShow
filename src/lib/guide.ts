@@ -34,6 +34,9 @@ export function updateGuide(change: Partial<GuideSettings>) {
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 export const useGuide = () => useSyncExternalStore(subscribe, () => current, () => DEFAULTS);
 
+/** True until the welcome guide has been closed once: someone brand new, who also gets the template gallery behind the guide. */
+export const isFirstRun = () => !current.welcomeSeen;
+
 /** Whether the welcome guide should open by itself right now. */
 export const shouldWelcome = (hasSavedProject: boolean) => {
   if (hasSavedProject && !current.welcomeSeen) { updateGuide({ welcomeSeen: true, tourSeen: { data: true, template: true, layout: true }, sparksSeen: current.sparksSeen }); return false; } // someone who was already using SheetShow doesn't need the greeting

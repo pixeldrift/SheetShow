@@ -22,4 +22,10 @@ const fromFiles: TemplatePreset[] = Object.entries(files)
     };
   });
 
-export const TEMPLATE_PRESETS: TemplatePreset[] = [...BUILT_IN_PRESETS, ...PAPER_PRESETS, ...PIN_PRESETS, ...fromFiles];
+/** A plain letter-size page to design on, with nothing to fill in. The first choice in the gallery. */
+const BLANK_LETTER: TemplatePreset = {
+  id: "blank-letter", name: "Blank letter page", description: "A clean 8.5 × 11 in page to design anything on. No data needed.", stock: "US Letter · 1 per sheet",
+  project: { version: 1, name: "Untitled design", fileName: "data.csv", records: [{ Name: "" }], items: [], template: { width: 8.5, height: 11 }, sheet: { pageWidth: 8.5, pageHeight: 11, columns: 1, rows: 1, gapX: 0, gapY: 0, marginX: 0, marginY: 0, repeatMode: "next", cropMarks: false }, fonts: [] },
+};
+
+export const TEMPLATE_PRESETS: TemplatePreset[] = [BLANK_LETTER, ...BUILT_IN_PRESETS, ...PAPER_PRESETS, ...PIN_PRESETS, ...fromFiles];

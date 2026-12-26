@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useBetweenPanels } from "../hooks/useBetweenPanels";
 import { Copy, ListFilter, Sparkles, X } from "lucide-react";
 import type { Sheet } from "../types";
 import { fitGrid, spreadGap } from "../lib/placements";
@@ -103,8 +105,9 @@ export function AutoLayoutDialog({ sheet, handArranged, templateWidth, templateH
     { order: "rows", title: "Row first", text: "Left to right, then the next row down." },
     { order: "columns", title: "Column first", text: "Top to bottom, then the next column over." },
   ];
-  return (
-    <div className="dialog-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+  const between = useBetweenPanels();
+  return createPortal(
+    <div className="dialog-scrim" style={between} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="dialog auto-layout-dialog" role="dialog" aria-modal="true" aria-labelledby="auto-title">
         <div className="dialog-head">
           <div><h2 id="auto-title">Auto layout</h2><p>Fill the page with your cards in order, with nothing to position by hand. Flow choices size each card to its content and start a new sheet when one fills.</p></div>
@@ -170,6 +173,7 @@ export function AutoLayoutDialog({ sheet, handArranged, templateWidth, templateH
           <button className="button primary" onClick={apply}>Apply layout</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

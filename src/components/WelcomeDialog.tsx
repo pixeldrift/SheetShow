@@ -11,6 +11,7 @@ const STEPS: Step[] = [
     icon: <Logo size={64} />, kicker: "Welcome", title: "Welcome to the Sheet Show",
     body: <>
       <p>Turn the rows of a spreadsheet into designs that change from one record to the next: business cards, a batch of thank-you letters, conference badges, return-address stickers, and more.</p>
+      <p>No spreadsheet? A plain design works too. Pick <strong>Blank letter page</strong> in the template list behind this guide, and leave the data alone.</p>
       <p>It takes a few steps. This guide walks through them, and you can open it again any time from <strong>Help</strong>.</p>
     </>,
   },
