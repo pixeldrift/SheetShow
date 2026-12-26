@@ -1,10 +1,11 @@
 import { askConfirm } from "../lib/ask";
 import { useEffect, useMemo, useState } from "react";
-import { Database, Download, Folder, FolderPlus, Pencil, Search, Trash2, X } from "lucide-react";
+import { ChevronRight, CornerLeftUp, Database, Download, Folder, FolderPlus, LayoutGrid, List, Pencil, Search, Trash2, X } from "lucide-react";
 import type { Asset } from "../types";
 import type { ImageLibrary, ImportReport } from "../hooks/useImageLibrary";
 import { incomingFromDrop, type Incoming } from "../lib/importImages";
 import { DropZone } from "./DropZone";
+import { folderOf, picturesIn, subfolders, trail, treeRows } from "../lib/folders";
 
 type Props = {
   library: ImageLibrary;
@@ -18,7 +19,6 @@ type Props = {
 
 type Size = "s" | "m" | "l";
 const SIZES: { id: Size; label: string; px: number }[] = [{ id: "s", label: "Small", px: 72 }, { id: "m", label: "Medium", px: 108 }, { id: "l", label: "Large", px: 172 }];
-const folderOf = (path: string) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 const formatBytes = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 
 /** The shared image library: add (drop / browse / folder / zip), browse, remove, download everything as a zip. */
@@ -27,7 +27,10 @@ export function ImageLibraryDialog({ library, onPick, title = "Image library", o
   const [report, setReport] = useState<ImportReport | null>(null);
   const [zipping, setZipping] = useState(false);
   const [size, setSize] = useState<Size>(() => (localStorage.getItem("sheetshow.libSize") as Size) || "m");
-  const [folder, setFolder] = useState<string | null>(null); // null = every picture
+  const [folder, setFolder] = useState(""); // the folder being looked into ("" = the top level)
+  const [view, setView] = useState<"grid" | "tree">(() => (localStorage.getItem("sheetshow.libView") === "tree" ? "tree" : "grid"));
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  useEffect(() => { localStorage.setItem("sheetshow.libView", view); }, [view]);
   const [editing, setEditing] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftFolder, setDraftFolder] = useState("");
@@ -40,13 +43,16 @@ export function ImageLibraryDialog({ library, onPick, title = "Image library", o
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const inFolder = folder === null ? library.assets : library.assets.filter((a) => folderOf(a.path) === folder);
-    return q ? inFolder.filter((a) => a.path.toLowerCase().includes(q)) : inFolder;
-  }, [library.assets, query, folder]);
-  const folders = useMemo(() => [...new Set(library.assets.map((a) => folderOf(a.path)).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), [library.assets]);
-  const hasTop = library.assets.some((a) => !folderOf(a.path));
+  const searching = query.trim().length > 0;
+  /** Search looks through every folder; otherwise the grid shows what is directly in the current folder. */
+  const found = useMemo(() => { const q = query.trim().toLowerCase(); return q ? library.assets.filter((x) => x.path.toLowerCase().includes(q)) : []; }, [library.assets, query]);
+  const here = useMemo(() => picturesIn(library.assets, folder), [library.assets, folder]);
+  const inside = useMemo(() => subfolders(library.assets, folder), [library.assets, folder]);
+  const rows = useMemo(() => treeRows(library.assets, open), [library.assets, open]);
+  const hasFolders = library.assets.some((x) => x.path.includes("/"));
+  const toggleOpen = (path: string) => setOpen((prev) => { const next = new Set(prev); if (next.has(path)) next.delete(path); else next.add(path); return next; });
+  // A folder that no longer exists (its last picture moved or was removed) sends you back up.
+  useEffect(() => { if (folder && !library.assets.some((x) => x.path.startsWith(`${folder}/`))) setFolder(folderOf(folder)); }, [library.assets, folder]);
   const startEdit = (asset: Asset) => { setEditing(asset.id); setDraftName(asset.name.replace(/\.[^.]+$/, "")); setDraftFolder(folderOf(asset.path)); };
   const saveEdit = async (asset: Asset) => { await library.revise([{ id: asset.id, name: draftName, folder: draftFolder }]); setEditing(null); };
   const total = library.assets.reduce((sum, a) => sum + a.bytes, 0);
@@ -99,11 +105,19 @@ export function ImageLibraryDialog({ library, onPick, title = "Image library", o
                     {SIZES.map((z) => <button key={z.id} className={size === z.id ? "active" : ""} aria-pressed={size === z.id} onClick={() => setSize(z.id)}>{z.label}</button>)}
                   </div>
                 </div>
-                {folders.length > 0 && (
-                  <div className="folder-chips" role="group" aria-label="Folders">
-                    <button className={folder === null ? "chip active" : "chip"} onClick={() => setFolder(null)}>All</button>
-                    {hasTop && folders.length > 0 && <button className={folder === "" ? "chip active" : "chip"} onClick={() => setFolder("")}>Not in a folder</button>}
-                    {folders.map((f) => <button key={f} className={folder === f ? "chip active" : "chip"} onClick={() => setFolder(f)}><Folder size={12} /> {f}</button>)}
+                {hasFolders && !searching && (
+                  <div className="library-nav">
+                    <div className="segmented" role="group" aria-label="How to list pictures">
+                      <button className={view === "grid" ? "active" : ""} aria-pressed={view === "grid"} onClick={() => setView("grid")} title="Thumbnails, opening folders one at a time"><LayoutGrid size={13} /> Grid</button>
+                      <button className={view === "tree" ? "active" : ""} aria-pressed={view === "tree"} onClick={() => setView("tree")} title="A list with folders that open and close"><List size={13} /> List</button>
+                    </div>
+                    {view === "grid" && (
+                      <nav className="crumbs" aria-label="Folder path">
+                        <button className="crumb" disabled={!folder} onClick={() => setFolder(folderOf(folder))} aria-label="Up one folder" title="Up one folder"><CornerLeftUp size={14} /></button>
+                        <button className={folder ? "crumb" : "crumb here"} onClick={() => setFolder("")}>All pictures</button>
+                        {trail(folder).map((t, i, all) => <span key={t.path} className="crumb-part"><ChevronRight size={12} /><button className={i === all.length - 1 ? "crumb here" : "crumb"} onClick={() => setFolder(t.path)}>{t.name}</button></span>)}
+                      </nav>
+                    )}
                   </div>
                 )}
               </>
@@ -111,9 +125,14 @@ export function ImageLibraryDialog({ library, onPick, title = "Image library", o
           </div>
 
           <div className="library-scroll" data-scroll style={{ "--thumb": `${SIZES.find((z) => z.id === size)!.px}px` } as React.CSSProperties}>
-            {library.assets.length > 0 && (
+            {library.assets.length > 0 && (searching || view === "grid" || !hasFolders) && (
               <div className="thumb-grid">
-                {shown.map((asset) => (
+                {!searching && inside.map((f) => (
+                  <button key={f.path} className="folder-card" onClick={() => setFolder(f.path)} aria-label={`Open folder ${f.name}, ${f.count} pictures`}>
+                    <Folder size={34} /><span className="thumb-name">{f.name}</span><small>{f.count} {f.count === 1 ? "picture" : "pictures"}</small>
+                  </button>
+                ))}
+                {(searching ? found : here).map((asset) => (
                   <div key={asset.id} className="thumb-card">
                     <button className="thumb" title={onPick ? `Use ${asset.path}` : asset.path} onClick={() => onPick?.(asset)} disabled={!onPick} aria-label={onPick ? `Use ${asset.path}` : asset.path}>
                       <img src={library.urlFor(asset.id)} alt="" loading="lazy" draggable={false} />
@@ -123,11 +142,34 @@ export function ImageLibraryDialog({ library, onPick, title = "Image library", o
                     <button className="thumb-remove" aria-label={`Remove ${asset.name}`} title="Remove from library" onClick={() => library.remove(asset.id)}><X size={12} /></button>
                   </div>
                 ))}
-                {!shown.length && <p className="empty-note">{query ? `No pictures match “${query}”.` : "No pictures in this folder."}</p>}
+                {searching && !found.length && <p className="empty-note">No pictures match “{query}”.</p>}
+                {!searching && !inside.length && !here.length && <p className="empty-note">This folder is empty.</p>}
               </div>
             )}
+            {library.assets.length > 0 && !searching && view === "tree" && hasFolders && (
+              <ul className="tree-list" role="tree">
+                {rows.map((row) => row.kind === "folder" ? (
+                  <li key={`f:${row.path}`} role="treeitem" aria-expanded={row.open} style={{ paddingLeft: row.depth * 18 }}>
+                    <button className="tree-row folder" onClick={() => toggleOpen(row.path)}>
+                      <ChevronRight size={14} className={row.open ? "twirl open" : "twirl"} /><Folder size={16} /><span className="tree-name">{row.name}</span><small>{row.count}</small>
+                    </button>
+                  </li>
+                ) : (
+                  <li key={row.asset.id} role="treeitem" style={{ paddingLeft: row.depth * 18 }}>
+                    <div className="tree-row picture">
+                      <button className="tree-pick" onClick={() => onPick?.(row.asset)} disabled={!onPick} title={onPick ? `Use ${row.asset.path}` : row.asset.path}>
+                        <span className="tree-thumb" style={{ width: SIZES.find((z) => z.id === size)!.px / 2.2, height: SIZES.find((z) => z.id === size)!.px / 2.2 }}><img src={library.urlFor(row.asset.id)} alt="" loading="lazy" draggable={false} /></span>
+                        <span className="tree-name">{row.asset.name}</span><small>{row.asset.width} × {row.asset.height}</small>
+                      </button>
+                      <button className="thumb-edit inline" aria-label={`Rename or move ${row.asset.name}`} title="Rename or move to a folder" onClick={() => (editing === row.asset.id ? setEditing(null) : startEdit(row.asset))}><Pencil size={12} /></button>
+                      <button className="thumb-remove inline" aria-label={`Remove ${row.asset.name}`} title="Remove from library" onClick={() => library.remove(row.asset.id)}><X size={12} /></button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <datalist id="library-folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
+          <datalist id="library-folders">{[...new Set(library.assets.map((x) => folderOf(x.path)).filter(Boolean))].map((f) => <option key={f} value={f} />)}</datalist>
           {editing && (() => {
             const asset = library.assets.find((x) => x.id === editing);
             if (!asset) return null;

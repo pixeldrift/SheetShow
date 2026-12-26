@@ -213,3 +213,29 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .library-body .data-picture-card>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 @media(max-width:520px){.library-editor{grid-template-columns:1fr}}
 .library-dialog{height:min(780px,calc(100dvh - 32px));max-height:none}
+.library-nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.library-nav .segmented button{display:inline-flex;align-items:center;gap:4px}
+.crumbs{display:flex;align-items:center;gap:2px;flex:1;min-width:0;overflow-x:auto;white-space:nowrap}
+.crumb-part{display:inline-flex;align-items:center;gap:2px;color:#9ba39a}
+.crumb{min-height:32px;min-width:32px;padding:0 8px;border:0;border-radius:8px;background:none;font:inherit;font-size:12px;color:#6c796f;cursor:pointer;display:inline-grid;place-items:center}
+.crumb:disabled{opacity:.35;cursor:default}
+.crumb:not(:disabled):hover{background:#f1efe9}
+.crumb.here{font-weight:700;color:#3f4d45}
+.folder-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;aspect-ratio:1;border:1px solid #e5e6df;border-radius:8px;background:#faf8f4;color:#b08a5e;font:inherit;cursor:pointer;min-width:0;padding:6px}
+.folder-card:hover{border-color:#d69a77;background:#fdf4ec}
+.folder-card small{font-size:10px;color:#8f968d}
+.folder-card .thumb-name{max-width:100%;color:#3f4d45;font-weight:600}
+.tree-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tree-row{display:flex;align-items:center;gap:6px;width:100%;min-height:40px;padding:0 6px;border:0;border-radius:8px;background:none;font:inherit;font-size:13px;color:#3f4d45;text-align:left}
+.tree-row.folder{cursor:pointer;font-weight:600}
+.tree-row.folder svg:nth-of-type(2){color:#b08a5e}
+.tree-row:hover{background:#f6f4ee}
+.tree-row small{margin-left:auto;font-size:11px;color:#8f968d}
+.tree-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.twirl{flex:none;transition:transform .15s}
+.twirl.open{transform:rotate(90deg)}
+.tree-pick{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:40px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:0}
+.tree-pick:disabled{cursor:default}
+.tree-thumb{flex:none;border:1px solid #e5e6df;border-radius:6px;overflow:hidden;background:#f1f1ec}
+.tree-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.thumb-edit.inline,.thumb-remove.inline{position:static;display:grid;flex:none;width:32px;height:32px}
