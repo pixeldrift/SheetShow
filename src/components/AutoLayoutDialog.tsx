@@ -67,6 +67,8 @@ function Diagram({ order, columns, rows, active }: { order: Order; columns: numb
 
 type Props = {
   sheet: Sheet;
+  /** The cards were placed by hand: applying replaces that arrangement. */
+  handArranged?: boolean;
   templateWidth: number; templateHeight: number;
   /** Whether every card shows the same record ("same") or each card is the next record ("each"). */
   numbering: "same" | "each" | "custom";
@@ -79,7 +81,7 @@ type Props = {
 };
 
 /** Set up the page without placing anything by hand: the order records fill it, how many columns and rows, the spacing, and how records are numbered. */
-export function AutoLayoutDialog({ sheet, templateWidth, templateHeight, numbering, onNumbering, templates, onApply, onFill, onClose }: Props) {
+export function AutoLayoutDialog({ sheet, handArranged, templateWidth, templateHeight, numbering, onNumbering, templates, onApply, onFill, onClose }: Props) {
   const [d, setD] = useState<Draft>({ columns: sheet.columns, rows: sheet.rows, gapX: sheet.gapX, gapY: sheet.gapY, marginX: sheet.marginX, marginY: sheet.marginY, fillOrder: sheet.fillOrder ?? "rows", flow: !!sheet.flow });
   const [autoX, setAutoX] = useState(false), [autoY, setAutoY] = useState(false);
   const [pattern, setPattern] = useState(false), [counts, setCounts] = useState<Record<string, number>>({}), [sameEvery, setSameEvery] = useState(false);
@@ -109,6 +111,7 @@ export function AutoLayoutDialog({ sheet, templateWidth, templateHeight, numberi
           <button className="icon-button" aria-label="Close" onClick={onClose}><X size={17} /></button>
         </div>
         <div className="dialog-body" data-scroll>
+          {handArranged && <p className="hint warn first">This page is arranged by hand. Applying a layout replaces that arrangement.</p>}
           <h3 className="auto-heading">Order</h3>
           <div className="auto-options">
             {orders.map((o) => (

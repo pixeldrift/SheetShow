@@ -23,12 +23,17 @@ function PagesSection({ pages }: { pages: Props["pages"] }) {
   const move = (i: number, by: number) => { const steps = [...plan.steps]; const j = i + by; if (j < 0 || j >= steps.length) return; [steps[i], steps[j]] = [steps[j], steps[i]]; pages.onPlan({ ...plan, steps }); };
   return (
     <>
-      <Section key={list.length > 1 ? "many" : "one"} title="PAGE TEMPLATES" defaultOpen={list.length > 1}>
+      <Section key={list.length > 1 ? "pages-many" : "pages-one"} title="PAGE TEMPLATES" defaultOpen={list.length > 1}>
         <p className="hint first">A page template is a sheet layout: a letter, a badge sheet, the back of a page. All of them are the same paper size, so one print job can use them together. Name them here, then say below what prints and in what order.</p>
+        {list.length > 1 && (
+          <div className="segmented" role="group" aria-label="Page templates">
+            {list.map((p, i) => <button key={p.id} className={p.id === activeId ? "active" : ""} aria-pressed={p.id === activeId} onClick={() => pages.onActivate(p.id)} title={p.name}>{String.fromCharCode(65 + i)}</button>)}
+          </div>
+        )}
         <div className="variant-list">
-          {list.map((p, i) => (
-            <div key={p.id} className={p.id === activeId ? "variant-row active" : "variant-row"}>
-              <button className="variant-letter" onClick={() => pages.onActivate(p.id)} aria-label={`Show ${p.name}`} title="Show this page template">{String.fromCharCode(65 + i)}</button>
+          {list.map((p, i) => p.id === activeId && (
+            <div key={p.id} className="variant-row active">
+              <span className="variant-letter" aria-hidden="true">{String.fromCharCode(65 + i)}</span>
               <input className="variant-name" value={p.name} onChange={(e) => pages.onRename(p.id, e.target.value)} aria-label="Page template name" />
               {list.length > 1 && i > 0 && <button className="mini-button" title="Delete this page template" aria-label={`Delete ${p.name}`} onClick={() => pages.onDelete(p.id)}><Trash2 size={13} /></button>}
             </div>
@@ -40,7 +45,7 @@ function PagesSection({ pages }: { pages: Props["pages"] }) {
           <button className="button" title="Adds the same cards mirrored side to side, printed right after this page, for double-sided sheets" onClick={() => pages.onBack(activeId)}><RotateCcw size={14} /> Add back side</button>
         </div>
       </Section>
-      <Section key={list.length > 1 ? "many" : "one"} title="WHAT PRINTS" defaultOpen={list.length > 1} spark={{ id: "plan", title: "Print order", text: "List the pages to print. Turn on Collate by record to print each record's pages together, such as a letter, a thank-you, and a badge for every person." }}>
+      <Section key={list.length > 1 ? "plan-many" : "plan-one"} title="WHAT PRINTS" defaultOpen={false} spark={{ id: "plan", title: "Print order", text: "List the pages to print. Turn on Collate by record to print each record's pages together, such as a letter, a thank-you, and a badge for every person." }}>
         <label className="check-row">
           <input type="checkbox" checked={plan.group > 0} onChange={(e) => pages.onPlan({ ...plan, group: e.target.checked ? 1 : 0 })} />
           <span>Collate by record</span>
@@ -110,6 +115,13 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
         </Section>
       )}
       <p className="plan-summary"><strong>{pages.summary}</strong></p>
+      {!sheet.tile && (
+        <div className="auto-layout-entry">
+          <button className="button primary wide" onClick={() => setAutoOpen(true)}><LayoutGrid size={14} /> Lay out the cards… <small>({sheet.placements ? "arranged by hand" : sheet.flow ? (sheet.fillOrder === "rows" ? "flow across rows" : "flow down columns") : sheet.fillOrder === "columns" ? "column first" : "row first"})</small></button>
+          <p className="hint">Fills this page with your cards in order: row first, column first, or flowing by content, with the spacing worked out for you.</p>
+          {autoOpen && <AutoLayoutDialog sheet={sheet} handArranged={!!sheet.placements} templateWidth={templateWidth} templateHeight={templateHeight} numbering={cards.mode} onNumbering={cards.onNumberAll} templates={cards.templates} onApply={(patch) => onSheet({ ...patch, placements: undefined })} onFill={cards.onFill} onClose={() => setAutoOpen(false)} />}
+        </div>
+      )}
       <PagesSection pages={pages} />
       <SeriesSection cards={cards} />
       <Section title="SHEET SIZE">
@@ -139,8 +151,6 @@ export function PageSetup({ onEditCopies, pages, shared, onShared, cards, templa
       ) : (
       <>
       <Section title="CARDS PER SHEET">
-        <button className="button wide" onClick={() => setAutoOpen(true)}><LayoutGrid size={14} /> Auto layout… <small>({sheet.flow ? (sheet.fillOrder === "rows" ? "flow across rows" : "flow down columns") : sheet.fillOrder === "columns" ? "column first" : "row first"})</small></button>
-        {autoOpen && <AutoLayoutDialog sheet={sheet} templateWidth={templateWidth} templateHeight={templateHeight} numbering={cards.mode} onNumbering={cards.onNumberAll} templates={cards.templates} onApply={onSheet} onFill={cards.onFill} onClose={() => setAutoOpen(false)} />}
         <div className="two-col">
           <Pair label="Columns"><NumberField value={sheet.columns} min={1} max={20} step={1} places={0} onChange={(n) => onSheet({ columns: Math.round(n) })} /></Pair>
           <Pair label="Rows"><NumberField value={sheet.rows} min={1} max={30} step={1} places={0} onChange={(n) => onSheet({ rows: Math.round(n) })} /></Pair>
