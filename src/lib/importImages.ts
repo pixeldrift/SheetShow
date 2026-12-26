@@ -32,14 +32,7 @@ export async function expandIncoming(inputs: Incoming[], skipped: Skipped[]): Pr
       } catch { skipped.push({ name: input.name, reason: "couldn’t open this zip" }); }
     } else out.push(input);
   }
-  return stripCommonRoot(out);
-}
-
-/** A folder (or a zip of one) names its own container: drop that single shared top-level folder so re-imports line up. */
-function stripCommonRoot(files: Incoming[]): Incoming[] {
-  const roots = new Set(files.map((f) => f.path.split("/")[0]));
-  if (!files.length || roots.size !== 1 || !files.every((f) => f.path.includes("/"))) return files;
-  return files.map((f) => ({ ...f, path: f.path.split("/").slice(1).join("/") }));
+  return out;
 }
 
 const loadDimensions = (blob: Blob) => new Promise<{ width: number; height: number }>((resolve, reject) => {
