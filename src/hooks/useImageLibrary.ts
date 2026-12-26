@@ -11,6 +11,15 @@ export type ImportReport = { added: number; replaced: number; skipped: Skipped[]
 export function useImageLibrary() {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [ready, setReady] = useState(false);
+  /** Folders made by hand that hold nothing yet. A folder with pictures needs no entry here: it exists because of their paths. */
+  const [emptyFolders, setEmptyFolders] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("sheetshow.libFolders") ?? "[]"); } catch { return []; } });
+  useEffect(() => { try { localStorage.setItem("sheetshow.libFolders", JSON.stringify(emptyFolders)); } catch { /* ignore */ } }, [emptyFolders]);
+  const addFolder = useCallback((path: string) => {
+    const clean = path.split("/").map((p) => p.replace(/[\\:*?"<>|]/g, "").trim()).filter(Boolean).join("/");
+    if (clean) setEmptyFolders((list) => (list.includes(clean) ? list : [...list, clean]));
+    return clean;
+  }, []);
+  const removeFolder = useCallback((path: string) => setEmptyFolders((list) => list.filter((p) => p !== path && !p.startsWith(`${path}/`))), []);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const blobs = useRef(new Map<string, Blob>());
   const urls = useRef(new Map<string, string>());
@@ -148,7 +157,7 @@ export function useImageLibrary() {
   const blobOf = useCallback((id: string) => blobs.current.get(id), []);
   const resolver = useMemo(() => createResolver(assets), [assets]);
 
-  return { assets, ready, progress, urlFor, blobOf, addFiles, addRemote, remove, revise, clear, exportZip, replaceAll, resolver };
+  return { assets, ready, progress, urlFor, blobOf, addFiles, addRemote, remove, revise, emptyFolders, addFolder, removeFolder, clear, exportZip, replaceAll, resolver };
 }
 
 export type ImageLibrary = ReturnType<typeof useImageLibrary>;

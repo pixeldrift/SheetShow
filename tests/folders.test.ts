@@ -19,3 +19,8 @@ test("the tree lists open folders' contents under them", () => {
   const open = treeRows(assets, new Set(["Staff"]));
   assert.deepEqual(open.map((r) => `${r.depth}${r.kind === "folder" ? r.name : r.asset.name}`), ["0Events", "0Staff", "1Interns", "1ann.png", "1bo.png", "0logo.png"]);
 });
+
+test("folders you made show up before they hold anything", () => {
+  assert.deepEqual(subfolders(assets, "", ["Archive/2024"]).map((f) => [f.name, f.count]), [["Archive", 0], ["Events", 1], ["Staff", 3]]);
+  assert.deepEqual(subfolders(assets, "Archive", ["Archive/2024"]).map((f) => f.path), ["Archive/2024"]);
+});

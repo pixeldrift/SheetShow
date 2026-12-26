@@ -239,3 +239,12 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .tree-thumb{flex:none;border:1px solid #e5e6df;border-radius:6px;overflow:hidden;background:#f1f1ec}
 .tree-thumb img{width:100%;height:100%;object-fit:contain;display:block}
 .thumb-edit.inline,.thumb-remove.inline{position:static;display:grid;flex:none;width:32px;height:32px}
+.library-sort{width:auto;min-height:36px;flex:none}
+.new-folder{flex:none;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.new-folder[aria-pressed="true"]{background:#fdf4ec;border-color:#e28b55;color:#8a5430}
+.new-folder-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.new-folder-form .property-input{flex:1;min-width:140px}
+.folder-wrap{position:relative;min-width:0}
+.folder-wrap .folder-card{width:100%}
+.thumb-remove.show{display:grid}
+.tree-list li{display:flex;align-items:center}.tree-list li>.tree-row{flex:1;min-width:0}
