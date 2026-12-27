@@ -104,7 +104,7 @@ export function PictureSection({ item, patch, tools }: { item: DesignItem; patch
 
       <div className="spaced-block"><Pair label="Scale to box">
         <select className="select" value={item.imageFit ?? "cover"} onChange={(e) => patch({ imageFit: e.target.value as DesignItem["imageFit"] })}>
-          <option value="cover">Fill box (crop edges)</option><option value="contain">Fit inside box (no crop)</option>
+          <option value="cover">Fill box (crop edges)</option><option value="contain">Fit inside box (no crop)</option><option value="stretch">Stretch to box (distorts)</option>
         </select>
       </Pair></div>
     </Section>

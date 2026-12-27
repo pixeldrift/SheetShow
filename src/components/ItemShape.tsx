@@ -82,7 +82,7 @@ export const OVERRIDE = "#2f7f78"; // teal marks anything that has been hand-edi
 const PT = 96 / 72; // CSS px per point
 
 /** Tries each URL in turn (a web source can fail, leaving a library fallback). */
-function ImageLayer({ urls, w, h, fit, editor, label, crop, itemId }: { urls: string[]; w: number; h: number; fit: "cover" | "contain"; editor: boolean; label: string; crop?: Crop; itemId?: string }) {
+function ImageLayer({ urls, w, h, fit, editor, label, crop, itemId }: { urls: string[]; w: number; h: number; fit: "cover" | "contain" | "stretch"; editor: boolean; label: string; crop?: Crop; itemId?: string }) {
   const [index, setIndex] = useState(0);
   const key = urls.join("\n");
   useEffect(() => setIndex(0), [key]);
@@ -93,7 +93,7 @@ function ImageLayer({ urls, w, h, fit, editor, label, crop, itemId }: { urls: st
     const r = pictureRect(size, crop, w, h, fit);
     return <image href={url} x={r.x} y={r.y} width={r.w} height={r.h} preserveAspectRatio="none" onError={() => setIndex((n) => n + 1)} />;
   }
-  if (url) return <image href={url} width={w} height={h} preserveAspectRatio={fit === "contain" ? "xMidYMid meet" : "xMidYMid slice"} onError={() => setIndex((n) => n + 1)} />;
+  if (url) return <image href={url} width={w} height={h} preserveAspectRatio={fit === "contain" ? "xMidYMid meet" : fit === "stretch" ? "none" : "xMidYMid slice"} onError={() => setIndex((n) => n + 1)} />;
   if (!editor) return null; // missing pictures print blank; the editor shows a tile so you can see and fix them
   return (
     <g>
@@ -115,7 +115,7 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
   const anchor = item.align === "center" ? "middle" : item.align === "right" ? "end" : "start";
   const [padT, padR, , padL] = item.type === "text" ? paddingsOf(item).map((v) => v * PX_PER_IN) : [0, 0, 0, 0];
   const textX = item.align === "center" ? padL + (w - padL - padR) / 2 : item.align === "right" ? w - padR : padL;
-  const rotate = item.rotation ? ` rotate(${item.rotation} ${w / 2} ${h / 2})` : "";
+  const rotate = (item.rotation ? ` rotate(${item.rotation} ${w / 2} ${h / 2})` : "") + (item.flipX || item.flipY ? ` translate(${item.flipX ? w : 0} ${item.flipY ? h : 0}) scale(${item.flipX ? -1 : 1} ${item.flipY ? -1 : 1})` : "");
   const editor = !!onPointerDown || !!interactive;
 
   // Frame: drawn inside the box so it never pushes past the item's edges. Rectangles keep their legacy 1px outline.

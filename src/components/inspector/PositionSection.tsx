@@ -1,5 +1,5 @@
 import { normalizeAngle } from "../../lib/multi";
-import { RotateCcw, RotateCw, X } from "lucide-react";
+import { FlipHorizontal2, FlipVertical2, RotateCcw, RotateCw, X } from "lucide-react";
 import { NumberField, Pair, Section } from "../Fields";
 import { SizePair } from "../SizePair";
 import { linePoints, lineFromPoints } from "../../lib/line";
@@ -25,7 +25,7 @@ export function PositionSection({ c }: { c: ObjectCtx }) {
         );
       })() : (
       <Section title="POSITION & SIZE">
-        <SizePair width={item.w} height={item.h} locked={!!item.lockAspect} onLock={(v) => patch({ lockAspect: v })} widthProp="w" heightProp="h"
+        <SizePair width={item.w} height={item.h} locked={item.lockAspect ?? item.type === "image"} onLock={(v) => patch({ lockAspect: v })} widthProp="w" heightProp="h"
           onChange={({ width, height }) => patch({ ...(width !== undefined ? { w: width } : null), ...(height !== undefined ? { h: height } : null) })} />
         <div className="two-col">
           {!multi && <Pair label="X"><NumberField value={item.x} onChange={(n) => patch({ x: n })} /></Pair>}
@@ -36,6 +36,11 @@ export function PositionSection({ c }: { c: ObjectCtx }) {
           <button title="Rotate 90° counter-clockwise" aria-label="Rotate 90° counter-clockwise" onClick={() => patch({ rotation: normalizeAngle((item.rotation ?? 0) - 90) }, `rot:${item.id}`)}><RotateCcw size={16} /></button>
           <button title="Rotate 90° clockwise" aria-label="Rotate 90° clockwise" onClick={() => patch({ rotation: normalizeAngle((item.rotation ?? 0) + 90) }, `rot:${item.id}`)}><RotateCw size={16} /></button>
         </div>}
+        <div className="rotation-row flip-row">
+          <span className="flip-label">Mirror</span>
+          <button title="Mirror left to right" aria-label="Mirror left to right" aria-pressed={!!item.flipX} className={item.flipX ? "on" : ""} onClick={() => patch({ flipX: item.flipX ? undefined : true })}><FlipHorizontal2 size={16} /></button>
+          <button title="Mirror top to bottom" aria-label="Mirror top to bottom" aria-pressed={!!item.flipY} className={item.flipY ? "on" : ""} onClick={() => patch({ flipY: item.flipY ? undefined : true })}><FlipVertical2 size={16} /></button>
+        </div>
       </Section>
       )}
     </>

@@ -237,7 +237,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
     }
     const corner = handle.length === 2;
     const frame = itemFrame(item, record, meta, rawFields); // start from what's drawn, which can be taller than item.h for wrapped text
-    drag.current = { kind: "resize", id: item.id, handle, startX: event.clientX, startY: event.clientY, box: { x: item.x, y: item.y, w: item.w, h: frame.h / PX_PER_IN }, rotation: item.rotation ?? 0, keepAspect: corner && (item.type === "image" || item.lockAspect === true || event.shiftKey), targets: snapTargets([item.id]) };
+    drag.current = { kind: "resize", id: item.id, handle, startX: event.clientX, startY: event.clientY, box: { x: item.x, y: item.y, w: item.w, h: frame.h / PX_PER_IN }, rotation: item.rotation ?? 0, keepAspect: corner && ((item.lockAspect ?? item.type === "image") || event.shiftKey), targets: snapTargets([item.id]) };
     (event.currentTarget as SVGElement).setPointerCapture(event.pointerId);
   };
 
