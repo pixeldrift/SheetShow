@@ -62,7 +62,10 @@ export type DesignItem = {
   curve?: TextCurve;
   /** Outline around the letters, in points, drawn outside the fill so text stays readable on busy backgrounds. */
   textStroke?: { color: string; width: number };
-  imageFit?: "cover" | "contain";
+  /** Fill the box and crop the overflow (default), fit inside it with no crop, or stretch to the box exactly (the picture is distorted). */
+  imageFit?: "cover" | "contain" | "stretch";
+  /** Mirror the object left to right and/or top to bottom (its text and picture too). */
+  flipX?: boolean; flipY?: boolean;
   /** How much of each edge of a picture is trimmed away (fractions of the picture). */
   crop?: { l: number; t: number; r: number; b: number };
   /** Color treatment for a picture: hue, saturation, brightness, black and white, a tint or recolor, and a cutout. */

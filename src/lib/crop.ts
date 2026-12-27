@@ -37,9 +37,9 @@ export function useNaturalSize(url: string | undefined): Size | undefined {
 }
 
 /** The part of the picture that actually shows: the stored crop, trimmed evenly so it has the same shape as the box ("fill" mode centers what is left over). */
-export function visibleCrop(crop: Crop | undefined, size: Size | undefined, boxW: number, boxH: number, fit: "cover" | "contain"): Crop {
+export function visibleCrop(crop: Crop | undefined, size: Size | undefined, boxW: number, boxH: number, fit: "cover" | "contain" | "stretch"): Crop {
   const c = crop ?? NO_CROP;
-  if (!size || fit === "contain" || boxW <= 0 || boxH <= 0) return c;
+  if (!size || fit !== "cover" || boxW <= 0 || boxH <= 0) return c;
   const rw = size.w * (1 - c.l - c.r), rh = size.h * (1 - c.t - c.b);
   const boxAspect = boxW / boxH;
   if (rw <= 0 || rh <= 0 || Math.abs(boxAspect - rw / rh) < 1e-4) return c;
@@ -49,8 +49,9 @@ export function visibleCrop(crop: Crop | undefined, size: Size | undefined, boxW
 }
 
 /** Where the whole picture is drawn, in the box's own units, so that the cropped part fills (or fits inside) the box. `k` is box units per natural pixel. */
-export function pictureRect(size: Size, c: Crop, boxW: number, boxH: number, fit: "cover" | "contain") {
+export function pictureRect(size: Size, c: Crop, boxW: number, boxH: number, fit: "cover" | "contain" | "stretch") {
   const rw = Math.max(1e-6, size.w * (1 - c.l - c.r)), rh = Math.max(1e-6, size.h * (1 - c.t - c.b));
+  if (fit === "stretch") { const kx = boxW / rw, ky = boxH / rh; return { x: -c.l * size.w * kx, y: -c.t * size.h * ky, w: size.w * kx, h: size.h * ky, k: kx }; }
   const k = fit === "contain" ? Math.min(boxW / rw, boxH / rh) : Math.max(boxW / rw, boxH / rh);
   return { x: (boxW - rw * k) / 2 - c.l * size.w * k, y: (boxH - rh * k) / 2 - c.t * size.h * k, w: size.w * k, h: size.h * k, k };
 }
