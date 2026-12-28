@@ -4,15 +4,15 @@
 .workspace{flex:1;min-height:0;display:flex;flex-direction:column}
 .content-frame{flex:1;min-height:0;display:flex;position:relative}
 .editor-content{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
-.canvas-frame{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--canvas)}
+.canvas-frame{flex:1;min-height:0;overflow:hidden;background:var(--canvas)}
 
 /* ── Top bar ────────────────────────────────────────────────────────────── */
 .topbar{height:calc(64px + var(--top-pad));padding-top:var(--top-pad)!important;box-sizing:border-box;flex-shrink:0;background:var(--surface);display:flex;align-items:center;padding:0 20px;border-bottom:1px solid var(--line);gap:24px}
 .brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
 .brand-name{font:800 19px Manrope,sans-serif;letter-spacing:-.8px;color:#293830;line-height:1}
-.brand-name>span{color:#ce7948}
+.brand-name>span{color:#cf7949}
 .brand-name small{display:block;font:600 8px 'DM Sans',sans-serif;letter-spacing:1.15px;color:#9b9d91;margin-top:5px}
-.topbar-center{display:flex;align-items:center;gap:28px;flex:1;min-width:0;height:100%}
+.topbar-center{display:flex;align-items:center;flex:1;min-width:0;height:100%}
 .workspace-tabs{height:100%;display:flex;gap:4px}
 .workspace-tabs button{border:0;background:transparent;color:#858d86;padding:0 14px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px;border-bottom:2px solid transparent;margin-bottom:-1px}
 
@@ -20,8 +20,8 @@
 .template-tab-icon,.page-tab-icon{display:block;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .template-tab-icon{width:23px;height:18px}.page-tab-icon{width:16px;height:20px}
 .top-actions{display:flex;align-items:center;gap:8px}
-.button{border:1px solid #e3e4dc;border-radius:var(--radius);padding:0 14px;height:34px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;background:#fff}
+.button{border:1px solid #e3e5de;border-radius:var(--radius);padding:0 14px;height:34px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;background:#fff}
 .button-primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 4px #cf794933}
 
-.icon-button,.tool-button,.mini-button{border:0;background:transparent;color:#77827b;display:grid;place-items:center;border-radius:var(--radius)}
+.icon-button,.tool-button,.mini-button{border:0;background:transparent;color:#78847a;display:grid;place-items:center;border-radius:var(--radius)}
 .icon-button{width:34px;height:34px}

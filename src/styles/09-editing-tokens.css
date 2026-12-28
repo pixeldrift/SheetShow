@@ -14,13 +14,13 @@ th.drop-before::before{left:-1px}th.drop-after::after{right:-1px}
 .pad-round-row.stacked{grid-template-columns:1fr;gap:12px}
 
 /* ── Token editor: {{tokens}} as chips (the one under the caret turns into text) or as color-coded text ── */
-.token-editor{--tk-field:#3f7a58;--tk-field-soft:#e4f0e7;--tk-field-line:#a9cdb6;--tk-cond:#c2622d;--tk-cond-soft:#fbe9dc;--tk-cond-mid:#f6d6bf;--tk-cond-line:#e3a97f;--tk-str:#3568a8;--tk-brace:#9aa59d;--tk-bad:#c43a3a;
+.token-editor{--tk-field:#3f7a58;--tk-field-soft:#e4f0e7;--tk-field-line:#a9cdb6;--tk-cond:#c2622d;--tk-cond-soft:#fbeadb;--tk-cond-mid:#f6d6bf;--tk-cond-line:#e3a97f;--tk-str:#3568a8;--tk-brace:#9aa59d;--tk-bad:#c43a3a;
   white-space:pre-wrap;overflow-wrap:anywhere;outline:none;cursor:text;-webkit-user-select:text;user-select:text}
 .token-editor:empty::before{content:attr(data-placeholder);color:#a5aaa1;pointer-events:none}
 .property-input.textarea.token-editor{height:auto;min-height:76px;padding:8px 28px 8px 9px;line-height:1.55;font-size:12px;display:block}
 .property-input.textarea.token-editor:focus{border-color:#d69a77}
 .token-box{position:relative}
-.token-mode-toggle{position:absolute;top:4px;right:4px;width:22px;height:22px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#a0a79e;padding:0;z-index:2}
+.token-mode-toggle{position:absolute;top:4px;right:4px;width:22px;height:22px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#a0a69d;padding:0;z-index:2}
 .token-mode-toggle[aria-pressed="true"]{color:#b86e46;background:#f8f3ed}
 .token-editor .br{color:var(--tk-brace)}
 .token-editor .kw{color:var(--tk-cond);font-weight:500}
@@ -53,23 +53,23 @@ th.drop-before::before{left:-1px}th.drop-after::after{right:-1px}
 
 /* Paste and Google Sheets import dialogs */
 .paste-dialog{width:min(680px,100%)}
-.paste-box{width:100%;min-height:150px;resize:vertical;border:1px solid #e3e5de;border-radius:8px;padding:10px 12px;font:12px/1.5 ui-monospace,Menlo,monospace;color:#4c5a51;background:#fcfcfa;outline:none;white-space:pre;overflow:auto}
+.paste-box{border:1px solid #e3e5de;border-radius:8px;padding:10px 12px;font:12px/1.5 ui-monospace,Menlo,monospace;color:#4c5a51;background:#fcfcfa;outline:none;white-space:pre}
 .paste-box:focus{border-color:#d69a77}
 .paste-options{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:10px 0 4px}
-.paste-delim{display:flex;align-items:center;gap:8px;font-size:12px;color:#778279}
+.paste-delim{display:flex;align-items:center;gap:8px;font-size:12px;color:#78847a}
 .paste-delim .select{width:auto;height:30px}
 .paste-count{margin-top:10px}
 .paste-preview{overflow:auto;max-height:180px;border:1px solid var(--line);border-radius:8px}
 .paste-preview table{border-collapse:collapse;font-size:12px;min-width:100%}
 .paste-preview th,.paste-preview td{padding:5px 10px;text-align:left;border-bottom:1px solid #eeeee8;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
-.paste-preview th{background:#f8f7f3;font-size:10px;letter-spacing:.5px;color:#78847a;position:sticky;top:0}
+.paste-preview th{background:#f6f6f2;font-size:10px;letter-spacing:.5px;color:#78847a;position:sticky;top:0}
 .sheets-dialog{width:min(560px,100%)}
 .warn-banner{margin-top:12px}
 .paste-name{margin-top:12px}
 
 /* A chip dragged out of the Fields drawer: the same chip, lifted a little, held where you grabbed it */
 .drag-ghost.chip{transform:none;padding:0 6px 0 7px;width:auto;display:flex;align-items:center;gap:7px;height:36px;border:1px solid #e3b898;border-radius:10px;background:#fff;color:#657169;font-weight:400;text-transform:none;box-shadow:0 10px 26px #25352b45,0 2px 6px #25352b30;scale:1.04;transform-origin:var(--ox,30%) 50%;cursor:grabbing}
-.drag-ghost.chip.special{background:#fffaf5}
+.drag-ghost.chip.special{background:#fffaf6}
 
 /* The page itself never zooms (the viewport is fixed in index.html); this also stops a double-tap from zooming. The canvas has its own pinch and zoom controls. */
 html,body{touch-action:manipulation}
@@ -91,7 +91,7 @@ html,body{touch-action:manipulation}
 
 /* New project dialog */
 .new-dialog{width:min(560px,100%)}
-.size-summary{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:9px;background:#f4f6f1;border:1px solid var(--line);margin-bottom:12px}
+.size-summary{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:9px;background:#f6f6f2;border:1px solid var(--line);margin-bottom:12px}
 .size-summary strong{font:700 14px Manrope,sans-serif;color:#46564c}
 .size-summary small{font-size:11px;color:#78847a}
 .size-summary.custom strong{color:#b86e46}
@@ -107,7 +107,7 @@ html,body{touch-action:manipulation}
 .link-toggle.on{color:#b86e46}
 .link-toggle svg{background:#fff;border-radius:50%;padding:3px;box-sizing:content-box}
 .icon-toggle{width:44px;height:44px;display:grid;place-items:center;border:1px solid #e3e5de;border-radius:9px;background:#fff;color:#6f7d73}
-.new-size-preview{display:flex;flex-direction:column;align-items:center;gap:6px;background:#f4f6f1;border:1px solid var(--line);border-radius:10px;padding:8px 6px}
+.new-size-preview{display:flex;flex-direction:column;align-items:center;gap:6px;background:#f6f6f2;border:1px solid var(--line);border-radius:10px;padding:8px 6px}
 .new-size-preview{position:relative}.new-size-preview .shape{flex:1;display:grid;place-items:center;min-height:104px;padding-bottom:12px}
 .new-size-preview .shape>div{position:relative;display:grid;place-items:center;background:#fff;border:1.5px solid #d17c4b;border-radius:2px;box-shadow:0 2px 6px #28382d1f}
 .turn-button{width:32px;height:32px;border-radius:50%;border:1px solid #e3e5de;background:#fff;color:#d17c4b;display:grid;place-items:center;box-shadow:none}
@@ -163,7 +163,7 @@ html,body{touch-action:manipulation}
 
 /* Drawer buttons wear the drawer's own white and have no edge, so they read as part of the drawer strip */
 .drawer-toggle,.drawer-toggle[aria-pressed="true"]{background:#fff;border:0;box-shadow:none}
-.override-chip{position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;max-width:calc(100% - 120px);padding:3px 10px;border-radius:999px;background:#e6f2f0;border:1px solid #b4d6d1;color:#1f5c57;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.override-chip{position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;max-width:calc(100% - 120px);padding:3px 10px;border-radius:999px;background:#e6f2f0;border:1px solid #b4d6d1;color:#1f5c57;font-size:11px;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
 .override-chip strong{overflow:hidden;text-overflow:ellipsis}
 
 /* Numbers keep their digits: when a field is narrow, the unit is what gets cut off */
@@ -181,9 +181,9 @@ html,body{touch-action:manipulation}
 .stock-preview figcaption{display:flex;flex-direction:column;align-items:center;font-size:10px;color:#8f968d;line-height:1.35}
 .stock-preview figcaption strong{color:#4e5d53;font-size:11px}
 .stock-dialog .dialog-body{padding-top:8px}
-.stock-dialog .preset-option.current-stock{background:#f7f7f2}
+.stock-dialog .preset-option.current-stock{background:#f6f6f2}
 .stock-dialog .dialog-foot{flex:none}
-.stock-dialog .dialog-foot{justify-content:flex-end}.stock-dialog .dialog-foot .button{white-space:nowrap}.stock-dialog .preset-option.selected{background:#fceee3}
+.stock-dialog .dialog-foot{justify-content:flex-end}.stock-dialog .dialog-foot .button{white-space:nowrap}.stock-dialog .preset-option.selected{background:#fbefe4}
 
 /* The unit sits right against the number; the stepper stays at the far edge */
 .number-input{gap:0}
@@ -232,7 +232,7 @@ html,body{touch-action:manipulation}
 .card-rotate{position:absolute;z-index:4;top:-12px;right:-12px;width:24px;height:24px;border-radius:12px;border:2px solid #fff;background:#d77d4e;color:#fff;display:grid;place-items:center;padding:0;box-shadow:0 1px 4px #0004}
 
 .plan-steps{display:flex;flex-direction:column;gap:6px;margin:10px 0 8px}
-.plan-step{display:grid;grid-template-columns:18px 1fr 1fr auto auto;gap:4px;align-items:center}
+.plan-step{display:grid;gap:4px;align-items:center}
 .plan-step .select{height:30px;font-size:11px;padding:0 6px;min-width:0}
 .plan-num{font-size:10px;font-weight:700;color:#9aa198;text-align:center}
 .plan-move{display:flex;flex-direction:column}

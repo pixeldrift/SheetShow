@@ -4,7 +4,7 @@
   --top-pad:calc(env(safe-area-inset-top) + min(env(safe-area-inset-top), 1px) * 10);
   --bottom-pad:env(safe-area-inset-bottom);
   --ink:#27352f; --ink-2:#536157; --ink-3:#78847a; --ink-4:#9aa198;
-  --line:#e7e7e0; --line-2:#efeee9; --surface:#fff; --canvas:#f3f2ee;
+  --line:#e5e8e1; --line-2:#eeeee8; --surface:#fff; --canvas:#f4f3ef;
   --accent:#cf7949; --accent-ink:#b96d42; --accent-soft:#f8eee7; --accent-line:#e8c3aa;
   --danger:#b86e5c; --radius:7px;
   --left-w:188px; --right-w:252px;
