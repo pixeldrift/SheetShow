@@ -42,7 +42,6 @@
 }
 .viewport:active,.palette-grip:active,.layout-slot.arrangeable:active{cursor:grabbing}
 .paper{position:relative;z-index:2;background:#fff;box-shadow:0 8px 28px #28382d1c,0 1px 3px #28382d17}
-.paper.preview,.template-svg.clip,.layout-slot .template-thumb,.gallery-paper.rounded{overflow:hidden}
 .paper-content{position:absolute;left:0;top:0;transform-origin:0 0}
 .template-svg{display:block;overflow:visible}
 .canvas-object{cursor:move;touch-action:none}

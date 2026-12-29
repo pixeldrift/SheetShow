@@ -144,24 +144,6 @@
   flex:none;
   color:#a5aaa1;
 }
-.preset-option{
-  width:100%;
-  min-height:52px;
-  border:0;
-  border-bottom:1px solid #ecece6;
-  background:transparent;
-  padding:9px 4px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  text-align:left;
-}
-.preset-option>span{display:flex;flex-direction:column;gap:3px;min-width:0}
-.preset-option strong{font-size:12px;color:#4e5d53}
-.preset-option small{font-size:10px;color:#8f968d}
-.preset-option em{font-style:normal;font-size:10px;font-weight:600;color:#78847a;white-space:nowrap}
-.preset-option.current{background:#f6f6f2;padding:10px 9px;margin-bottom:4px;color:#79a487}
 .mode-options{display:flex;flex-direction:column;gap:7px}
 .mode-option{
   display:flex;
@@ -238,25 +220,6 @@ textarea.text-input{resize:vertical;min-height:60px}
 .code-preview strong{font-size:11px;color:#59685e}
 .code-preview code{font-size:11px;word-break:break-all;white-space:pre-wrap;max-height:4.5em;overflow:hidden}
 /*Button pin sizes*/
-.pin-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.pin-size{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:flex-end;
-  gap:2px;
-  min-height:64px;
-  padding:8px 2px 6px;
-  border:1px solid #d9dfd6;
-  border-radius:10px;
-  background:#fff;
-  color:#59685e;
-  font-family:inherit;
-  cursor:pointer;
-}
-.pin-size strong{font-size:12px;color:#34443d}
-.pin-size small{font-size:10px;color:#78847a}
-.pin-size.active{border-color:#d77d4e;background:#fdf8f4;color:#b86e46}
 /*The rulers stay in view: the drawers push the canvas aside, so the left ruler always sits at the drawer's right edge; the toggles stay clear of the rulers.*/
 .content-frame.rulers-on .drawer-toggle{top:28px}
 .content-frame.rulers-on .drawer-toggle.left{left:28px}

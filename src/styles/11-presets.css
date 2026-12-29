@@ -1,0 +1,203 @@
+/* Presets: the template gallery, new-design dialog, label stock browser and button pin sizes. Everything here is only about choosing a starting point. */
+.paper.preview,.template-svg.clip,.layout-slot .template-thumb,.gallery-paper.rounded{overflow:hidden}
+.preset-option{
+  width:100%;
+  min-height:52px;
+  border:0;
+  border-bottom:1px solid #ecece6;
+  background:transparent;
+  padding:9px 4px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  text-align:left;
+}
+.preset-option>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.preset-option strong{font-size:12px;color:#4e5d53}
+.preset-option small{font-size:10px;color:#8f968d}
+.preset-option em{font-style:normal;font-size:10px;font-weight:600;color:#78847a;white-space:nowrap}
+.preset-option.current{background:#f6f6f2;padding:10px 9px;margin-bottom:4px;color:#79a487}
+.pin-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.pin-size{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-end;
+  gap:2px;
+  min-height:64px;
+  padding:8px 2px 6px;
+  border:1px solid #d9dfd6;
+  border-radius:10px;
+  background:#fff;
+  color:#59685e;
+  font-family:inherit;
+  cursor:pointer;
+}
+.pin-size strong{font-size:12px;color:#34443d}
+.pin-size small{font-size:10px;color:#78847a}
+.pin-size.active{border-color:#d77d4e;background:#fdf8f4;color:#b86e46}
+.match-preview>div:last-child,.stock-status div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gallery-dialog{width:min(980px,100%);max-height:min(780px,calc(100dvh - 32px))}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;padding-bottom:6px}
+.gallery-card{
+  display:flex;
+  flex-direction:column;
+  border:1px solid #e3e5de;
+  border-radius:12px;
+  overflow:hidden;
+  background:#fff;
+  transition:box-shadow .12s,border-color .12s;
+}
+.gallery-thumb{display:flex;gap:10px;align-items:center;justify-content:center;padding:10px 14px;background:#f1f1ec;min-height:110px;cursor:pointer}
+.gallery-shot{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.gallery-shot figcaption{font-size:10px;font-weight:700;color:#7d8a80;letter-spacing:.3px}
+.gallery-paper{width:100%;background:#fff;box-shadow:0 4px 14px #28382d26,0 1px 2px #28382d1a;line-height:0}
+.gallery-paper svg{width:100%;height:auto;display:block}
+.gallery-info{display:flex;flex-direction:column;gap:6px;padding:14px;flex:1}
+.gallery-info h3{font:700 14px Manrope,sans-serif;color:#3f5047}
+.gallery-info p{font-size:12px;line-height:1.5;color:#78847a;flex:1}
+.gallery-info small,.snap-menu label small{font-size:10px;color:#9aa198}
+.gallery-info .button{margin-top:6px;justify-content:center}
+.gallery-paper.round{border-radius:50%}
+.library-tools .library-search,.new-folder-form .property-input{flex:1;min-width:140px}
+.new-folder{flex:none;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.new-folder[aria-pressed="true"]{background:#fdf4ec;border-color:#e28b55;color:#8a5430}
+.new-folder-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stock-status{display:flex;gap:9px;align-items:flex-start;padding:10px;border-radius:8px;background:#f6f6f2;color:#78847a;margin-bottom:2px}
+.stock-status.matched{background:#eef5ee;color:#4c7a58}
+.stock-status svg{flex:none;margin-top:2px}
+.stock-status strong{font-size:12px;color:#4c5a51}
+.stock-status small{font-size:10px;line-height:1.45}
+.preset-option.selected{background:#eef5ee}
+.sheets-dialog,.new-dialog{width:min(560px,100%)}
+.size-summary{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  padding:10px 12px;
+  border-radius:9px;
+  background:#f6f6f2;
+  border:1px solid var(--line);
+  margin-bottom:12px;
+}
+.size-summary strong{font:700 14px Manrope,sans-serif;color:#46564c}
+.size-summary small{font-size:11px;color:#78847a}
+.size-summary.custom strong,.link-toggle.on{color:#b86e46}
+.new-name{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.new-dialog .size-summary{background:none;border:0;box-shadow:none;border-radius:0;padding:0 2px;margin:0 0 12px}
+.new-dialog .size-summary strong{font-size:12px;font-weight:700;color:#78847a}
+.new-dialog .size-summary small{font-size:11px;color:#9aa198}
+.new-name span{font-size:10px;font-weight:700;letter-spacing:.4px;color:#8f968d;text-transform:uppercase}
+.new-name input{
+  height:50px;
+  padding:0 14px;
+  border:1.5px solid #d9dccf;
+  border-radius:10px;
+  font:800 19px Manrope,sans-serif;
+  color:#3f5047;
+  background:#fff;
+}
+.new-size{display:grid;grid-template-columns:minmax(0,1fr) 44px 104px;gap:6px;align-items:stretch;margin-bottom:10px}
+.new-size-fields{display:flex;flex-direction:column;gap:8px;align-self:start}
+.new-size-link{position:relative;align-self:start;height:122px}
+.new-size-link .bracket{
+  position:absolute;
+  left:12px;
+  right:22px;
+  top:35px;
+  bottom:27px;
+  border:1.5px solid #d17c4b;
+  border-left:0;
+  border-radius:0 6px 6px 0;
+}
+.new-size-preview{
+  padding:8px 6px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:#f6f6f2;
+  gap:6px;
+  align-items:center;
+  flex-direction:column;
+  display:flex;
+  position:relative;
+}
+.new-size-preview .shape{flex:1;display:grid;place-items:center;min-height:104px;padding-bottom:12px}
+.new-size-preview .shape>div{
+  position:relative;
+  display:grid;
+  place-items:center;
+  background:#fff;
+  border:1.5px solid #d17c4b;
+  border-radius:2px;
+  box-shadow:0 2px 6px #28382d1f;
+}
+.turn-button{
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  border:1px solid #e3e5de;
+  background:#fff;
+  color:#d17c4b;
+  display:grid;
+  place-items:center;
+  box-shadow:none;
+}
+.new-size-preview .orientation{position:absolute;bottom:8px}
+.new-size-preview small{font-size:10px;color:#8f968d}
+.new-dialog .dialog-foot{flex-wrap:nowrap}
+.new-dialog .dialog-foot .button{flex:1 1 0;white-space:nowrap}
+.new-group{margin:16px 0 8px;font-size:10px;letter-spacing:.8px;color:#9aa198;font-weight:700;display:flex;justify-content:space-between}
+.paper-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.paper-chip{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:1px;
+  align-items:flex-start;
+  padding:8px 10px;
+  border:1px solid #e3e5de;
+  border-radius:9px;
+  background:#fff;
+  text-align:left;
+  color:#59685e;
+}
+.paper-chip strong{font-size:12px}
+.paper-chip small{font-size:10px;color:#9aa198}
+.paper-chip svg{position:absolute;top:8px;right:8px;color:#b86e46}
+.paper-chip.selected{background:#d77d4e;border-color:#d77d4e;color:#fff}
+.paper-chip.selected small,.paper-chip.selected svg{color:#fff}
+.stock-list{display:flex;flex-direction:column;margin-top:8px;max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:9px}
+.stock-browse{width:100%;margin-top:8px;justify-content:center}
+.stock-dialog .field-search{margin-bottom:6px}
+.preset-option>.preset-main{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.preset-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.stock-dialog{min-width:0;width:min(380px,100%);max-height:min(720px,calc(100dvh - 32px))}
+.stock-dialog .dialog-head{padding-bottom:8px}
+.stock-preview{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px 10px;flex:none;border-bottom:1px solid var(--line)}
+.stock-preview figure{
+  margin:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-end;
+  gap:6px;
+  background:#f6f6f2;
+  border-radius:9px;
+  padding:10px 6px 8px;
+  min-height:120px;
+}
+.stock-preview figcaption{display:flex;flex-direction:column;align-items:center;font-size:10px;color:#8f968d;line-height:1.35}
+.stock-preview figcaption strong{color:#4e5d53;font-size:11px}
+.stock-dialog .dialog-body{padding-top:8px}
+.stock-dialog .preset-option.current-stock{background:#f6f6f2}
+.stock-dialog .dialog-foot{flex:none;justify-content:flex-end}
+.stock-dialog .dialog-foot .button,.menu button[disabled] span{white-space:nowrap}
+.stock-dialog .preset-option.selected{background:#fbefe4}
+@media(hover:hover) and (pointer:fine){
+  button.preset-option:hover,.menu button:hover,.drawer-table tbody tr:hover td{background:#f8f3ed}
+  .gallery-card:hover{border-color:#e4b99e;box-shadow:0 6px 22px #28382d1a}
+}
+@media(max-width:620px){
+  .pin-grid{grid-template-columns:repeat(3,1fr)}
+}

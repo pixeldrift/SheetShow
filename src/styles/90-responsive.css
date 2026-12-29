@@ -1,4 +1,4 @@
-/* Everything that depends on the device: pointer type, width, motion. One block per query, widest first, so a narrower rule always wins. */
+/*Everything that depends on the device: pointer type, width, motion. One block per query, widest first, so a narrower rule always wins.*/
 @media(min-width:851px){
   .preview-jump{min-height:26px;min-width:0}
   .preview-jump-text{display:inline}
@@ -18,7 +18,6 @@
   .canvas-object:hover .hover-outline{opacity:.55}
   .field-row:hover,.font-row:hover,.wide-icon:hover{background:#f8f3ed;color:#b86e46}
   .layer-row:hover{background:#f6f6f2}
-  button.preset-option:hover,.menu button:hover,.drawer-table tbody tr:hover td{background:#f8f3ed}
   .title-input:hover{border-color:#e5e8e1}
   .icon-row button:hover{background:#f8f3ed;color:#b86e46}
   .rotation-row button:hover{background:#f8f3ed;color:#b86e46}
@@ -28,7 +27,6 @@
   .field-chip:hover{border-color:#d69a77;color:#b86e46;background:#fdf8f4}
   .variant-chip:hover:not(.active){background:#f1f1ec}
   .nudge:hover:not(:disabled){background:#f8f3ed;color:#b86e46;border-color:#e4b99e}
-  .gallery-card:hover{border-color:#e4b99e;box-shadow:0 6px 22px #28382d1a}
   .drawer-table tbody tr.current:hover td{background:#fbeadb}
   .record-peek:hover{background:#f8f3ed}
 }
@@ -96,7 +94,6 @@
   .edit-bar .tool-button{width:31px}
   .canvas-caption{top:14px;font-size:8px;gap:6px}
   .code-choices{grid-template-columns:1fr}
-  .pin-grid{grid-template-columns:repeat(3,1fr)}
   .title-input{width:110px}
   .map-header{display:none}
   .map-row{grid-template-columns:1fr}

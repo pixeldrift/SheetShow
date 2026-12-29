@@ -170,7 +170,6 @@ th.drop-after::after{z-index:3;background:var(--accent);width:3px;bottom:0;top:0
   position:sticky;
   top:0;
 }
-.sheets-dialog,.new-dialog{width:min(560px,100%)}
 .warn-banner{margin-top:12px}
 /*A chip dragged out of the Fields drawer: the same chip, lifted a little, held where you grabbed it*/
 .drag-ghost.chip{
@@ -262,46 +261,6 @@ body{
   .tabs-heading .head-tab{padding:0 6px;gap:4px}
 }
 /*New project dialog*/
-.size-summary{
-  display:flex;
-  flex-direction:column;
-  gap:2px;
-  padding:10px 12px;
-  border-radius:9px;
-  background:#f6f6f2;
-  border:1px solid var(--line);
-  margin-bottom:12px;
-}
-.size-summary strong{font:700 14px Manrope,sans-serif;color:#46564c}
-.size-summary small{font-size:11px;color:#78847a}
-.size-summary.custom strong,.link-toggle.on{color:#b86e46}
-.new-name{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
-.new-dialog .size-summary{background:none;border:0;box-shadow:none;border-radius:0;padding:0 2px;margin:0 0 12px}
-.new-dialog .size-summary strong{font-size:12px;font-weight:700;color:#78847a}
-.new-dialog .size-summary small{font-size:11px;color:#9aa198}
-.new-name span{font-size:10px;font-weight:700;letter-spacing:.4px;color:#8f968d;text-transform:uppercase}
-.new-name input{
-  height:50px;
-  padding:0 14px;
-  border:1.5px solid #d9dccf;
-  border-radius:10px;
-  font:800 19px Manrope,sans-serif;
-  color:#3f5047;
-  background:#fff;
-}
-.new-size{display:grid;grid-template-columns:minmax(0,1fr) 44px 104px;gap:6px;align-items:stretch;margin-bottom:10px}
-.new-size-fields{display:flex;flex-direction:column;gap:8px;align-self:start}
-.new-size-link{position:relative;align-self:start;height:122px}
-.new-size-link .bracket{
-  position:absolute;
-  left:12px;
-  right:22px;
-  top:35px;
-  bottom:27px;
-  border:1.5px solid #d17c4b;
-  border-left:0;
-  border-radius:0 6px 6px 0;
-}
 .link-toggle{
   position:absolute;
   right:0;
@@ -316,63 +275,6 @@ body{
   color:#9aa198;
 }
 .link-toggle svg{background:#fff;border-radius:50%;padding:3px;box-sizing:content-box}
-.new-size-preview{
-  padding:8px 6px;
-  border-radius:10px;
-  border:1px solid var(--line);
-  background:#f6f6f2;
-  gap:6px;
-  align-items:center;
-  flex-direction:column;
-  display:flex;
-  position:relative;
-}
-.new-size-preview .shape{flex:1;display:grid;place-items:center;min-height:104px;padding-bottom:12px}
-.new-size-preview .shape>div{
-  position:relative;
-  display:grid;
-  place-items:center;
-  background:#fff;
-  border:1.5px solid #d17c4b;
-  border-radius:2px;
-  box-shadow:0 2px 6px #28382d1f;
-}
-.turn-button{
-  width:32px;
-  height:32px;
-  border-radius:50%;
-  border:1px solid #e3e5de;
-  background:#fff;
-  color:#d17c4b;
-  display:grid;
-  place-items:center;
-  box-shadow:none;
-}
-.new-size-preview .orientation{position:absolute;bottom:8px}
-.new-size-preview small{font-size:10px;color:#8f968d}
-.new-dialog .dialog-foot{flex-wrap:nowrap}
-.new-dialog .dialog-foot .button{flex:1 1 0;white-space:nowrap}
-.new-group{margin:16px 0 8px;font-size:10px;letter-spacing:.8px;color:#9aa198;font-weight:700;display:flex;justify-content:space-between}
-.paper-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
-.paper-chip{
-  position:relative;
-  display:flex;
-  flex-direction:column;
-  gap:1px;
-  align-items:flex-start;
-  padding:8px 10px;
-  border:1px solid #e3e5de;
-  border-radius:9px;
-  background:#fff;
-  text-align:left;
-  color:#59685e;
-}
-.paper-chip strong{font-size:12px}
-.paper-chip small{font-size:10px;color:#9aa198}
-.paper-chip svg{position:absolute;top:8px;right:8px;color:#b86e46}
-.paper-chip.selected{background:#d77d4e;border-color:#d77d4e;color:#fff}
-.paper-chip.selected small,.paper-chip.selected svg{color:#fff}
-.stock-list{display:flex;flex-direction:column;margin-top:8px;max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:9px}
 .drawer-toggle.left{left:16px;border-left:0;border-radius:0 8px 8px 0}
 .drawer-toggle.right{right:16px;border-right:0;border-radius:8px 0 0 8px}
 .layer-rename{
@@ -440,8 +342,6 @@ body{
 .section-chevron{transition:transform .15s;flex:0 0 auto}
 .property-section.folded .section-chevron{transform:rotate(-90deg)}
 .property-section.folded{padding-bottom:4px}
-.stock-browse{width:100%;margin-top:8px;justify-content:center}
-.stock-dialog .field-search{margin-bottom:6px}
 /*Drawer buttons wear the drawer's own white and have no edge, so they read as part of the drawer strip*/
 .override-chip{
   position:absolute;
@@ -466,8 +366,6 @@ body{
 }
 .override-chip strong{overflow:hidden;text-overflow:ellipsis}
 /*Numbers keep their digits: when a field is narrow, the unit is what gets cut off*/
-.preset-option>.preset-main{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
-.preset-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 /*Avery dialog: narrow, a to-scale preview on top, scrolling list, buttons pinned below*/
 .dialog-scrim{
   padding:16px;
@@ -479,28 +377,6 @@ body{
   position:fixed;
   grid-template-columns:minmax(0,1fr);
 }
-.stock-dialog{min-width:0;width:min(380px,100%);max-height:min(720px,calc(100dvh - 32px))}
-.stock-dialog .dialog-head{padding-bottom:8px}
-.stock-preview{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px 10px;flex:none;border-bottom:1px solid var(--line)}
-.stock-preview figure{
-  margin:0;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:flex-end;
-  gap:6px;
-  background:#f6f6f2;
-  border-radius:9px;
-  padding:10px 6px 8px;
-  min-height:120px;
-}
-.stock-preview figcaption{display:flex;flex-direction:column;align-items:center;font-size:10px;color:#8f968d;line-height:1.35}
-.stock-preview figcaption strong{color:#4e5d53;font-size:11px}
-.stock-dialog .dialog-body{padding-top:8px}
-.stock-dialog .preset-option.current-stock{background:#f6f6f2}
-.stock-dialog .dialog-foot{flex:none;justify-content:flex-end}
-.stock-dialog .dialog-foot .button,.menu button[disabled] span{white-space:nowrap}
-.stock-dialog .preset-option.selected{background:#fbefe4}
 /*The unit sits right against the number; the stepper stays at the far edge*/
 .number-input{
   padding:0 8px;

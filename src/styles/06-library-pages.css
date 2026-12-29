@@ -116,7 +116,6 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .chip-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .field-chip{border:1px solid #e3e5de;background:#fff;border-radius:999px;padding:3px 9px;font-size:10px;color:#6c796f;text-transform:capitalize}
 .match-preview{display:flex;align-items:center;gap:10px;margin-top:12px;padding:8px 10px;border-radius:8px;font-size:11px}
-.match-preview>div:last-child,.stock-status div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .match-preview small{font-size:10px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .match-preview.ok{background:#eef5ee;color:#4c7a58}
 .match-preview.warn{background:#fff5e6;color:#a2661d}
@@ -304,30 +303,8 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .step-chip.active{background:var(--accent-soft);border-color:#efd6c5;color:#b86e46}
 .calib{display:block}
 /*── Template gallery ────────────────────────────────────────────────────*/
-.gallery-dialog{width:min(980px,100%);max-height:min(780px,calc(100dvh - 32px))}
-.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;padding-bottom:6px}
-.gallery-card{
-  display:flex;
-  flex-direction:column;
-  border:1px solid #e3e5de;
-  border-radius:12px;
-  overflow:hidden;
-  background:#fff;
-  transition:box-shadow .12s,border-color .12s;
-}
-.gallery-thumb{display:flex;gap:10px;align-items:center;justify-content:center;padding:10px 14px;background:#f1f1ec;min-height:110px;cursor:pointer}
-.gallery-shot{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
-.gallery-shot figcaption{font-size:10px;font-weight:700;color:#7d8a80;letter-spacing:.3px}
-.gallery-paper{width:100%;background:#fff;box-shadow:0 4px 14px #28382d26,0 1px 2px #28382d1a;line-height:0}
-.gallery-paper svg{width:100%;height:auto;display:block}
-.gallery-info{display:flex;flex-direction:column;gap:6px;padding:14px;flex:1}
-.gallery-info h3{font:700 14px Manrope,sans-serif;color:#3f5047}
-.gallery-info p{font-size:12px;line-height:1.5;color:#78847a;flex:1}
-.gallery-info small,.snap-menu label small{font-size:10px;color:#9aa198}
-.gallery-info .button{margin-top:6px;justify-content:center}
 .layout-slot.round,.paper.round{border-radius:50%}
 .layout-slot.round .template-thumb{overflow:visible}
-.gallery-paper.round{border-radius:50%}
 .variant-bar .chips{display:flex;gap:4px}
 .variant-bar .drop{display:none;position:relative}
 .variant-bar .drop-button{display:inline-flex;align-items:center;gap:4px;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
@@ -382,7 +359,6 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .library-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px 12px}
 .library-body .thumb-grid{grid-template-columns:repeat(auto-fill,minmax(var(--thumb,108px),1fr))}
 .library-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.library-tools .library-search,.new-folder-form .property-input{flex:1;min-width:140px}
 .library-body.dragging .library-scroll{outline:2px dashed #d69a77;outline-offset:-6px;background:#fbefe4}
 .library-drop-hint{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-weight:700;color:#8a5430;background:#fdf4ecb8}
 .thumb-edit{
@@ -502,9 +478,6 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .tree-thumb img{width:100%;height:100%;object-fit:contain;display:block}
 .thumb-edit.inline,.thumb-remove.inline{position:static;display:grid;flex:none;width:32px;height:32px}
 .library-sort{width:auto;min-height:36px;flex:none}
-.new-folder{flex:none;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff}
-.new-folder[aria-pressed="true"]{background:#fdf4ec;border-color:#e28b55;color:#8a5430}
-.new-folder-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .folder-wrap{position:relative;min-width:0}
 .thumb-remove.show{display:grid}
 .tree-list li,.add-group{display:flex;align-items:center}

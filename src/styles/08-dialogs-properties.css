@@ -64,12 +64,6 @@ kbd,.help-body kbd{
 .topbar-divider{width:1px;height:26px;background:#d9dfd6;flex:none;margin:0 -8px}
 .topbar-center{height:100%;min-width:0;flex:1;align-items:center;display:flex;gap:22px}
 /*── Label stock status ──────────────────────────────────────────────────*/
-.stock-status{display:flex;gap:9px;align-items:flex-start;padding:10px;border-radius:8px;background:#f6f6f2;color:#78847a;margin-bottom:2px}
-.stock-status.matched{background:#eef5ee;color:#4c7a58}
-.stock-status svg{flex:none;margin-top:2px}
-.stock-status strong{font-size:12px;color:#4c5a51}
-.stock-status small{font-size:10px;line-height:1.45}
-.preset-option.selected{background:#eef5ee}
 /*── Record bar preview + records drawer ─────────────────────────────────*/
 .record-peek{
   flex:1;
