@@ -14,14 +14,14 @@
   gap:24px;
 }
 .brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
-.brand-name{font:800 19px Manrope,sans-serif;letter-spacing:-.8px;color:#293830;line-height:1}
-.brand-name>span{color:#cf7949}
-.brand-name small{display:block;font:600 8px 'DM Sans',sans-serif;letter-spacing:1.15px;color:#9b9d91;margin-top:5px}
+.brand-name{font:800 19px Manrope,sans-serif;letter-spacing:-.8px;color:var(--ink);line-height:1}
+.brand-name>span{color:var(--accent)}
+.brand-name small{display:block;font:600 8px 'DM Sans',sans-serif;letter-spacing:1.15px;color:var(--ink-3);margin-top:5px}
 .workspace-tabs{height:100%;display:flex;gap:4px}
 .workspace-tabs button{
   border:0;
   background:transparent;
-  color:#858d86;
+  color:var(--ink-3);
   padding:0 14px;
   font-size:12px;
   font-weight:600;
@@ -31,7 +31,7 @@
   border-bottom:2px solid transparent;
   margin-bottom:-1px;
 }
-.workspace-tabs button.active{color:var(--accent-ink);border-bottom-color:#d47f4e}
+.workspace-tabs button.active{color:var(--accent-ink);border-bottom-color:var(--accent)}
 .template-tab-icon{
   flex:none;
   stroke-linejoin:round;
@@ -56,7 +56,7 @@
 }
 .top-actions,.record-controls{display:flex;align-items:center;gap:8px}
 .button{
-  border:1px solid #e3e5de;
+  border:1px solid var(--line);
   border-radius:var(--radius);
   padding:0 14px;
   height:34px;
@@ -65,7 +65,7 @@
   gap:7px;
   font-size:12px;
   font-weight:600;
-  background:#fff;
+  background:var(--surface);
 }
-.button-primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 4px #cf794933}
-.icon-button{border-radius:var(--radius);place-items:center;display:grid;color:#78847a;background:transparent;border:0;width:34px;height:34px}
+.button-primary{background:var(--accent);border-color:var(--accent);color:var(--surface);box-shadow:0 2px 4px rgb(var(--accent-rgb) / 20%)}
+.icon-button{border-radius:var(--radius);place-items:center;display:grid;color:var(--ink-3);background:transparent;border:0;width:34px;height:34px}

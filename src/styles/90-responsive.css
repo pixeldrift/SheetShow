@@ -4,31 +4,31 @@
   .preview-jump-text{display:inline}
 }
 @media(hover:hover){
-  .crumb:not(:disabled):hover{background:#f1efe9}
-  .folder-card:hover{border-color:#d69a77;background:#fdf4ec}
-  .tree-row:hover{background:#f8f3ed}
-  .drawer-sliver:hover{background:#fffaf6}
+  .crumb:not(:disabled):hover{background:var(--line-2)}
+  .folder-card:hover{border-color:var(--accent-edge);background:var(--accent-wash)}
+  .tree-row:hover{background:var(--accent-wash)}
+  .drawer-sliver:hover{background:var(--accent-wash)}
   .drawer-sliver:hover .sliver-pill{background:var(--accent) !important}
 }
 @media(hover:hover) and (pointer:fine){
-  .workspace-tabs button:hover{color:#40534a}
-  .button-primary:hover{background:#bb693d}
-  .icon-button:hover,.tool-button:hover:not(:disabled),.mini-button:hover{background:#f1f1ec;color:#40534a}
-  .zoom-percent:hover{background:#f3efe6;color:var(--accent-ink)}
+  .workspace-tabs button:hover{color:var(--ink-2)}
+  .button-primary:hover{background:var(--accent-ink)}
+  .icon-button:hover,.tool-button:hover:not(:disabled),.mini-button:hover{background:var(--line-2);color:var(--ink-2)}
+  .zoom-percent:hover{background:var(--accent-soft);color:var(--accent-ink)}
   .canvas-object:hover .hover-outline{opacity:.55}
-  .field-row:hover,.font-row:hover,.wide-icon:hover{background:#f8f3ed;color:#b86e46}
-  .layer-row:hover{background:#f6f6f2}
-  .title-input:hover{border-color:#e5e8e1}
-  .icon-row button:hover{background:#f8f3ed;color:#b86e46}
-  .rotation-row button:hover{background:#f8f3ed;color:#b86e46}
-  .dropzone:hover{background:#fbefe4;border-color:#d69a77}
-  .thumb:not(:disabled):hover{border-color:#d69a77;box-shadow:0 0 0 2px #f1d3bf}
+  .field-row:hover,.font-row:hover,.wide-icon:hover{background:var(--accent-wash);color:var(--accent-ink)}
+  .layer-row:hover{background:var(--panel)}
+  .title-input:hover{border-color:var(--line)}
+  .icon-row button:hover{background:var(--accent-wash);color:var(--accent-ink)}
+  .rotation-row button:hover{background:var(--accent-wash);color:var(--accent-ink)}
+  .dropzone:hover{background:var(--accent-soft);border-color:var(--accent-edge)}
+  .thumb:not(:disabled):hover{border-color:var(--accent-edge);box-shadow:0 0 0 2px var(--tk-cond-mid)}
   .thumb-card:hover .thumb-remove{display:grid}
-  .field-chip:hover{border-color:#d69a77;color:#b86e46;background:#fdf8f4}
-  .variant-chip:hover:not(.active){background:#f1f1ec}
-  .nudge:hover:not(:disabled){background:#f8f3ed;color:#b86e46;border-color:#e4b99e}
-  .drawer-table tbody tr.current:hover td{background:#fbeadb}
-  .record-peek:hover{background:#f8f3ed}
+  .field-chip:hover{border-color:var(--accent-edge);color:var(--accent-ink);background:var(--accent-wash)}
+  .variant-chip:hover:not(.active){background:var(--line-2)}
+  .nudge:hover:not(:disabled){background:var(--accent-wash);color:var(--accent-ink);border-color:var(--accent-line)}
+  .drawer-table tbody tr.current:hover td{background:var(--tk-cond-soft)}
+  .record-peek:hover{background:var(--accent-wash)}
 }
 @media(min-width:1000px) and (hover:hover) and (pointer:fine){
   .canvas-toolbar{height:60px;gap:6px}
@@ -44,8 +44,16 @@
     padding:0 6px;
     border-radius:8px;
   }
-  .canvas-toolbar .labeled .tb-label{display:block;font-size:10px;line-height:1;font-weight:600;color:#78847a;letter-spacing:.1px;white-space:nowrap}
-  .canvas-toolbar .labeled[aria-pressed="true"] .tb-label{color:#bd7147}
+  .canvas-toolbar .labeled .tb-label{
+    display:block;
+    font-size:10px;
+    line-height:1;
+    font-weight:600;
+    color:var(--ink-3);
+    letter-spacing:.1px;
+    white-space:nowrap;
+  }
+  .canvas-toolbar .labeled[aria-pressed="true"] .tb-label{color:var(--accent-ink)}
   .canvas-toolbar .labeled .spark{top:2px;right:6px}
   .canvas-toolbar .split-tool{display:flex;align-items:center}
   .canvas-toolbar .split-caret{height:48px}
@@ -69,7 +77,7 @@
 @media(max-width:850px){
   .drawer-slot.left{left:0}
   .drawer-slot.right{right:0}
-  .drawer-slot.open{box-shadow:0 4px 24px #1c2b2030}
+  .drawer-slot.open{box-shadow:var(--shadow-3)}
   :root{--left-w:clamp(168px,50vw,188px);--right-w:clamp(184px,50vw,252px)}
   .title-input,.save-dot{display:none}
   .topbar{gap:12px;padding:0 12px}
