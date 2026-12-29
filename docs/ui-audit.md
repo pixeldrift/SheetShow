@@ -21,11 +21,27 @@ Measured on the style sheets in `src/styles/` with scripts that read the CSS. Th
 ## The palette (`01-tokens.css`)
 
 - **Neutrals** (a faintly green gray): `--ink`, `--ink-2`, `--ink-3`, `--ink-4`, `--line-strong`, `--line`, `--line-2`, `--panel`, `--canvas`, `--surface`.
-- **Accent** (burnt orange): `--accent`, `--accent-ink`, `--accent-deep`, `--accent-edge`, `--accent-line`, `--accent-soft`, `--accent-wash`, and `--amber` for badges that ask for attention.
+- **Accent** (burnt orange): `--accent`, `--accent-ink`, `--accent-deep`, `--accent-edge`, `--accent-line`, `--accent-soft`, `--accent-wash`.
+- **Data** (slate blue): `--data`, `--data-ink`, `--data-mid`, `--data-line`, `--data-soft`.
+- **Amber** `--amber` and **guide pink** `--guide` (smart guides only).
 - **Teal** (override mode): `--teal`, `--teal-ink`, `--teal-line`, `--teal-soft`.
 - **Status**: `--danger`, `--danger-soft`, `--ok`, `--ok-mid`, `--ok-line`, `--ok-soft`.
 - **Channels** for transparent tints and shadows: `--ink-rgb`, `--accent-rgb`, `--teal-rgb`, used as `rgb(var(--ink-rgb) / 12%)`.
 - **Token editor** syntax colors (`--tk-*`) are a separate small set on purpose: field green, condition orange, string blue.
+
+### What each color means
+
+| Color | Means | Use it for | Never for |
+|---|---|---|---|
+| Gray-green neutrals | Structure | Text, borders, panels, resting icons, hover fills | Emphasis |
+| Orange | Where you are, what to do next | The primary button, current tab, selection, keyboard focus, drop targets | Decoration, hover fills, informational labels |
+| Blue | Data | Fields, linked objects, the data source, `{{field}}` tokens, the Data tab | Buttons, selection |
+| Green | Good news | Saved, matched, loaded, success messages | Data, selection, active states |
+| Teal | One record only | Override mode | Anything else |
+| Amber | Needs attention | Warnings | |
+| Red | Problem or destructive | Errors, delete | |
+
+Hover fills are neutral (`--panel`); only fields hover blue.
 
 The interface itself needs about a dozen of these (the neutrals and the accent); the rest are states.
 

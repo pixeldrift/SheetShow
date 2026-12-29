@@ -17,7 +17,7 @@
 .preset-option strong{font-size:var(--fs-3);color:var(--ink-2)}
 .preset-option small{font-size:var(--fs-1);color:var(--ink-3)}
 .preset-option em{font-style:normal;font-size:var(--fs-1);font-weight:600;color:var(--ink-3);white-space:nowrap}
-.preset-option.current{background:var(--panel);padding:var(--s-5) var(--s-4);margin-bottom:var(--s-2);color:var(--ok-mid)}
+.preset-option.current{background:var(--panel);padding:var(--s-5) var(--s-4);margin-bottom:var(--s-2);color:var(--accent)}
 .pin-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s-3)}
 .pin-size{
   display:flex;
@@ -87,7 +87,7 @@
 .stock-status svg{flex:none;margin-top:var(--s-1)}
 .stock-status strong{font-size:var(--fs-3);color:var(--ink-2)}
 .stock-status small{font-size:var(--fs-1);line-height:1.45}
-.preset-option.selected{background:var(--ok-soft)}
+.preset-option.selected{background:var(--accent-soft)}
 .sheets-dialog,.new-dialog{width:min(560px,100%)}
 .size-summary{
   display:flex;

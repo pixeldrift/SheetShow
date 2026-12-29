@@ -5,30 +5,31 @@
 }
 @media(hover:hover){
   .crumb:not(:disabled):hover{background:var(--line-2)}
-  .folder-card:hover{border-color:var(--accent-edge);background:var(--accent-wash)}
-  .tree-row:hover{background:var(--accent-wash)}
-  .drawer-sliver:hover{background:var(--accent-wash)}
-  .drawer-sliver:hover .sliver-pill{background:var(--accent) !important}
+  .folder-card:hover{border-color:var(--line-strong);background:var(--panel)}
+  .tree-row:hover{background:var(--panel)}
+  .drawer-sliver:hover{background:var(--panel)}
+  .drawer-sliver:hover .sliver-pill{background:var(--ink-3) !important}
 }
 @media(hover:hover) and (pointer:fine){
   .workspace-tabs button:hover{color:var(--ink-2)}
   .button-primary:hover{background:var(--accent-ink)}
   .icon-button:hover,.tool-button:hover:not(:disabled),.mini-button:hover{background:var(--line-2);color:var(--ink-2)}
-  .zoom-percent:hover{background:var(--accent-soft);color:var(--accent-ink)}
+  .zoom-percent:hover{background:var(--line-2);color:var(--ink)}
   .canvas-object:hover .hover-outline{opacity:.55}
-  .field-row:hover,.font-row:hover,.wide-icon:hover{background:var(--accent-wash);color:var(--accent-ink)}
+  .field-row:hover{background:var(--data-soft);color:var(--data-ink)}
+  .font-row:hover,.wide-icon:hover{background:var(--panel);color:var(--ink)}
   .layer-row:hover{background:var(--panel)}
   .title-input:hover{border-color:var(--line)}
-  .icon-row button:hover{background:var(--accent-wash);color:var(--accent-ink)}
-  .rotation-row button:hover{background:var(--accent-wash);color:var(--accent-ink)}
+  .icon-row button:hover{background:var(--panel);color:var(--ink)}
+  .rotation-row button:hover{background:var(--panel);color:var(--ink)}
   .dropzone:hover{background:var(--accent-soft);border-color:var(--accent-edge)}
-  .thumb:not(:disabled):hover{border-color:var(--accent-edge);box-shadow:0 0 0 2px var(--tk-cond-mid)}
+  .thumb:not(:disabled):hover{border-color:var(--line-strong);box-shadow:var(--shadow-2)}
   .thumb-card:hover .thumb-remove{display:grid}
-  .field-chip:hover{border-color:var(--accent-edge);color:var(--accent-ink);background:var(--accent-wash)}
+  .field-chip:hover{border-color:var(--data-line);color:var(--data-ink);background:var(--data-soft)}
   .variant-chip:hover:not(.active){background:var(--line-2)}
-  .nudge:hover:not(:disabled){background:var(--accent-wash);color:var(--accent-ink);border-color:var(--accent-line)}
+  .nudge:hover:not(:disabled){background:var(--panel);color:var(--ink);border-color:var(--line-strong)}
   .drawer-table tbody tr.current:hover td{background:var(--tk-cond-soft)}
-  .record-peek:hover{background:var(--accent-wash)}
+  .record-peek:hover{background:var(--panel)}
 }
 @media(min-width:1000px) and (hover:hover) and (pointer:fine){
   .canvas-toolbar{height:60px;gap:var(--s-3)}

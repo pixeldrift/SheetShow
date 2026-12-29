@@ -541,9 +541,9 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         const b = 22 / zoom; // link badge on the top-right corner
         return (
           <g transform={`translate(${target.x * PX_PER_IN} ${target.y * PX_PER_IN})${target.rotation ? ` rotate(${target.rotation} ${w / 2} ${h / 2})` : ""}`} pointerEvents="none">
-            <rect width={w} height={h} fill={UI.accentTint} stroke={UI.accent} strokeWidth={2.5 / zoom} rx={3 / zoom} />
+            <rect width={w} height={h} fill={UI.dataTint} stroke={UI.data} strokeWidth={2.5 / zoom} rx={3 / zoom} />
             <g transform={`translate(${w - b * 0.6} ${-b * 0.6}) scale(${b / 24})`}>
-              <circle cx="12" cy="12" r="13" fill={UI.accent} stroke={DESIGN.white} strokeWidth="2" />
+              <circle cx="12" cy="12" r="13" fill={UI.data} stroke={DESIGN.white} strokeWidth="2" />
               <g fill="none" stroke={DESIGN.white} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" transform="translate(3.5 3.5) scale(.71)"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></g>
             </g>
           </g>

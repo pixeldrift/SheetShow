@@ -32,6 +32,7 @@
   margin-bottom:-1px;
 }
 .workspace-tabs button.active{color:var(--accent-ink);border-bottom-color:var(--accent)}
+.workspace-tabs button.tab-data.active{color:var(--data-ink);border-bottom-color:var(--data)}
 .template-tab-icon{
   flex:none;
   stroke-linejoin:round;

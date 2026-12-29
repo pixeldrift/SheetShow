@@ -24,7 +24,8 @@ export const UI = {
   teal: "var(--teal)",
   /** Smart guides: the one hue that nothing else uses, so alignment lines stand out from the artwork. */
   guide: "var(--guide)",
-  data: "var(--ok)",
-  dataLine: "var(--ok-mid)",
-  dataSoft: "var(--ok-soft)",
+  data: "var(--data)",
+  dataTint: "rgb(var(--data-rgb) / 13%)",
+  dataLine: "var(--data-mid)",
+  dataSoft: "var(--data-soft)",
 } as const;

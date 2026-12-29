@@ -419,7 +419,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .snap-menu .dim,.save-option.disabled{opacity:.5}
 /*Field chips: raised, rounded, with the grab handle on the right (the left edge is where the browser's back gesture lives)*/
 .field-list{flex-direction:column;display:flex;gap:var(--s-3)}
-.field-row.special{background:var(--accent-wash);border-color:var(--accent-line)}
+.field-row.special{background:var(--panel)}
 .field-row .field-grip{margin-left:auto;display:grid;place-items:center;color:var(--line-strong)}
 .field-row:active{cursor:grabbing;box-shadow:var(--shadow-2)}
 /*── Palettes: tool groups that float on the canvas or dock into the top toolbar ──*/

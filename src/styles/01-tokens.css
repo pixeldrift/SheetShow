@@ -30,17 +30,21 @@
   --ok-mid:#79a487;
   --ok-line:#a9cdb6;
   --ok-soft:#e8f1e8;
+  /* Data: fields, linked objects, the data source. Green is for good news (saved, matched); blue is for data itself. */
+  --data:#3f6f93;
+  --data-ink:#35607f;
+  --data-mid:#7ea3bf;
+  --data-line:#b5cce0;
+  --data-soft:#e9f0f6;
   --ink-rgb:39 53 47;
+  --data-rgb:63 111 147;
   --accent-rgb:209 124 75;
   --teal-rgb:47 127 120;
-  --tk-field:#3f7a58;
-  --tk-field-soft:#e4f0e7;
-  --tk-field-line:#a9cdb6;
   --tk-cond:#c2622d;
   --tk-cond-soft:#fbeadb;
   --tk-cond-mid:#f6d6bf;
   --tk-cond-line:#e3a97f;
-  --tk-str:#3568a8;
+  --tk-str:#7a4f8a;
   --tk-brace:#9aa59d;
   --tk-bad:#c43a3a;
   /* Spacing: gaps, padding and margins come from this scale (hairlines stay 1px) */

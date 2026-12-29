@@ -1,4 +1,4 @@
-.layer-linked{margin-left:var(--s-3);color:var(--ok-mid);vertical-align:-1px;flex:none}
+.layer-linked{margin-left:var(--s-3);color:var(--data);vertical-align:-1px;flex:none}
 /*Sortable, movable column headers*/
 th.sortable{cursor:pointer;touch-action:pan-y}
 th.sortable:hover{background:var(--accent-soft)}
@@ -51,7 +51,7 @@ th.drop-after::after{z-index:3;background:var(--accent);width:3px;bottom:0;top:0
 .token-editor .kw{color:var(--tk-cond);font-weight:500}
 .token-editor .op{font-weight:700}
 .token-editor .q{color:var(--tk-str)}
-.token-editor .fn{color:var(--tk-field)}
+.token-editor .fn{color:var(--data)}
 .token-editor .mk{color:var(--tk-cond);font-weight:700}
 .token-editor .open .fn,.token-editor .close .fn{color:var(--tk-cond)}
 /*chips*/
@@ -72,13 +72,13 @@ th.drop-after::after{z-index:3;background:var(--accent);width:3px;bottom:0;top:0
   user-select:all;
 }
 .te-chip small{font-size:.9em;color:var(--tk-brace)}
-.te-chip.ins{background:var(--tk-field-soft);border-color:var(--tk-field-line)}
+.te-chip.ins{background:var(--data-soft);border-color:var(--data-line)}
 .te-chip.ins::before{
   content:"";
   width:.85em;
   height:.85em;
   flex:none;
-  background:var(--tk-field);
+  background:var(--data);
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='12' cy='5' rx='9' ry='3'/%3E%3Cpath d='M3 5v14a9 3 0 0 0 18 0V5'/%3E%3Cpath d='M3 12a9 3 0 0 0 18 0'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='12' cy='5' rx='9' ry='3'/%3E%3Cpath d='M3 5v14a9 3 0 0 0 18 0V5'/%3E%3Cpath d='M3 12a9 3 0 0 0 18 0'/%3E%3C/svg%3E") center/contain no-repeat;
 }
@@ -89,7 +89,7 @@ th.drop-after::after{z-index:3;background:var(--accent);width:3px;bottom:0;top:0
 .te-chip.bad.ins{background:var(--danger-soft)}
 /*tokens shown as text: color-coded, and the one being edited gets an outline*/
 .te-raw{font-family:ui-monospace,"JetBrains Mono",Menlo,monospace;font-size:.86em;border-radius:var(--r-1);padding:1px var(--s-1)}
-.te-raw.active{background:var(--surface);box-shadow:0 0 0 1.5px var(--tk-field-line)}
+.te-raw.active{background:var(--surface);box-shadow:0 0 0 1.5px var(--data-line)}
 .te-raw.active.open,.te-raw.active.else{box-shadow:0 0 0 1.5px var(--tk-cond-line)}
 .te-raw.active.close{box-shadow:0 0 0 1.5px var(--tk-cond-line)}
 .te-raw.bad{text-decoration:underline wavy var(--tk-bad);text-underline-offset:3px}
@@ -232,7 +232,7 @@ body{
 .drawer-sliver.right{right:var(--right-vis)}
 .drawer-sliver.right .sliver-pill{right:1px}
 /*with a drawer open, the handle on its edge is the green one that resizes it*/
-.data-open .drawer-sliver.left .sliver-pill,.inspector-open .drawer-sliver.right .sliver-pill{background:var(--ok-mid)}
+.data-open .drawer-sliver.left .sliver-pill,.inspector-open .drawer-sliver.right .sliver-pill{background:var(--accent-edge)}
 .tabs-heading{
   border-bottom:1px solid var(--line);
   padding:0 var(--s-2) 0 var(--s-4);

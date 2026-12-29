@@ -2,7 +2,7 @@
 .quick-rules{display:flex;flex-direction:column;gap:var(--s-3)}
 .quick-rules .button{margin-top:0}
 .rule-card{border:1px solid var(--line);border-radius:var(--r-3);background:var(--surface);padding:var(--s-5);margin-bottom:var(--s-5)}
-.rule-card.firing{border-color:var(--ok-line);background:var(--panel)}
+.rule-card.firing{border-color:var(--tk-cond-line);background:var(--panel)}
 .rule-card-head{display:flex;align-items:center;gap:var(--s-3);margin-bottom:var(--s-4)}
 .rule-card-head strong{font-size:var(--fs-3);color:var(--ink-2);margin-right:auto}
 .rule-count{font-size:var(--fs-1);color:var(--ink-3);font-variant-numeric:tabular-nums}
@@ -44,9 +44,9 @@
 .layer-row.nested{padding-left:26px}
 .layer-row .chev{width:18px;padding:0}
 .layer-label em{font-style:normal;font-weight:500;font-size:var(--fs-1);color:var(--tk-brace);margin-left:var(--s-2)}
-.banner.group-note{background:var(--panel);color:var(--ok)}
-.banner.group-note strong{color:var(--ok)}
-.banner.group-note .button{border-color:var(--line);color:var(--ok)}
+.banner.group-note{background:var(--panel);color:var(--ink-2)}
+.banner.group-note strong{color:var(--ink)}
+.banner.group-note .button{border-color:var(--line);color:var(--ink-2)}
 /*── Number fields: steppers and scrubbing ───────────────────────────────*/
 .number-input input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .number-input input::-webkit-outer-spin-button,.number-input input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
