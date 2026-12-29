@@ -43,7 +43,34 @@
   --tk-str:#3568a8;
   --tk-brace:#9aa59d;
   --tk-bad:#c43a3a;
-  --radius:7px;
+  /* Spacing: gaps, padding and margins come from this scale (hairlines stay 1px) */
+  --s-1:2px;
+  --s-2:4px;
+  --s-3:6px;
+  --s-4:8px;
+  --s-5:10px;
+  --s-6:12px;
+  --s-7:16px;
+  --s-8:24px;
+  /* Type: 10 for micro labels, 11 and 12 for panels, 13 for reading, 15 and 16 for titles and phone inputs */
+  --fs-1:10px;
+  --fs-2:11px;
+  --fs-3:12px;
+  --fs-4:13px;
+  --fs-5:15px;
+  --fs-6:16px;
+  /* Corners: small, control, card, pill */
+  --r-1:4px;
+  --r-2:8px;
+  --r-3:12px;
+  --r-pill:999px;
+  /* Layers above the work area (anything lower is a local stacking detail) */
+  --z-drawer:52;
+  --z-menu:90;
+  --z-drag:200;
+  --z-dialog:300;
+  --z-popover:400;
+  --z-tour:450;
   --left-w:188px;
   --right-w:252px;
   font-family:'DM Sans',system-ui,sans-serif;

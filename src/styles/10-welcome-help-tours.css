@@ -3,11 +3,11 @@
 .welcome-dialog{width:min(520px,100%);max-height:min(640px,calc(100dvh - 32px));position:relative;overflow:hidden}
 .welcome-skip{position:absolute;top:10px;right:10px;z-index:2}
 .welcome-body{
-  padding:34px 30px 8px;
+  padding:34px 30px var(--s-4);
   display:flex;
   flex-direction:column;
   align-items:flex-start;
-  gap:6px;
+  gap:var(--s-3);
   flex:1;
   min-height:0;
   overflow-y:auto;
@@ -20,33 +20,33 @@
 .welcome-art{
   width:76px;
   height:76px;
-  border-radius:20px;
+  border-radius:var(--r-3);
   background:var(--accent-soft);
   color:var(--accent);
   display:grid;
   place-items:center;
-  margin-bottom:10px;
+  margin-bottom:var(--s-5);
 }
-.welcome-kicker{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent-ink)}
-.welcome-body h2{font:700 22px Manrope,sans-serif;color:var(--ink);margin:0 0 4px}
-.welcome-text{font-size:14px;line-height:1.55;color:var(--ink-2);display:flex;flex-direction:column;gap:9px}
+.welcome-kicker{font-size:var(--fs-2);font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent-ink)}
+.welcome-body h2{font:700 22px Manrope,sans-serif;color:var(--ink);margin:0 0 var(--s-2)}
+.welcome-text{font-size:var(--fs-4);line-height:1.55;color:var(--ink-2);display:flex;flex-direction:column;gap:var(--s-4)}
 .welcome-text p{margin:0}
 .welcome-go{
-  margin-top:12px;
+  margin-top:var(--s-6);
   display:inline-flex;
   align-items:center;
-  gap:6px;
+  gap:var(--s-3);
   border:1px solid var(--accent-line);
   background:var(--accent-wash);
   color:var(--accent-ink);
-  border-radius:999px;
-  padding:7px 14px;
+  border-radius:var(--r-pill);
+  padding:var(--s-4) var(--s-6);
   font-weight:700;
-  font-size:11px;
+  font-size:var(--fs-2);
 }
-.welcome-dots{display:flex;justify-content:center;gap:7px;padding:10px 0 4px}
+.welcome-dots{display:flex;justify-content:center;gap:var(--s-4);padding:var(--s-5) 0 var(--s-2)}
 .welcome-dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:var(--accent-line)}
-.welcome-dots button.active{background:var(--accent);width:20px;border-radius:4px}
+.welcome-dots button.active{background:var(--accent);width:20px;border-radius:var(--r-1)}
 .welcome-foot{flex-wrap:wrap}
 /*── Tap tips: a label that floats up when a button is tapped on a touch screen ──*/
 .tap-tip{
@@ -57,12 +57,12 @@
   color:var(--accent-wash);
   background:var(--ink);
   transform:translate(-50%,-100%);
-  z-index:500;
+  z-index:calc(var(--z-tour) + 50);
   max-width:none !important;
   white-space:nowrap;
-  padding:5px 11px !important;
-  border-radius:999px !important;
-  font-size:12px !important;
+  padding:var(--s-3) var(--s-5) !important;
+  border-radius:var(--r-pill) !important;
+  font-size:var(--fs-3) !important;
   font-weight:600;
   pointer-events:none;
   transition:opacity .3s ease;
@@ -80,22 +80,22 @@
 .guide-settings{
   display:flex;
   flex-direction:column;
-  gap:8px;
-  padding:12px 14px;
+  gap:var(--s-4);
+  padding:var(--s-6) var(--s-6);
   border:1px solid var(--accent-line);
   background:var(--accent-wash);
-  border-radius:10px;
-  margin-bottom:16px;
+  border-radius:var(--r-3);
+  margin-bottom:var(--s-7);
 }
-.guide-settings h3{font-size:13px;margin:0 0 2px;color:var(--accent-deep)}
+.guide-settings h3{font-size:var(--fs-4);margin:0 0 var(--s-1);color:var(--accent-deep)}
 .guide-settings .button{align-self:flex-start}
-.welcome-foot .check-row{font-size:12px;flex-basis:100%;margin-bottom:2px}
+.welcome-foot .check-row{font-size:var(--fs-3);flex-basis:100%;margin-bottom:var(--s-1)}
 /*── Tours: a spotlight and a small card ──*/
-.tour-layer{position:fixed;inset:0;z-index:450}
+.tour-layer{position:fixed;inset:0;z-index:var(--z-tour)}
 .tour-block{position:absolute;inset:0}
 .tour-spot{
   position:fixed;
-  border-radius:12px;
+  border-radius:var(--r-3);
   box-shadow:0 0 0 9999px rgb(var(--ink-rgb) / 44%);
   outline:2px solid var(--amber);
   outline-offset:0;
@@ -105,19 +105,19 @@
 .tour-pop{
   position:fixed;
   background:var(--surface);
-  border-radius:14px;
-  padding:14px 16px 12px;
+  border-radius:var(--r-3);
+  padding:var(--s-6) var(--s-7) var(--s-6);
   box-shadow:var(--shadow-4);
   display:flex;
   flex-direction:column;
-  gap:6px;
+  gap:var(--s-3);
   transition:top .22s ease,left .22s ease;
 }
-.tour-count{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--accent-ink)}
-.tour-pop h3{font:700 16px Manrope,sans-serif;color:var(--ink);margin:0}
-.tour-pop p{margin:0;font-size:13px;line-height:1.5;color:var(--ink-2)}
-.tour-stop{font-size:11px;color:var(--ink-3);margin-top:2px}
-.tour-actions{display:flex;align-items:center;gap:6px;margin-top:6px}
+.tour-count{font-size:var(--fs-1);font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--accent-ink)}
+.tour-pop h3{font:700 var(--fs-6) Manrope,sans-serif;color:var(--ink);margin:0}
+.tour-pop p{margin:0;font-size:var(--fs-4);line-height:1.5;color:var(--ink-2)}
+.tour-stop{font-size:var(--fs-2);color:var(--ink-3);margin-top:var(--s-1)}
+.tour-actions{display:flex;align-items:center;gap:var(--s-3);margin-top:var(--s-3)}
 .tour-actions .spacer{flex:1}
 /*── Sparks: a pulsing ✦ on features you haven't tried ──*/
 .has-spark{position:relative}
@@ -125,9 +125,9 @@
   0%,100%{box-shadow:0 0 0 0 rgb(var(--accent-rgb) / 60%)}
   60%{box-shadow:0 0 0 7px rgb(var(--accent-rgb) / 0%)}
 }
-.section-toggle .spark{top:50%;right:auto;left:auto;margin-left:6px;position:relative;display:inline-block;transform:none;top:0}
-.spark-actions{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
-.guide-tours{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--ink-3)}
+.section-toggle .spark{top:50%;right:auto;left:auto;margin-left:var(--s-3);position:relative;display:inline-block;transform:none;top:0}
+.spark-actions{display:flex;justify-content:space-between;align-items:center;margin-top:var(--s-2)}
+.guide-tours{display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:center;font-size:var(--fs-3);color:var(--ink-3)}
 .data-view{background:var(--surface);flex-direction:column;display:flex;min-height:0;flex:1;padding-bottom:var(--bottom-pad)}
 /*Sparks: a soft shadow and a faint outline so they stay visible over anything, with the pulse drawn as a ring behind*/
 .spark{
@@ -135,7 +135,7 @@
   cursor:pointer;
   text-align:center;
   line-height:16px;
-  font-size:11px;
+  font-size:var(--fs-2);
   color:var(--accent);
   background:var(--surface);
   border-radius:50%;
@@ -165,11 +165,11 @@
 }
 .spark-tip.above{transform:translate(-50%,-100%)}
 /*Data table: columns are as wide as their contents, with a handle on each header's right edge to change that*/
-.data-table{font-size:12px;border-spacing:0;border-collapse:separate;table-layout:fixed;min-width:0}
+.data-table{font-size:var(--fs-3);border-spacing:0;border-collapse:separate;table-layout:fixed;min-width:0}
 .cell{
   color:var(--ink-2);
-  font-size:13px;
-  padding:0 10px;
+  font-size:var(--fs-4);
+  padding:0 var(--s-5);
   background:transparent;
   outline:0;
   border:0;
@@ -179,11 +179,11 @@
   text-overflow:ellipsis;
 }
 .col-resize{position:absolute;top:0;right:-7px;bottom:0;width:16px;cursor:col-resize;touch-action:none;z-index:5}
-.col-resize::after{content:"";position:absolute;top:8px;bottom:8px;left:7px;width:2px;border-radius:1px;background:var(--line);opacity:.7}
+.col-resize::after{content:"";position:absolute;top:8px;bottom:8px;left:7px;width:2px;border-radius:var(--r-1);background:var(--line);opacity:.7}
 .col-resize:hover::after,body.scrubbing .col-resize::after{background:var(--accent);opacity:1}
 /*Button labels (touch): a small brown caption with just the button's name, which fades by itself*/
 .tap-tip.fading{opacity:0}
-.tap-tip span{margin-right:3px;color:var(--amber);display:none}
+.tap-tip span{margin-right:var(--s-2);color:var(--amber);display:none}
 /*Feature tips (the ✦ sparks): a light callout that matches the badge and stays until you dismiss it*/
 .spark-tip{
   letter-spacing:0;
@@ -191,56 +191,77 @@
   font-weight:400;
   text-align:left;
   line-height:1.45;
-  font-size:12px;
-  border-radius:12px;
-  padding:11px 13px;
-  gap:5px;
+  font-size:var(--fs-3);
+  border-radius:var(--r-3);
+  padding:var(--s-5) var(--s-6);
+  gap:var(--s-3);
   flex-direction:column;
   display:flex;
   width:250px;
   transform:translateX(-50%);
-  z-index:520;
+  z-index:calc(var(--z-tour) + 70);
   position:fixed;
   background:var(--accent-wash) !important;
   color:var(--ink-2) !important;
   border:1px solid var(--amber);
   box-shadow:0 8px 24px rgb(var(--ink-rgb) / 20%),0 0 0 3px rgb(var(--accent-rgb) / 15%) !important;
 }
-.spark-tip strong{font-size:13px;color:var(--accent-ink) !important}
-.spark-actions button{padding:4px 0;font-size:11px;background:transparent;border:0;color:var(--ink-3) !important}
-.spark-actions .spark-ok{font-weight:700;padding:5px 12px;border-radius:8px;background:var(--accent) !important;color:var(--surface) !important}
-.spark-tip strong .spark-glyph{display:inline;color:var(--accent);margin-right:2px}
+.spark-tip strong{font-size:var(--fs-4);color:var(--accent-ink) !important}
+.spark-actions button{padding:var(--s-2) 0;font-size:var(--fs-2);background:transparent;border:0;color:var(--ink-3) !important}
+.spark-actions .spark-ok{
+  font-weight:700;
+  padding:var(--s-3) var(--s-6);
+  border-radius:var(--r-2);
+  background:var(--accent) !important;
+  color:var(--surface) !important;
+}
+.spark-tip strong .spark-glyph{display:inline;color:var(--accent);margin-right:var(--s-1)}
 /*── Output tab: everything that will print ──*/
 .out-view{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--canvas)}
-.out-head{padding:12px 16px 8px;display:flex;flex-direction:column;gap:8px;background:var(--surface);border-bottom:1px solid var(--line)}
-.out-summary{font-size:14px;color:var(--ink-2);line-height:1.4}
+.out-head{
+  padding:var(--s-6) var(--s-7) var(--s-4);
+  display:flex;
+  flex-direction:column;
+  gap:var(--s-4);
+  background:var(--surface);
+  border-bottom:1px solid var(--line);
+}
+.out-summary{font-size:var(--fs-4);color:var(--ink-2);line-height:1.4}
 .out-warn{
   align-self:flex-start;
   display:flex;
   align-items:center;
-  gap:6px;
+  gap:var(--s-3);
   border:1px solid var(--accent-line);
   background:var(--accent-wash);
   color:var(--accent-ink);
-  border-radius:999px;
-  padding:6px 12px;
-  font-size:12px;
+  border-radius:var(--r-pill);
+  padding:var(--s-3) var(--s-6);
+  font-size:var(--fs-3);
   font-weight:700;
 }
 .out-filters .field-search{flex:1 1 180px;min-width:0}
 .out-filters .select{flex:0 1 200px}
-.out-scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 20px;overscroll-behavior:contain}
-.out-group{margin-bottom:18px}
-.out-group h3{font:700 14px Manrope,sans-serif;color:var(--ink-2);margin:0 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.out-group h3 small{font:400 12px 'DM Sans',sans-serif;color:var(--ink-3)}
-.out-grid{display:flex;flex-wrap:wrap;gap:12px}
+.out-scroll{flex:1;min-height:0;overflow-y:auto;padding:var(--s-6) var(--s-7) var(--s-8);overscroll-behavior:contain}
+.out-group{margin-bottom:var(--s-7)}
+.out-group h3{
+  font:700 var(--fs-4) Manrope,sans-serif;
+  color:var(--ink-2);
+  margin:0 0 var(--s-4);
+  display:flex;
+  align-items:baseline;
+  gap:var(--s-4);
+  flex-wrap:wrap;
+}
+.out-group h3 small{font:400 var(--fs-3) 'DM Sans',sans-serif;color:var(--ink-3)}
+.out-grid{display:flex;flex-wrap:wrap;gap:var(--s-6)}
 .out-sheet{
   border:0;
   background:transparent;
   padding:0;
   display:flex;
   flex-direction:column;
-  gap:6px;
+  gap:var(--s-3);
   text-align:left;
   -webkit-tap-highlight-color:transparent;
 }
@@ -249,31 +270,31 @@
   position:relative;
   overflow:hidden;
   background:var(--surface);
-  border-radius:4px;
+  border-radius:var(--r-1);
   box-shadow:0 2px 8px rgb(var(--ink-rgb) / 14%),0 0 0 1px var(--line);
 }
 .out-thumb .layout-page{box-shadow:none}
 .out-sheet:active .out-thumb{box-shadow:0 2px 8px rgb(var(--ink-rgb) / 14%),0 0 0 2px var(--accent)}
-.out-cap{display:flex;flex-direction:column;font-size:12px;color:var(--ink-2);min-width:0}
-.out-cap small{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.out-cap{display:flex;flex-direction:column;font-size:var(--fs-3);color:var(--ink-2);min-width:0}
+.out-cap small{font-size:var(--fs-2);color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .out-foot{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  gap:10px;
+  gap:var(--s-5);
   padding:10px 16px calc(10px + var(--bottom-pad));
   background:var(--surface);
   border-top:1px solid var(--line);
-  font-size:13px;
+  font-size:var(--fs-4);
   color:var(--ink-3);
 }
 .plan-summary{
-  margin:12px 0 4px;
-  padding:10px 12px;
-  border-radius:10px;
+  margin:var(--s-6) 0 var(--s-2);
+  padding:var(--s-5) var(--s-6);
+  border-radius:var(--r-3);
   background:var(--accent-wash);
   border:1px solid var(--accent-line);
-  font-size:13px;
+  font-size:var(--fs-4);
   line-height:1.4;
   color:var(--ink-2);
 }
@@ -284,7 +305,7 @@
   height:7px;
   border-radius:50%;
   background:var(--amber);
-  margin-left:5px;
+  margin-left:var(--s-3);
   vertical-align:middle;
   box-shadow:0 0 0 2px var(--surface),0 0 0 3px rgb(var(--accent-rgb) / 33%);
 }
@@ -303,12 +324,12 @@
   text-align:center;
 }
 .crop-chip button{
-  margin-left:8px;
+  margin-left:var(--s-4);
   border:0;
   background:var(--accent);
   color:var(--surface);
-  border-radius:999px;
-  padding:3px 12px;
+  border-radius:var(--r-pill);
+  padding:var(--s-2) var(--s-6);
   font-weight:700;
   min-height:44px;
   margin-block:-14px;
@@ -320,57 +341,57 @@
 .help-toggle{
   display:flex;
   align-items:center;
-  gap:5px;
-  margin:6px 0 2px;
-  padding:3px 0;
+  gap:var(--s-3);
+  margin:var(--s-3) 0 var(--s-1);
+  padding:var(--s-2) 0;
   border:0;
   background:transparent;
   color:var(--ink-3);
-  font-size:11px;
+  font-size:var(--fs-2);
   font-weight:700;
 }
 .help-toggle[aria-expanded="true"]{color:var(--accent-ink)}
-.help-fold{border-left:2px solid var(--accent-line);padding-left:10px;margin:2px 0 6px}
+.help-fold{border-left:2px solid var(--accent-line);padding-left:var(--s-5);margin:var(--s-1) 0 var(--s-3)}
 /*Top toolbar: on a desktop, each button gets its one-word name underneath, in small type*/
 .fit-btn{display:none}
 .save-dialog{width:min(460px,100%)}
-.save-option{align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.save-option{align-items:flex-start;gap:var(--s-5);padding:var(--s-5) 0;border-bottom:1px solid var(--line)}
 .save-option:last-child{border-bottom:0}
-.save-option input{margin-top:3px}
-.save-option span{display:flex;flex-direction:column;gap:2px}
-.save-option small{font-size:11px;color:var(--ink-3);line-height:1.4}
-.te-hold{background:var(--line);border-radius:2px}
+.save-option input{margin-top:var(--s-2)}
+.save-option span{display:flex;flex-direction:column;gap:var(--s-1)}
+.save-option small{font-size:var(--fs-2);color:var(--ink-3);line-height:1.4}
+.te-hold{background:var(--line);border-radius:var(--r-1)}
 .range-banner{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  gap:8px;
-  margin:0 0 8px;
-  padding:7px 10px;
-  border-radius:8px;
+  gap:var(--s-4);
+  margin:0 0 var(--s-4);
+  padding:var(--s-4) var(--s-5);
+  border-radius:var(--r-2);
   background:var(--tk-field-soft);
   border:1px solid var(--ok-line);
-  font-size:12px;
+  font-size:var(--fs-3);
   color:var(--ink-2);
 }
-.range-banner .link-button{min-height:32px;padding:0 6px}
+.range-banner .link-button{min-height:32px;padding:0 var(--s-3)}
 /*The override note can end override editing, so it takes clicks; its button meets the 44px touch target.*/
 .override-chip:has(button),.canvas-frame.peeking .override-handle{pointer-events:auto}
 .override-chip button{
-  margin-left:4px;
+  margin-left:var(--s-2);
   min-height:24px;
-  font-size:11px;
+  font-size:var(--fs-2);
   font-weight:700;
   color:var(--surface);
   background:var(--teal);
-  border-radius:999px;
+  border-radius:var(--r-pill);
   border:0;
-  padding:0 12px;
+  padding:0 var(--s-6);
   position:relative;
   flex:none;
   white-space:nowrap;
 }
-.override-row{display:grid;gap:6px;margin:0 0 10px}
+.override-row{display:grid;gap:var(--s-3);margin:0 0 var(--s-5)}
 .override-row .hint{margin:0}
 .override-row .button.primary{background:var(--teal);border-color:var(--teal);color:var(--surface)}
 /*Override mode: the teal marks everything that belongs to one record only.*/
@@ -399,21 +420,21 @@
 /*Phone: the banner says we are in override mode, and Exit sits beneath it.*/
 .soon{font-style:normal;color:var(--ink-3);font-weight:500}
 .menu button[disabled]{opacity:.6;cursor:default}
-.menu button[disabled] small{color:var(--ink-4);margin-left:6px;white-space:nowrap}
+.menu button[disabled] small{color:var(--ink-4);margin-left:var(--s-3);white-space:nowrap}
 .data-picture-card{
   display:flex;
-  gap:12px;
+  gap:var(--s-6);
   align-items:flex-start;
-  margin-top:18px;
-  padding:12px 14px;
+  margin-top:var(--s-7);
+  padding:var(--s-6) var(--s-6);
   border:1px dashed var(--line-strong);
-  border-radius:10px;
+  border-radius:var(--r-3);
   background:var(--panel);
   color:var(--ink-3);
 }
-.data-picture-card strong{display:block;color:var(--ink);font-size:13px}
-.data-picture-card p{margin:4px 0 10px;font-size:12px;color:var(--ink-3);line-height:1.4}
-.data-picture-card>svg{flex:none;margin-top:2px}
+.data-picture-card strong{display:block;color:var(--ink);font-size:var(--fs-4)}
+.data-picture-card p{margin:var(--s-2) 0 var(--s-5);font-size:var(--fs-3);color:var(--ink-3);line-height:1.4}
+.data-picture-card>svg{flex:none;margin-top:var(--s-1)}
 /*"Editing repeater contents" bar: a slim Done that matches the text.*/
-.override-chip.contents-chip{padding:3px 6px 3px 12px;gap:8px;white-space:nowrap}
-.override-chip.contents-chip button{min-height:22px;margin:0;padding:0 10px;font-size:11px;line-height:22px}
+.override-chip.contents-chip{padding:var(--s-2) var(--s-3) var(--s-2) var(--s-6);gap:var(--s-4);white-space:nowrap}
+.override-chip.contents-chip button{min-height:22px;margin:0;padding:0 var(--s-5);font-size:var(--fs-2);line-height:22px}

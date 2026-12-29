@@ -1,49 +1,49 @@
 /*── Conditions ──────────────────────────────────────────────────────────*/
-.quick-rules{display:flex;flex-direction:column;gap:6px}
+.quick-rules{display:flex;flex-direction:column;gap:var(--s-3)}
 .quick-rules .button{margin-top:0}
-.rule-card{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px;margin-bottom:10px}
+.rule-card{border:1px solid var(--line);border-radius:var(--r-3);background:var(--surface);padding:var(--s-5);margin-bottom:var(--s-5)}
 .rule-card.firing{border-color:var(--ok-line);background:var(--panel)}
-.rule-card-head{display:flex;align-items:center;gap:6px;margin-bottom:8px}
-.rule-card-head strong{font-size:12px;color:var(--ink-2);margin-right:auto}
-.rule-count{font-size:10px;color:var(--ink-3);font-variant-numeric:tabular-nums}
-.cond-match{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3)}
+.rule-card-head{display:flex;align-items:center;gap:var(--s-3);margin-bottom:var(--s-4)}
+.rule-card-head strong{font-size:var(--fs-3);color:var(--ink-2);margin-right:auto}
+.rule-count{font-size:var(--fs-1);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.cond-match{display:flex;align-items:center;gap:var(--s-3);font-size:var(--fs-2);color:var(--ink-3)}
 .cond-match .select{width:auto;min-width:62px}
 .cond-row{
   display:flex;
   flex-wrap:wrap;
   align-items:center;
-  gap:5px;
-  padding:6px;
+  gap:var(--s-3);
+  padding:var(--s-3);
   background:var(--surface);
   border:1px solid var(--line-2);
-  border-radius:7px;
+  border-radius:var(--r-2);
 }
-.cond-row .select{flex:1 1 90px;min-width:0;height:30px;font-size:11px}
-.cond-row .property-input{flex:1 1 100%;height:30px;font-size:11px}
+.cond-row .select{flex:1 1 90px;min-width:0;height:30px;font-size:var(--fs-2)}
+.cond-row .property-input{flex:1 1 100%;height:30px;font-size:var(--fs-2)}
 .cond-row .mini-button,.convert-row .with-chevron .caret,.number-input .stepper{margin-left:auto}
-.effects{display:flex;flex-direction:column;gap:7px;border-top:1px dashed var(--line);padding-top:9px}
-.effect-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink-3);min-height:28px}
-.effect-row .select,.effect-row .property-input{flex:1;height:30px;font-size:11px}
+.effects{display:flex;flex-direction:column;gap:var(--s-4);border-top:1px dashed var(--line);padding-top:var(--s-4)}
+.effect-row{display:flex;align-items:center;gap:var(--s-4);font-size:var(--fs-2);color:var(--ink-3);min-height:28px}
+.effect-row .select,.effect-row .property-input{flex:1;height:30px;font-size:var(--fs-2)}
 .effect-row input[type=range]{flex:1;accent-color:var(--accent)}
 .effect-row input[type=color]{
   width:34px;
   height:26px;
   border:1px solid var(--line);
-  border-radius:5px;
-  padding:2px;
+  border-radius:var(--r-1);
+  padding:var(--s-1);
   background:var(--surface);
   margin-left:auto;
 }
 .effect-row .number-input{width:96px;margin-left:auto}
 .check-row.tight{margin-top:0;min-width:104px}
-.rule-actions .button{height:30px;font-size:11px;padding:0 10px}
-.layer-rules{margin-left:6px;color:var(--teal);vertical-align:-1px}
+.rule-actions .button{height:30px;font-size:var(--fs-2);padding:0 var(--s-5)}
+.layer-rules{margin-left:var(--s-3);color:var(--teal);vertical-align:-1px}
 /*── Groups ──────────────────────────────────────────────────────────────*/
 .layer-row.group{background:var(--panel);font-weight:600}
 .layer-row.group.selected{background:var(--accent-soft)}
 .layer-row.nested{padding-left:26px}
 .layer-row .chev{width:18px;padding:0}
-.layer-label em{font-style:normal;font-weight:500;font-size:10px;color:var(--tk-brace);margin-left:4px}
+.layer-label em{font-style:normal;font-weight:500;font-size:var(--fs-1);color:var(--tk-brace);margin-left:var(--s-2)}
 .banner.group-note{background:var(--panel);color:var(--ok)}
 .banner.group-note strong{color:var(--ok)}
 .banner.group-note .button{border-color:var(--line);color:var(--ok)}
@@ -60,7 +60,7 @@
   color:var(--tk-brace);
   display:grid;
   place-items:center;
-  border-radius:3px;
+  border-radius:var(--r-1);
   touch-action:none;
 }
 @media(hover:hover) and (pointer:fine){
@@ -68,18 +68,18 @@
 }
 .stepper button:active{background:var(--accent-soft);color:var(--accent-ink)}
 .scrub-label{cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none}
-.scrub-unit{-webkit-user-select:none;user-select:none;touch-action:none;cursor:ew-resize;padding:2px 2px}
+.scrub-unit{-webkit-user-select:none;user-select:none;touch-action:none;cursor:ew-resize;padding:var(--s-1) var(--s-1)}
 body.scrubbing,body.scrubbing *{cursor:ew-resize !important;user-select:none !important}
-.seg-mini{display:flex;padding:2px;gap:1px;background:var(--line-2);border-radius:7px}
+.seg-mini{display:flex;padding:var(--s-1);gap:1px;background:var(--line-2);border-radius:var(--r-2)}
 .seg-mini button{
   height:22px;
   min-width:30px;
-  padding:0 8px;
+  padding:0 var(--s-4);
   border:0;
-  border-radius:5px;
+  border-radius:var(--r-1);
   background:transparent;
   color:var(--ink-3);
-  font-size:11px;
+  font-size:var(--fs-2);
   font-weight:700;
 }
 .seg-mini button.active{background:var(--surface);color:var(--accent-ink);box-shadow:var(--shadow-1)}
@@ -88,26 +88,26 @@ body.scrubbing,body.scrubbing *{cursor:ew-resize !important;user-select:none !im
   flex:none;
   display:flex;
   align-items:center;
-  gap:4px;
-  margin:8px 0 2px;
-  padding:3px 2px;
+  gap:var(--s-2);
+  margin:var(--s-4) 0 var(--s-1);
+  padding:var(--s-2) var(--s-1);
   border:0;
   background:transparent;
   color:var(--ink-3);
-  font-size:11px;
+  font-size:var(--fs-2);
   font-weight:600;
 }
-.corner-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
+.corner-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-4);margin:var(--s-3) 0 var(--s-2)}
 .panel-body{
-  padding:4px 15px 24px;
+  padding:var(--s-2) var(--s-7) var(--s-8);
   touch-action:pan-y;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior:contain;
   overflow-y:auto;
   min-height:0;
   flex:1;
-  padding-left:13px;
-  padding-right:13px;
+  padding-left:var(--s-6);
+  padding-right:var(--s-6);
 }
 /*── Align bar (an action, so it lives on the canvas) ────────────────────*/
 .align-bar{
@@ -118,29 +118,29 @@ body.scrubbing,body.scrubbing *{cursor:ew-resize !important;user-select:none !im
   transform:translateX(-50%);
   display:flex;
   align-items:center;
-  gap:2px;
-  padding:3px 6px;
+  gap:var(--s-1);
+  padding:var(--s-2) var(--s-3);
   background:rgba(255,255,255,.96);
   border:1px solid var(--line);
-  border-radius:10px;
+  border-radius:var(--r-3);
   box-shadow:var(--shadow-2);
   max-width:calc(100% - 16px);
 }
 .align-bar .tool-button{width:32px;height:30px}
-.align-to{font-size:10px;font-weight:700;letter-spacing:.4px;color:var(--tk-brace);padding:0 6px 0 4px;white-space:nowrap}
+.align-to{font-size:var(--fs-1);font-weight:700;letter-spacing:.4px;color:var(--tk-brace);padding:0 var(--s-3) 0 var(--s-2);white-space:nowrap}
 /*── Toolbar: zoom field, shapes menu, toggle states ─────────────────────*/
 .zoom-field{display:flex;align-items:center;gap:0}
 .zoom-field .tool-button{width:26px;height:28px}
 .zoom-percent{
   font-variant-numeric:tabular-nums;
-  border-radius:5px;
+  border-radius:var(--r-1);
   font-weight:700;
-  font-size:11px;
+  font-size:var(--fs-2);
   color:var(--ink-3);
   background:transparent;
   border:0;
   min-width:42px;
-  padding:6px 1px;
+  padding:var(--s-3) 1px;
   text-align:center;
   touch-action:none;
   cursor:ew-resize;
@@ -149,28 +149,35 @@ body.scrubbing,body.scrubbing *{cursor:ew-resize !important;user-select:none !im
   width:46px;
   height:26px;
   border:1px solid var(--accent-edge);
-  border-radius:5px;
-  padding:0 4px;
-  font-size:11px;
+  border-radius:var(--r-1);
+  padding:0 var(--s-2);
+  font-size:var(--fs-2);
   font-weight:700;
   text-align:center;
   outline:0;
   background:var(--surface);
 }
-.zoom-control{flex:none;align-items:center;display:flex;gap:6px}
+.zoom-control{flex:none;align-items:center;display:flex;gap:var(--s-3)}
 .tool-button.with-caret{width:38px;gap:1px}
 .tool-button .caret{opacity:.6}
-.shapes-menu{min-width:240px;padding:5px}
-.shapes-menu button{align-items:flex-start;padding:8px 10px}
-.shapes-menu button svg{margin-top:2px;flex:none}
-.shapes-menu span{display:flex;flex-direction:column;gap:2px;font-size:12px}
-.shapes-menu small{font-size:10px;color:var(--tk-brace)}
+.shapes-menu{min-width:240px;padding:var(--s-3)}
+.shapes-menu button{align-items:flex-start;padding:var(--s-4) var(--s-5)}
+.shapes-menu button svg{margin-top:var(--s-1);flex:none}
+.shapes-menu span{display:flex;flex-direction:column;gap:var(--s-1);font-size:var(--fs-3)}
+.shapes-menu small{font-size:var(--fs-1);color:var(--tk-brace)}
 /*── Hover feedback only where a real pointer exists. On touch screens a tapped button would stay "hovered" and look different from its siblings. ──*/
 /*Toggles have exactly two persistent looks: on and off.*/
 .tool-button[aria-pressed="true"],.tool-button.active{background:var(--accent-soft);color:var(--accent-ink)}
 button{cursor:pointer;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent}
 /*Drawer buttons: icon + label, two clear states*/
 .drawer-toggle[aria-pressed="true"]{color:var(--accent-ink);border-color:var(--accent-line);background:var(--surface);border:0;box-shadow:none}
-.group-divider{flex:none;align-self:center;width:1px;height:22px;background:var(--line);margin:0 4px}
-.menu-heading{padding:7px 10px 3px;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-3)}
-.menu-rule{height:1px;background:var(--line);margin:4px 6px}
+.group-divider{flex:none;align-self:center;width:1px;height:22px;background:var(--line);margin:0 var(--s-2)}
+.menu-heading{
+  padding:var(--s-4) var(--s-5) var(--s-2);
+  font-size:var(--fs-1);
+  font-weight:700;
+  letter-spacing:.6px;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+.menu-rule{height:1px;background:var(--line);margin:var(--s-2) var(--s-3)}
