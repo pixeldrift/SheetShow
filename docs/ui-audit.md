@@ -1,48 +1,64 @@
 # UI and CSS audit
 
-Measured on the style sheets in `src/styles/` (about 1,500 dense lines in 11 files). Numbers are from a script that reads the CSS, so they can be re-run after each cleanup.
+Measured on the style sheets in `src/styles/` with scripts that read the CSS. The rules that came out of it are written at the top of `src/styles/index.css` and enforced by `tests/css.test.ts`.
 
-## What was done in this pass
+## Before and after
 
-- **Dead declarations removed.** 42 declarations that a later rule for the same selector (same specificity, later in the cascade) always overrode were deleted, plus one empty rule. Rules that use fallbacks (`dvh`, `clip`, `env()`, `var()`, `calc()`) were left alone on purpose.
-- **Near-identical colors merged.** 85 hex colors that sat within 4 points of another color (for example `#e5e6df` and `#e3e5de`, `#b86e46` and `#b76f46`) were mapped to the more common one. Distinct colors went from 319 to 233.
-- **Checked by screenshot.** Template, Data, Page layout and Output at desktop width, and Template, Data and Page layout at 390 px, were captured before and after. Desktop was pixel-identical. Phone differed by about 100 pixels, the same as two runs of the same build differ from each other.
-- Hover rules for the media library were moved inside `@media(hover:hover)` to follow the policy in `index.css`.
+| | Before | After |
+|---|---|---|
+| Distinct hex colors | 319 | 37, all in the palette block of `01-tokens.css` |
+| Selectors declared in more than one rule | 97 (28 with conflicting values) | 0 |
+| Media queries | 22 scattered blocks, 7 different widths | one file, one block per query, 5 documented widths |
+| Font sizes | 8, 9, 10, 10.5, 11, 12, 13, 14, 15, 16 px | 6 steps: 10, 11, 12, 13, 15, 16 |
+| Corner radii | 15 values | 3 steps and a pill |
+| Gaps, padding and margins | 16 gaps, 27 paddings, 22 margins | 8 steps (plus 1 px hairlines) |
+| Box shadows | 52 different | 4 elevation steps plus a few special rings |
+| Layers (z-index) | 1 to 520, unnamed | named layers above the work area |
+| Touch targets under 44 px on a phone | 187 elements | 0 (small controls get an invisible 44 px hit area) |
+| Secondary text contrast | 2.6 to 3.9 : 1 | 4.5 : 1 or better on every surface |
+| Focus ring | removed on several inputs | one visible ring for every control |
 
-## Findings still open
+## The palette (`01-tokens.css`)
 
-### Color
-- 233 distinct hex values across 890 uses, but only 134 uses of `var(--...)`. The tokens in `01-tokens.css` (`--ink`, `--line`, `--accent` and so on) are used by a minority of rules. About 70 places hard-code the orange family instead of `--accent`.
-- Grays and greens drift by one or two steps (`#78847a`, `#8f968d`, `#9aa198`, `#778279` all mean "secondary text"). The tokens `--ink-2`, `--ink-3` and `--ink-4` should absorb them.
-- Recommended: define about 8 neutrals, 3 accent steps, danger, success and warning tokens, then replace hex values with `var()` by family. Add one dark-mode block once colors are tokens (there is currently a single `prefers-color-scheme: dark` rule).
+- **Neutrals** (a faintly green gray): `--ink`, `--ink-2`, `--ink-3`, `--ink-4`, `--line-strong`, `--line`, `--line-2`, `--panel`, `--canvas`, `--surface`.
+- **Accent** (burnt orange): `--accent`, `--accent-ink`, `--accent-deep`, `--accent-edge`, `--accent-line`, `--accent-soft`, `--accent-wash`, and `--amber` for badges that ask for attention.
+- **Teal** (override mode): `--teal`, `--teal-ink`, `--teal-line`, `--teal-soft`.
+- **Status**: `--danger`, `--danger-soft`, `--ok`, `--ok-mid`, `--ok-line`, `--ok-soft`.
+- **Channels** for transparent tints and shadows: `--ink-rgb`, `--accent-rgb`, `--teal-rgb`, used as `rgb(var(--ink-rgb) / 12%)`.
+- **Token editor** syntax colors (`--tk-*`) are a separate small set on purpose: field green, condition orange, string blue.
 
-### Spacing and the grid
-- Gaps use 15 different values (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 16, 22, 24, 28 px) and there are 117 different `padding` declarations. There is no spacing scale.
-- Recommended: a 4 px base scale (`--s-1: 4px` through `--s-6: 24px`, with 2 px allowed for hairline gaps), and a rule that layout uses CSS grid or flex with those gaps and no margins between siblings.
-- Controls use fixed heights of 24 to 36 px in 118 places. The project rule is 44 px touch targets on phones, but only one `pointer: coarse` rule (rotation buttons) enforces it. Recommended: a shared `--hit` token set to 44 px under `(pointer: coarse)`, applied to `.button`, `.icon-button`, `.tool-button`, `.mini-button`, `.select` and `.property-input`.
+The interface itself needs about a dozen of these (the neutrals and the accent); the rest are states.
 
-### Type
-- Font sizes: 8, 9, 10, 10.5, 11, 12, 13, 14, 15 and 16 px. 66 rules use 10 px or smaller, which is hard to read on a phone.
-- Recommended: a scale of 11, 12, 13, 15 and 18 px, with 11 px as the smallest text, and inputs at 16 px on phones (to stop iOS zooming in on focus).
+## Other scales
 
-### Radius, elevation and layers
-- 15 different border radii (2 to 20 px, 50% and 999 px). Recommended: 4, 8, 12 and pill.
-- Z-index values run from 1 to 520 with no named layers (several dialogs sit at 300, 310, 400, 450, 500 and 520). Recommended: named layers (`--z-drawer`, `--z-menu`, `--z-dialog`, `--z-toast`, `--z-tour`).
+- Spacing `--s-1` to `--s-8` (2, 4, 6, 8, 10, 12, 16, 24 px). Layout uses flex or grid with `gap`; avoid margins between siblings.
+- Type `--fs-1` to `--fs-6` (10, 11, 12, 13, 15, 16 px). Phone inputs use 16 px so iOS does not zoom.
+- Corners `--r-1` (4), `--r-2` (8), `--r-3` (12), `--r-pill`.
+- Elevation `--shadow-1` to `--shadow-4`: hairline lift, card or popover, menu or drawer, dialog.
+- Layers `--z-drawer`, `--z-menu`, `--z-drag`, `--z-dialog`, `--z-popover`, `--z-tour`.
+- Touch `--hit` (44 px), applied in the `(pointer: coarse)` block at the end of `90-responsive.css`.
 
-### Duplicate selectors
-- 97 top-level selectors are declared in more than one place; 28 of them set the same property to different values (the later file wins). The ones most worth merging: `.number-input input` (4 places), `.drawer-toggle`, `.field-row` (heights 34 and 36 px, border added later), `.topbar-center` (gap 28 vs 22), `.mini-button` (color), `.zoom-control` and `.zoom-percent`, `.library-dialog` (max-height set, then unset), `.convert-row`.
-- Several files hold overrides that belong in the first definition (`09-editing-tokens.css` redefines shell and canvas rules). Recommended: fold each override into its original rule, one rule per selector.
+## File layout
 
-### Responsive policy
-- `index.css` says only three widths are used (620, 850, 1000). The code also uses 420, 520, 700 and 1100 px. Recommended: collapse to the three documented widths.
+`01-tokens` (palette and scales) → `02` to `10` (components by area) → `11-presets` (template gallery, new-design dialog, label stock browser, button sizes) → `90-responsive` (everything that depends on pointer, width or motion) → `99-print`.
 
-### Focus and accessibility
-- Several inputs remove the outline (`outline:0`) and substitute a border color. Keep a visible 2 px focus ring for every control (`:focus-visible`), including buttons in dialogs and the new media library.
+## Decisions worth knowing
 
-## Suggested order
+- **Contrast over exact match.** The old secondary gray (`#78847a`) was 3.9 : 1 on white, and the 8 to 10 px labels were set in an even lighter gray. `--ink-3` is now `#667268` and every real text label uses it; `--ink-4` is kept for icons, placeholders and disabled states. `--accent-ink` was darkened for the same reason.
+- **Pure black stays in print.** Crop marks keep `#000`, since print registration needs true black.
+- **The 1100 px width stays.** Below it the Picture PDF button drops its label; at 1024 px the label made the tabs wrap and overlap, so it is documented as a fourth width instead of being folded into 1000.
+- **Dead rules were removed, not "fixed".** A narrow-screen `.drawer-slot { position: absolute }` rule had never applied (a later base rule always won), so it was deleted instead of changing the drawers.
+- **A hover rule now works.** `.title-input:hover` used to be overridden by a later base rule; with all hover rules in one block at the end it now shows its border on hover.
+- **Stepper hover stays where it was** (`07-controls.css`) so a pressed stepper keeps the pressed color while the pointer is over it.
 
-1. Tokens: colors, spacing, type, radius, layers (no visual change; replace values with `var()`).
-2. One rule per selector: merge the 28 conflicting duplicates.
-3. Touch targets: one `--hit` token, applied everywhere.
-4. Type scale and the 11 px floor.
-5. Focus rings and a dark theme, once colors are tokens.
+## How it was verified
+
+Computed styles of every element were recorded before and after at 390, 700, 760, 1024 and 1400 px (template, selected, data and page layout views), plus the first-run welcome and gallery, the new-design dialog and the label stock browser. After the duplicate-rule merge the only differences were sub-pixel rounding. After the palette, scale and touch changes the differences are the intended ones: slightly different grays, 2 px spacing shifts, 44 px touch sizes on touch screens, and a 10 px type floor.
+
+## Still open
+
+- **Colors in the TSX files.** About 130 hex values remain in components (selection handles, canvas overlays, default colors for new objects). Overlay colors should move to tokens; default object colors are design content and can stay.
+- **Margins between siblings.** The rule is written down (use `gap`), but existing margin-based spacing was not rewritten, since that changes layouts rather than values.
+- **Dark theme.** Colors are tokens now, so a dark palette is one block in `01-tokens.css`; the interface has not been designed for it yet.
+- **Split caret buttons** (the arrow beside Snap and similar) have a 28 px wide hit area rather than 44, because a wider area would take taps from the main button next to them.
+- **Phone check by eye** of the Auto layout dialog and the media library is still outstanding; the dialogs use the same tokens as the screens that were checked.

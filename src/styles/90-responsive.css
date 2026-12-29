@@ -169,3 +169,33 @@
 @media(hover:none){
   .thumb-remove{display:grid}
 }
+/* Touch: every control answers to a 44px target, even where the drawn control is smaller.
+   Dense bars keep their look; an invisible square around each control makes it easy to hit. */
+@media(pointer:coarse){
+  .tool-button,.mini-button,.pill-button,.icon-button,.zoom-percent,.variant-chip,.record-peek{position:relative}
+  .tool-button::after,.mini-button::after,.pill-button::after,.icon-button::after,.zoom-percent::after,.variant-chip::after,.record-peek::after,.drawer-toggle::after{
+    content:"";
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:max(100%,var(--hit));
+    height:max(100%,var(--hit));
+    transform:translate(-50%,-50%);
+  }
+  .workspace-tabs button{position:relative}
+  .workspace-tabs button::before{content:"";position:absolute;inset:0 -5px}
+  .split-caret::after{width:max(100%,28px)}
+  .top-actions .button{position:relative}
+  .top-actions .button::after{content:"";position:absolute;inset:0 -3px}
+  .top-actions .button,.dialog-foot .button{min-height:var(--hit)}
+  .select,.property-input,.number-input{min-height:var(--hit)}
+  .data-table td,.data-table th{height:var(--hit)}
+  .data-table .col-include input{width:24px;height:24px}
+}
+/* The person's own settings: less motion, dark mode (the app is not themed, so the one dark-mode fix keeps a field readable) */
+@media(prefers-reduced-motion:reduce){
+  .drawer-slot,.drawer-sliver{transition:none !important}
+}
+@media(prefers-color-scheme: dark){
+  .te-raw.active{background:var(--surface)}
+}

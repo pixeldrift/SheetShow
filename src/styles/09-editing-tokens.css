@@ -93,13 +93,11 @@ th.drop-after::after{z-index:3;background:var(--accent);width:3px;bottom:0;top:0
 .te-raw.active.open,.te-raw.active.else{box-shadow:0 0 0 1.5px var(--tk-cond-line)}
 .te-raw.active.close{box-shadow:0 0 0 1.5px var(--tk-cond-line)}
 .te-raw.bad{text-decoration:underline wavy var(--tk-bad);text-underline-offset:3px}
-@media(prefers-color-scheme: dark){
-  .te-raw.active{background:var(--surface)}
-}
 /*On the canvas the text can be huge, so tokens keep a steady size of their own*/
 .inline-editor .te-chip{font-size:var(--fs-4);line-height:1.5;padding:0 var(--s-4);vertical-align:middle}
 .inline-editor .te-raw{font-size:var(--fs-5)}
 /*Paste and Google Sheets import dialogs*/
+/*The paste box always draws its text in solid ink on white, whatever the device's own form styling or dark mode does to text fields*/
 .paste-box{
   font:var(--fs-3)/1.5 ui-monospace,Menlo,monospace;
   user-select:text;
@@ -280,7 +278,6 @@ body{
   background:var(--surface);
   outline:none;
 }
-/*The paste box always draws its text in solid ink on white, whatever the device's own form styling or dark mode does to text fields*/
 .reset-fx{margin-top:var(--s-6);display:block}
 /*With a drawer open its handle strip is part of it: the same white, with no line between them*/
 .data-open .drawer-sliver.left,.inspector-open .drawer-sliver.right{background:var(--surface)}
@@ -349,7 +346,6 @@ body{
 .section-chevron{transition:transform .15s;flex:0 0 auto}
 .property-section.folded .section-chevron{transform:rotate(-90deg)}
 .property-section.folded{padding-bottom:var(--s-2)}
-/*Drawer buttons wear the drawer's own white and have no edge, so they read as part of the drawer strip*/
 .override-chip{
   position:absolute;
   max-width:calc(100% - 24px);
@@ -372,7 +368,6 @@ body{
   overflow:visible;
 }
 .override-chip strong{overflow:hidden;text-overflow:ellipsis}
-/*Numbers keep their digits: when a field is narrow, the unit is what gets cut off*/
 /*Avery dialog: narrow, a to-scale preview on top, scrolling list, buttons pinned below*/
 .dialog-scrim{
   padding:var(--s-7);
@@ -399,6 +394,7 @@ body{
   height:34px;
   gap:0;
 }
+/*Numbers keep their digits: when a field is narrow, the unit is what gets cut off*/
 .number-input small.scrub-unit{white-space:nowrap;overflow:hidden;min-width:0;flex:0 100 auto;padding:0}
 /*The box is exactly as wide as the digits: a hidden copy of the text sets the width, and the input is laid over it*/
 .number-input .autosize{position:relative;display:inline-block;flex:0 1 auto;min-width:1.2em;overflow:hidden}

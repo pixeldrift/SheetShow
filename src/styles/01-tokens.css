@@ -64,6 +64,8 @@
   --r-2:8px;
   --r-3:12px;
   --r-pill:999px;
+  /* The smallest comfortable touch target */
+  --hit:44px;
   /* Layers above the work area (anything lower is a local stacking detail) */
   --z-drawer:52;
   --z-menu:90;
@@ -80,6 +82,10 @@
   text-rendering:optimizeLegibility;
 }
 *{box-sizing:border-box}
+/* Keyboard focus: one visible ring everywhere (a mouse click never shows it) */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0}
+.number-input input:focus-visible,.field-search input:focus-visible,.cell:focus-visible{outline:0}
 select{font:inherit;color:inherit}
 button:disabled{opacity:.35;cursor:not-allowed}
 h2,h3,p,.help-brand p{margin:0}

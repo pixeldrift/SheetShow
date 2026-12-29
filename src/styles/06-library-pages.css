@@ -183,7 +183,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 }
 .wide-icon.active{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-ink)}
 .color-row.first,.button.wide.first,.format-row .style-buttons,.format-row .align-buttons{margin-top:0}
-/*Dialog footers wrap on narrow screens; icon+label buttons stay in a row*/
+/*Icon and label buttons stay in a row*/
 .icon-row .wide-icon{display:flex;flex-direction:row;width:auto;height:32px}
 /*── Page layout: per-record hand edits ──────────────────────────────────*/
 .layout-slot{justify-content:center;align-items:center;display:flex;position:absolute;overflow:visible}

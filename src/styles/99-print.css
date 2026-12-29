@@ -3,12 +3,12 @@
 .print-root{display:none}
 .print-page{position:relative;overflow:hidden;break-after:page;background:var(--surface)}
 .print-page:last-child{break-after:auto}
-@mediaprint{
+@media print{
   html,body{height:auto;background:var(--surface)}
   .app-shell{display:block;height:auto;overflow:visible;padding:0;background:var(--surface)}
   .app-shell>:not(.print-root){display:none !important}
   .print-root{display:block}
 }
-@mediaprint{
-  .crop-marks line{stroke:var(--ink)}
+@media print{
+  .crop-marks line{stroke:#000}
 }

@@ -129,7 +129,9 @@
   font-size:var(--fs-3);
   outline:none;
 }
-.property-input:focus,.select:focus,.number-input:focus-within,.property-input.textarea.token-editor:focus{border-color:var(--accent-edge)}
+.property-input:focus,.select:focus,.property-input.textarea.token-editor:focus{border-color:var(--accent-edge)}
+.number-input:focus-within{border-color:var(--accent-edge);outline:2px solid var(--accent);outline-offset:0}
+.field-search:focus-within{outline:2px solid var(--accent);outline-offset:0}
 .number-input input{
   border:0;
   background:transparent;
@@ -272,7 +274,6 @@ textarea.text-input{resize:vertical;min-height:60px}
 }
 .code-preview strong{font-size:var(--fs-2);color:var(--ink-3)}
 .code-preview code{font-size:var(--fs-2);word-break:break-all;white-space:pre-wrap;max-height:4.5em;overflow:hidden}
-/*Button pin sizes*/
 /*The rulers stay in view: the drawers push the canvas aside, so the left ruler always sits at the drawer's right edge; the toggles stay clear of the rulers.*/
 .content-frame.rulers-on .drawer-toggle{top:28px}
 .content-frame.rulers-on .drawer-toggle.left{left:28px}

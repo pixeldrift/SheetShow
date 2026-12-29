@@ -2,13 +2,24 @@
 
 /*
  * Styles, in cascade order (later files may refine earlier ones):
- *   tokens → shell → canvas → panels → menus/data → library/pages → controls → dialogs/properties → editing/tokens → welcome/help/tours → print
+ *   tokens → shell → canvas → panels → menus/data → library/pages → controls → dialogs/properties
+ *   → editing/tokens → welcome/help/tours → presets → responsive → print
+ *
+ * Rules of the road
+ *   - One rule per selector. If a selector needs more declarations, add them to its rule.
+ *   - No literal colors, spacing, type sizes, radii, shadows or z-index layers outside 01-tokens.css:
+ *     use var(--ink), var(--s-4), var(--fs-3), var(--r-2), var(--shadow-2), var(--z-dialog) and so on.
+ *   - 11-presets.css holds everything about choosing a starting point: the template gallery, the new-design
+ *     dialog, the label stock browser and the button size picker.
+ *   - 90-responsive.css holds every device-dependent rule, one block per query, widest first.
  *
  * Responsive scale (media queries cannot read variables, so these are the only widths used):
  *   phone   max-width: 620px   one column, drawers float over the canvas, 44px touch targets
  *   narrow  max-width: 850px   drawers float (matches WIDE_QUERY in App.tsx)
+ *   topbar  max-width: 1100px  the Picture PDF button drops its label
  *   wide    min-width: 1000px  plus (hover:hover) and (pointer:fine) for desktop-only conveniences
  * Hover effects live inside @media(hover:hover) so a tapped button never stays "hovered".
+ * Touch: @media(pointer:coarse) gives every control a 44px hit area (end of 90-responsive.css).
  */
 @import './01-tokens.css';
 @import './02-shell.css';
