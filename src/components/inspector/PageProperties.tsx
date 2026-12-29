@@ -14,6 +14,7 @@ import { useCardShape } from "../CardShape";
 import type { Props, MultiInfo } from "./types";
 import { NO_MIXED } from "./types";
 import type { TextSel } from "./types";
+import { UI } from "../../lib/uiColors";
 
 /** The page designs (letter, badge sheet, the back of a page…) and what prints, and in what order. */
 function PagesSection({ pages }: { pages: Props["pages"] }) {
@@ -280,13 +281,13 @@ function TileSection({ sheet, onSheet, templateWidth, templateHeight }: { sheet:
           <label className="check-row"><input type="checkbox" checked={sheet.tile.marks !== false} onChange={(e) => onSheet({ tile: { ...sheet.tile!, marks: e.target.checked } })} /><span>Corner ticks, overlap guides and a tile label</span></label>
           <p className="hint"><strong>{fmt(templateWidth)} × {fmt(templateHeight)} in</strong> prints on <strong>{g.cols} × {g.rows} = {g.count}</strong> {g.count === 1 ? "page" : "pages"}. Margin is the unprintable border of your printer; overlap is the strip repeated on neighboring pages so you can trim and line them up. Dashed guides show where the next page begins.</p>
           <svg className="tile-map" viewBox={`0 0 ${templateWidth * k} ${templateHeight * k}`} width="100%" style={{ maxWidth: mapW, display: "block" }} role="img" aria-label={`The design cut into ${g.cols} by ${g.rows} pages`}>
-            <rect width={templateWidth * k} height={templateHeight * k} fill="#fff" stroke="#8f968d" />
+            <rect width={templateWidth * k} height={templateHeight * k} fill={UI.surface} stroke={UI.ink4} />
             {tiles.map((t) => {
               const x = t.col * g.stepX, y = t.row * g.stepY, w = Math.min(g.areaW, templateWidth - x), h = Math.min(g.areaH, templateHeight - y);
               return (
                 <g key={t.i}>
-                  <rect x={x * k} y={y * k} width={w * k} height={h * k} fill="rgba(215,125,78,.10)" stroke="#d77d4e" strokeWidth={1} />
-                  <text x={(x + w / 2) * k} y={(y + h / 2) * k} textAnchor="middle" dominantBaseline="middle" fontSize={Math.max(8, Math.min(w, h) * k * 0.3)} fill="#a8572e">{t.i + 1}</text>
+                  <rect x={x * k} y={y * k} width={w * k} height={h * k} fill={UI.accentTintLight} stroke={UI.accent} strokeWidth={1} />
+                  <text x={(x + w / 2) * k} y={(y + h / 2) * k} textAnchor="middle" dominantBaseline="middle" fontSize={Math.max(8, Math.min(w, h) * k * 0.3)} fill={UI.accentInk}>{t.i + 1}</text>
                 </g>
               );
             })}

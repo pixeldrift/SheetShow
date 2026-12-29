@@ -18,7 +18,7 @@ export function Topbar({ workspace, onWorkspace, onPrint, onHelp, name, onName, 
   const [askNew, setAskNew] = useState(false);
   const openRef = useRef<HTMLInputElement>(null);
   const tab = (id: Tab, label: string, title: string, icon: React.ReactNode) => (
-    <button role="tab" aria-selected={workspace === id} className={workspace === id ? "active" : ""} onClick={() => onWorkspace(id)} title={title}>{icon}<span>{label}</span></button>
+    <button role="tab" aria-selected={workspace === id} className={`tab-${id}${workspace === id ? " active" : ""}`} onClick={() => onWorkspace(id)} title={title}>{icon}<span>{label}</span></button>
   );
   return (
     <header className="topbar">

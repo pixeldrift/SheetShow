@@ -15,6 +15,8 @@ import { CodeShape } from "./CodeShape";
 import { codeText } from "../lib/codeText";
 import { ImageFxFilter, hasImageFx } from "./ImageFxFilter";
 import { pictureRect, rememberSize, useNaturalSize, visibleCrop, type Crop } from "../lib/crop";
+import { DESIGN } from "../lib/designColors";
+import { UI } from "../lib/uiColors";
 
 type Props = {
   item: DesignItem;
@@ -77,8 +79,8 @@ export const itemFrame = (item: DesignItem, record: RecordRow, meta: RecordMeta,
 /** The type size (px at 100%) the canvas actually draws a text object at, after any shrink-to-fit. */
 export const textFontPx = (item: DesignItem, record: RecordRow, meta: RecordMeta) => layoutItem(item, record, meta).fontSize;
 
-const ACCENT = "#d77d4e";
-export const OVERRIDE = "#2f7f78"; // teal marks anything that has been hand-edited on one record
+const ACCENT = UI.accent;
+export const OVERRIDE = UI.teal; // teal marks anything that has been hand-edited on one record
 const PT = 96 / 72; // CSS px per point
 
 /** Tries each URL in turn (a web source can fail, leaving a library fallback). */
@@ -97,9 +99,9 @@ function ImageLayer({ urls, w, h, fit, editor, label, crop, itemId }: { urls: st
   if (!editor) return null; // missing pictures print blank; the editor shows a tile so you can see and fix them
   return (
     <g>
-      <rect width={w} height={h} fill="#f1f1ec" />
-      <path d={`M0 0L${w} ${h}M${w} 0L0 ${h}`} stroke="#dfe1d9" strokeWidth="1" />
-      <text x={w / 2} y={h / 2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(11, h / 3)} fontFamily="DM Sans, sans-serif" fill="#8f968d">{label}</text>
+      <rect width={w} height={h} fill={UI.line2} />
+      <path d={`M0 0L${w} ${h}M${w} 0L0 ${h}`} stroke={UI.line} strokeWidth="1" />
+      <text x={w / 2} y={h / 2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(11, h / 3)} fontFamily="DM Sans, sans-serif" fill={UI.ink4}>{label}</text>
     </g>
   );
 }
@@ -171,7 +173,7 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
           const sw = Math.max(0.5, (item.strokeWidth ?? 1.5) * PT);
           const x1 = item.lineFlipX ? w : 0, y1 = item.lineFlipY ? boxH : 0, x2 = item.lineFlipX ? 0 : w, y2 = item.lineFlipY ? 0 : boxH;
           const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
-          const color = item.stroke && item.stroke !== "none" ? item.stroke : "#34443d";
+          const color = item.stroke && item.stroke !== "none" ? item.stroke : DESIGN.ink;
           const head = Math.max(sw * 4, 9);
           const cap = (kind: "none" | "arrow" | "dot" | undefined, x: number, y: number, dx: number, dy: number) => {
             if (kind === "arrow") {
@@ -193,7 +195,7 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
             </>
           );
         })()}
-        {item.type === "rect" && outlineShape(strokePx / 2, { fill: item.fill ?? "#e9eee9", stroke: hasStroke ? item.stroke : "none", strokeWidth: strokePx, ...dash })}
+        {item.type === "rect" && outlineShape(strokePx / 2, { fill: item.fill ?? DESIGN.fill, stroke: hasStroke ? item.stroke : "none", strokeWidth: strokePx, ...dash })}
         {/* A box with no fill paints nothing a pointer can hit, so while editing it gets an invisible fill, and a wide invisible edge to grab. */}
         {item.type === "rect" && editor && (item.fill === "none" || item.fill === "transparent") && outlineShape(strokePx / 2, { fill: "transparent", stroke: "transparent", strokeWidth: Math.max(strokePx, 12 / (zoom || 1)), pointerEvents: "all" })}
         {item.type === "repeater" && editor && <rect width={w} height={boxH} fill="transparent" />}
@@ -244,7 +246,7 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
               return (
                 <g>
                   <defs><path id={`${uid}p`} d={path.d} /></defs>
-                  <text fontFamily={fontStack(item.fontFamily)} fontStyle={item.italic ? "italic" : "normal"} letterSpacing={item.letterSpacing ? spacingPx(item) : undefined} fontWeight={item.weight ?? 500} fontSize={fontSize} fill={item.color ?? "#34443d"} textAnchor={path.anchor} xmlSpace="preserve"
+                  <text fontFamily={fontStack(item.fontFamily)} fontStyle={item.italic ? "italic" : "normal"} letterSpacing={item.letterSpacing ? spacingPx(item) : undefined} fontWeight={item.weight ?? 500} fontSize={fontSize} fill={item.color ?? DESIGN.ink} textAnchor={path.anchor} xmlSpace="preserve"
                     {...(item.textStroke ? { stroke: item.textStroke.color, strokeWidth: item.textStroke.width * 2 * PT, paintOrder: "stroke", strokeLinejoin: "round" as const } : {})}>
                     <textPath href={`#${uid}p`} startOffset={path.offset}>
                       {pieces
@@ -255,7 +257,7 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
                 </g>
               );
             })()}
-            {!rich && !item.curve && <g clipPath={item.overflow === "clip" ? `url(#${uid}t)` : undefined}><text x={textX} y={padT + fontSize * 1.15} fontFamily={fontStack(item.fontFamily)} fontStyle={item.italic ? "italic" : "normal"} letterSpacing={item.letterSpacing ? spacingPx(item) : undefined} style={item.kerning === false ? { fontKerning: "none" } : undefined} textDecoration={item.underline ? "underline" : undefined} fontSize={fontSize} fontWeight={item.weight ?? 500} fill={item.color ?? "#34443d"} textAnchor={anchor}
+            {!rich && !item.curve && <g clipPath={item.overflow === "clip" ? `url(#${uid}t)` : undefined}><text x={textX} y={padT + fontSize * 1.15} fontFamily={fontStack(item.fontFamily)} fontStyle={item.italic ? "italic" : "normal"} letterSpacing={item.letterSpacing ? spacingPx(item) : undefined} style={item.kerning === false ? { fontKerning: "none" } : undefined} textDecoration={item.underline ? "underline" : undefined} fontSize={fontSize} fontWeight={item.weight ?? 500} fill={item.color ?? DESIGN.ink} textAnchor={anchor}
               {...(item.textStroke ? { stroke: item.textStroke.color, strokeWidth: item.textStroke.width * 2 * PT, paintOrder: "stroke", strokeLinejoin: "round" as const } : {})}>
               {lines.map((line, i) => <tspan key={i} x={textX} dy={i === 0 ? 0 : lineStep}>{line || "\u00a0"}</tspan>)}
             </text></g>}
@@ -267,14 +269,14 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
         return (
           <g transform={`translate(${-s * 0.5} ${-s * 0.5}) scale(${s / 24})`} pointerEvents="none">
             <title>Linked to your data</title>
-            <rect width="24" height="24" rx="6" fill="#eef3ec" stroke="#8fa896" strokeWidth="1.6" />
-            <g transform="translate(4.5 4.5) scale(.625)" fill="none" stroke="#4f6b58" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" /></g>
+            <rect width="24" height="24" rx="6" fill={UI.dataSoft} stroke={UI.dataLine} strokeWidth="1.6" />
+            <g transform="translate(4.5 4.5) scale(.625)" fill="none" stroke={UI.data} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" /></g>
           </g>
         );
       })()}
       {/* Outline sits exactly on the frame edge, so the resize handles (centered on the same edge) attach to it. */}
       {editor && !outline && !quiet && <rect className="hover-outline" width={w} height={h} fill="none" stroke={ACCENT} strokeWidth={1 / zoom} pointerEvents="none" />}
-      {source._ruleHidden && editor && !quiet && <rect width={w} height={h} fill="none" stroke="#8f968d" strokeWidth={1 / zoom} strokeDasharray={`${3 / zoom} ${3 / zoom}`} pointerEvents="none" />}
+      {source._ruleHidden && editor && !quiet && <rect width={w} height={h} fill="none" stroke={UI.ink4} strokeWidth={1 / zoom} strokeDasharray={`${3 / zoom} ${3 / zoom}`} pointerEvents="none" />}
       {overridden && !outline && !quiet && <rect width={w} height={h} fill="none" stroke={OVERRIDE} strokeWidth={1.5 / zoom} strokeDasharray={`${4 / zoom} ${3 / zoom}`} pointerEvents="none" />}
       {outline && <rect width={w} height={h} fill="none" stroke={overrideMode || (outline === "primary" && overridden) ? OVERRIDE : ACCENT} strokeWidth={(outline === "primary" ? 1.5 : 1) / zoom} strokeOpacity={outline === "primary" ? 1 : 0.7} pointerEvents="none" />}
     </g>

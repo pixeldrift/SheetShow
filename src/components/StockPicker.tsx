@@ -5,6 +5,7 @@ import type { LabelPreset, Sheet } from "../types";
 import { averyPresets } from "../lib/data";
 import { Section } from "./Fields";
 import { describeSize } from "../lib/papers";
+import { UI } from "../lib/uiColors";
 
 type Props = {
   templateWidth: number;
@@ -37,16 +38,16 @@ function Preview({ label, page, title }: { label: { w: number; h: number }; page
     <div className="stock-preview" aria-label={title}>
       <figure>
         <svg width={label.w * ls + 2} height={label.h * ls + 2} viewBox={`-1 -1 ${label.w * ls + 2} ${label.h * ls + 2}`} role="img" aria-label="One label">
-          <rect width={label.w * ls} height={label.h * ls} rx="3" fill="#fffaf6" stroke="#d17c4b" strokeWidth="1.5" />
+          <rect width={label.w * ls} height={label.h * ls} rx="3" fill={UI.accentWash} stroke={UI.accent} strokeWidth="1.5" />
         </svg>
         <figcaption><strong>Individual template</strong><span>{label.w} × {label.h}″</span></figcaption>
       </figure>
       <figure>
         <svg width={page.w * ps + 2} height={page.h * ps + 2} viewBox={`-1 -1 ${page.w * ps + 2} ${page.h * ps + 2}`} role="img" aria-label="One sheet">
-          <rect width={page.w * ps} height={page.h * ps} fill="#fff" stroke="#c9cec5" />
+          <rect width={page.w * ps} height={page.h * ps} fill={UI.surface} stroke={UI.lineStrong} />
           {Array.from({ length: page.rows * page.cols }, (_, i) => (
             <rect key={i} x={(page.mx + (i % page.cols) * (label.w + page.gapX)) * ps} y={(page.my + Math.floor(i / page.cols) * (label.h + page.gapY)) * ps}
-              width={label.w * ps} height={label.h * ps} rx="1" fill="#fceee3" stroke="#d17c4b" strokeWidth="0.6" />
+              width={label.w * ps} height={label.h * ps} rx="1" fill={UI.accentSoft} stroke={UI.accent} strokeWidth="0.6" />
           ))}
         </svg>
         <figcaption><strong>Page layout</strong><span>{page.cols * page.rows} per sheet</span></figcaption>

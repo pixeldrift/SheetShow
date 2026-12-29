@@ -1,0 +1,202 @@
+/*Everything that depends on the device: pointer type, width, motion. One block per query, widest first, so a narrower rule always wins.*/
+@media(min-width:851px){
+  .preview-jump{min-height:26px;min-width:0}
+  .preview-jump-text{display:inline}
+}
+@media(hover:hover){
+  .crumb:not(:disabled):hover{background:var(--line-2)}
+  .folder-card:hover{border-color:var(--line-strong);background:var(--panel)}
+  .tree-row:hover{background:var(--panel)}
+  .drawer-sliver:hover{background:var(--panel)}
+  .drawer-sliver:hover .sliver-pill{background:var(--ink-3) !important}
+}
+@media(hover:hover) and (pointer:fine){
+  .workspace-tabs button:hover{color:var(--ink-2)}
+  .button-primary:hover{background:var(--accent-ink)}
+  .icon-button:hover,.tool-button:hover:not(:disabled),.mini-button:hover{background:var(--line-2);color:var(--ink-2)}
+  .zoom-percent:hover{background:var(--line-2);color:var(--ink)}
+  .canvas-object:hover .hover-outline{opacity:.55}
+  .field-row:hover{background:var(--data-soft);color:var(--data-ink)}
+  .font-row:hover,.wide-icon:hover{background:var(--panel);color:var(--ink)}
+  .layer-row:hover{background:var(--panel)}
+  .title-input:hover{border-color:var(--line)}
+  .icon-row button:hover{background:var(--panel);color:var(--ink)}
+  .rotation-row button:hover{background:var(--panel);color:var(--ink)}
+  .dropzone:hover{background:var(--accent-soft);border-color:var(--accent-edge)}
+  .thumb:not(:disabled):hover{border-color:var(--line-strong);box-shadow:var(--shadow-2)}
+  .thumb-card:hover .thumb-remove{display:grid}
+  .field-chip:hover{border-color:var(--data-line);color:var(--data-ink);background:var(--data-soft)}
+  .variant-chip:hover:not(.active){background:var(--line-2)}
+  .nudge:hover:not(:disabled){background:var(--panel);color:var(--ink);border-color:var(--line-strong)}
+  .drawer-table tbody tr.current:hover td{background:var(--tk-cond-soft)}
+  .record-peek:hover{background:var(--panel)}
+}
+@media(min-width:1000px) and (hover:hover) and (pointer:fine){
+  .canvas-toolbar{height:60px;gap:var(--s-3)}
+  .canvas-toolbar .labeled{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:var(--s-2);
+    width:auto;
+    min-width:46px;
+    height:48px;
+    padding:0 var(--s-3);
+    border-radius:var(--r-2);
+  }
+  .canvas-toolbar .labeled .tb-label{
+    display:block;
+    font-size:var(--fs-1);
+    line-height:1;
+    font-weight:600;
+    color:var(--ink-3);
+    letter-spacing:.1px;
+    white-space:nowrap;
+  }
+  .canvas-toolbar .labeled[aria-pressed="true"] .tb-label{color:var(--accent-ink)}
+  .canvas-toolbar .labeled .spark{top:2px;right:6px}
+  .canvas-toolbar .split-tool{display:flex;align-items:center}
+  .canvas-toolbar .split-caret{height:48px}
+  .canvas-toolbar .seg-mini{padding:var(--s-1)}
+  .canvas-toolbar .seg-mini button.labeled,.canvas-toolbar .seg-mini button:has(.tb-label){
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:var(--s-1);
+    height:44px;
+    min-width:44px;
+  }
+  .canvas-toolbar .seg-mini .tb-label{display:block;font-size:var(--fs-1);line-height:1;font-weight:600}
+  .fit-btn{display:flex}
+}
+@media(max-width:1100px){
+  .pdf-btn span{display:none}
+  .pdf-btn{min-width:38px;padding:0 var(--s-4)}
+}
+@media(max-width:850px){
+  .drawer-slot.left{left:0}
+  .drawer-slot.right{right:0}
+  .drawer-slot.open{box-shadow:var(--shadow-3)}
+  :root{--left-w:clamp(168px,50vw,188px);--right-w:clamp(184px,50vw,252px)}
+  .title-input,.save-dot{display:none}
+  .topbar{gap:var(--s-6);padding:0 var(--s-6)}
+  .workspace-tabs button{padding:0 var(--s-4)}
+  .panel.dragging{opacity:0;pointer-events:none}
+  .project-pill .title-input{display:none}
+  .project-pill .save-dot{display:none}
+  .pill-button.caret{width:22px}
+  .topbar-center{gap:var(--s-5)}
+  .topbar-divider{margin:0}
+  .stack-narrow,.pad-round-row{grid-template-columns:1fr}
+  .field-with-twirl .number-input{min-width:60px}
+}
+@media(max-width:620px){
+  .brand-name{font-size:var(--fs-6)}
+  .brand-name small,.workspace-tabs button span,.top-actions .button span,.zoom-slider,.map-arrow,.align-to,.peek-label,.peek-chevron,.topbar-divider{display:none}
+  .workspace-tabs{gap:0}
+  .workspace-tabs button{padding:0 var(--s-4)}
+  .top-actions .button{padding:0 var(--s-5)}
+  .canvas-toolbar{padding:0 var(--s-3);gap:var(--s-2);height:42px}
+  .edit-bar{bottom:10px;padding:var(--s-2) var(--s-2)}
+  .edit-bar .tool-button{width:31px}
+  .canvas-caption{top:14px;font-size:var(--fs-1);gap:var(--s-3)}
+  .code-choices{grid-template-columns:1fr}
+  .title-input{width:110px}
+  .map-header{display:none}
+  .map-row{grid-template-columns:1fr}
+  .map-field{padding-top:0}
+  .data-toolbar{padding:var(--s-4) var(--s-5)}
+  .data-search{width:100%;order:5}
+  .data-filter{flex:1}
+  .data-summary{width:100%}
+  .review-row{flex-wrap:wrap;height:auto !important;padding:var(--s-3) var(--s-6)}
+  .review-text{flex-basis:calc(100% - 100px)}
+  .dialog-foot{flex-wrap:wrap}
+  .dialog-foot .spacer{display:none}
+  .dialog-foot .button{
+    flex:1 1 auto;
+    height:auto;
+    min-height:36px;
+    padding:var(--s-3) var(--s-5);
+    white-space:normal;
+    text-align:center;
+    justify-content:center;
+  }
+  .dialog-foot .button-primary{flex-basis:100%}
+  .variant-bar.many .chips{display:none}
+  .variant-bar.many .drop{display:inline-flex}
+  .variant-chip{height:34px}
+  .variant-step{width:34px;height:34px}
+  .library-editor{grid-template-columns:1fr}
+  .align-bar{bottom:58px}
+  .align-bar .tool-button{width:28px}
+  .zoom-field .tool-button{width:24px}
+  .drawer-toggle span{display:none}
+  .help-toc{display:none}
+  .help-body{padding:var(--s-3) var(--s-7) var(--s-8)}
+  .project-pill{padding:0 var(--s-1)}
+  .records-drawer{height:52%}
+  .drawer-head span{display:none}
+  .peek-values{font-size:var(--fs-3)}
+  .topbar{height:calc(54px + var(--top-pad));gap:var(--s-2);padding:0 var(--s-3)}
+  .topbar-center{gap:var(--s-1)}
+  .record-peek{padding:var(--s-2)}
+  .record-bar{padding:0 var(--s-5) var(--bottom-pad);height:calc(50px + var(--bottom-pad));gap:var(--s-3);padding:0 var(--s-4) var(--bottom-pad)}
+  .drawer-toggle{width:auto;padding:0 var(--s-3)}
+  .arrange-bar{bottom:106px}
+  .welcome-body{padding:30px var(--s-8) var(--s-3)}
+  .topbar .help-btn{display:none}
+  .override-chip:has(button){
+    flex-wrap:wrap;
+    justify-content:center;
+    white-space:normal;
+    border-radius:var(--r-3);
+    padding:var(--s-3) var(--s-6) var(--s-4);
+    row-gap:var(--s-2);
+    width:max-content;
+  }
+  .override-chip:has(button) button{flex:1 1 100%;margin:0;min-height:32px;font-size:var(--fs-3)}
+  .override-chip:has(button) button::after{inset:-6px -4px}
+  .override-chip .chip-note{display:inline}
+  .override-chip.contents-chip:has(button){flex-wrap:nowrap;border-radius:var(--r-pill);padding:var(--s-2) var(--s-3) var(--s-2) var(--s-6);width:auto}
+  .override-chip.contents-chip:has(button) button{flex:none;min-height:26px;font-size:var(--fs-2)}
+}
+@media(pointer:coarse){
+  .text-input{min-height:44px;font-size:var(--fs-6)}
+  .rotation-row>button{width:44px;height:44px}
+}
+@media(hover:none){
+  .thumb-remove{display:grid}
+}
+/* Touch: every control answers to a 44px target, even where the drawn control is smaller.
+   Dense bars keep their look; an invisible square around each control makes it easy to hit. */
+@media(pointer:coarse){
+  .tool-button,.mini-button,.pill-button,.icon-button,.zoom-percent,.variant-chip,.record-peek{position:relative}
+  .tool-button::after,.mini-button::after,.pill-button::after,.icon-button::after,.zoom-percent::after,.variant-chip::after,.record-peek::after,.drawer-toggle::after{
+    content:"";
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:max(100%,var(--hit));
+    height:max(100%,var(--hit));
+    transform:translate(-50%,-50%);
+  }
+  .workspace-tabs button{position:relative}
+  .workspace-tabs button::before{content:"";position:absolute;inset:0 -5px}
+  .split-caret::after{width:max(100%,28px)}
+  .top-actions .button{position:relative}
+  .top-actions .button::after{content:"";position:absolute;inset:0 -3px}
+  .top-actions .button,.dialog-foot .button{min-height:var(--hit)}
+  .select,.property-input,.number-input{min-height:var(--hit)}
+  .data-table td,.data-table th{height:var(--hit)}
+  .data-table .col-include input{width:24px;height:24px}
+}
+/* The person's own settings: less motion, dark mode (the app is not themed, so the one dark-mode fix keeps a field readable) */
+@media(prefers-reduced-motion:reduce){
+  .drawer-slot,.drawer-sliver{transition:none !important}
+}
+@media(prefers-color-scheme: dark){
+  .te-raw.active{background:var(--surface)}
+}

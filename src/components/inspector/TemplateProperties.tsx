@@ -11,6 +11,7 @@ import { useCardShape } from "../CardShape";
 import { FINISHES, type Finish } from "../../lib/finish";
 import { NO_MIXED } from "./types";
 import type { TextSel } from "./types";
+import { DESIGN } from "../../lib/designColors";
 
 export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, scaleWithSize, onScaleWithSize, onTemplateRound, templateFinish, onTemplateFinish, templateMaterial, onTemplateMaterial, templateGlossy, onTemplateGlossy, templateRadius, onTemplateRadius, templateGrow, onTemplateGrow, onPreset, onPin, variants, sheet }: Props) {
   const round = useCardShape() === "round";
@@ -35,7 +36,7 @@ export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo,
         </Pair>
         <Pair label="Printed on">
           <span className="material-row">
-            <input type="color" aria-label="Color of what it prints on" value={templateMaterial ?? "#ffffff"} onChange={(e) => onTemplateMaterial(e.target.value)} />
+            <input type="color" aria-label="Color of what it prints on" value={templateMaterial ?? DESIGN.white} onChange={(e) => onTemplateMaterial(e.target.value)} />
             <label className="check-row"><input type="checkbox" checked={templateGlossy} onChange={(e) => onTemplateGlossy(e.target.checked)} /><span>Glossy</span></label>
             {templateMaterial && <button type="button" className="button" onClick={() => onTemplateMaterial(undefined)}>None</button>}
           </span>

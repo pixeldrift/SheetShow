@@ -1,20 +1,95 @@
-/* ── Tokens ─────────────────────────────────────────────────────────────── */
+/*── Tokens ───────────────────────────────────────────────────────────────*/
 :root{
-  /* On a phone the status bar is translucent glass over the page: leave its height plus a little more clear. */
   --top-pad:calc(env(safe-area-inset-top) + min(env(safe-area-inset-top), 1px) * 10);
   --bottom-pad:env(safe-area-inset-bottom);
-  --ink:#27352f; --ink-2:#536157; --ink-3:#78847a; --ink-4:#9aa198;
-  --line:#e7e7e0; --line-2:#efeee9; --surface:#fff; --canvas:#f3f2ee;
-  --accent:#cf7949; --accent-ink:#b96d42; --accent-soft:#f8eee7; --accent-line:#e8c3aa;
-  --danger:#b86e5c; --radius:7px;
-  --left-w:188px; --right-w:252px;
-  font-family:'DM Sans',system-ui,sans-serif; color:var(--ink); background:#f4f3ef;
-  font-synthesis:none; text-rendering:optimizeLegibility;
+  --ink:#27352f;
+  --ink-2:#4c5a51;
+  --ink-3:#667268;
+  --ink-4:#8f968d;
+  --line-strong:#c3c8c0;
+  --line:#e3e5de;
+  --line-2:#f1f1ec;
+  --panel:#f6f6f2;
+  --canvas:#f4f3ef;
+  --surface:#fff;
+  --accent:#d17c4b;
+  --accent-ink:#a9623c;
+  --accent-deep:#8a5430;
+  --accent-edge:#d69a77;
+  --accent-line:#efd6c5;
+  --accent-soft:#f8eee7;
+  --accent-wash:#fdf6f0;
+  --guide:#e2337f;--amber:#e8891f;
+  --teal:#2f7f78;
+  --teal-ink:#1f5c57;
+  --teal-line:#b4d6d1;
+  --teal-soft:#e6f2f0;
+  --danger:#b0503f;
+  --danger-soft:#fbe4e4;
+  --ok:#4c7a58;
+  --ok-mid:#79a487;
+  --ok-line:#a9cdb6;
+  --ok-soft:#e8f1e8;
+  /* Data: fields, linked objects, the data source. Green is for good news (saved, matched); blue is for data itself. */
+  --data:#3f6f93;
+  --data-ink:#35607f;
+  --data-mid:#7ea3bf;
+  --data-line:#b5cce0;
+  --data-soft:#e9f0f6;
+  --ink-rgb:39 53 47;
+  --data-rgb:63 111 147;
+  --accent-rgb:209 124 75;
+  --teal-rgb:47 127 120;
+  --tk-cond:#c2622d;
+  --tk-cond-soft:#fbeadb;
+  --tk-cond-mid:#f6d6bf;
+  --tk-cond-line:#e3a97f;
+  --tk-str:#7a4f8a;
+  --tk-brace:#9aa59d;
+  --tk-bad:#c43a3a;
+  /* Spacing: gaps, padding and margins come from this scale (hairlines stay 1px) */
+  --s-1:2px;
+  --s-2:4px;
+  --s-3:6px;
+  --s-4:8px;
+  --s-5:10px;
+  --s-6:12px;
+  --s-7:16px;
+  --s-8:24px;
+  /* Type: 10 for micro labels, 11 and 12 for panels, 13 for reading, 15 and 16 for titles and phone inputs */
+  --fs-1:10px;
+  --fs-2:11px;
+  --fs-3:12px;
+  --fs-4:13px;
+  --fs-5:15px;
+  --fs-6:16px;
+  /* Corners: small, control, card, pill */
+  --r-1:4px;
+  --r-2:8px;
+  --r-3:12px;
+  --r-pill:999px;
+  /* The smallest comfortable touch target */
+  --hit:44px;
+  /* Layers above the work area (anything lower is a local stacking detail) */
+  --z-drawer:52;
+  --z-menu:90;
+  --z-drag:200;
+  --z-dialog:300;
+  --z-popover:400;
+  --z-tour:450;
+  --left-w:188px;
+  --right-w:252px;
+  font-family:'DM Sans',system-ui,sans-serif;
+  color:var(--ink);
+  background:var(--canvas);
+  font-synthesis:none;
+  text-rendering:optimizeLegibility;
 }
 *{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;min-width:320px;overscroll-behavior:none}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
+/* Keyboard focus: one visible ring everywhere (a mouse click never shows it) */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0}
+.number-input input:focus-visible,.field-search input:focus-visible,.cell:focus-visible{outline:0}
+select{font:inherit;color:inherit}
 button:disabled{opacity:.35;cursor:not-allowed}
-h2,h3,p{margin:0}
+h2,h3,p,.help-brand p{margin:0}

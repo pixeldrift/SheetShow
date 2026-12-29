@@ -1,3 +1,4 @@
+import { DESIGN } from "./designColors";
 /**
  * Saves the print run as a PDF file without the browser's print dialog (which phones and installed apps often lack).
  * Each page is drawn to an image at about 200 dpi, with its fonts and pictures embedded, and the images are wrapped in a PDF.
@@ -86,7 +87,7 @@ async function pageImage(page: HTMLElement, css: string): Promise<{ jpeg: Uint8A
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(wPx * scale)); canvas.height = Math.max(1, Math.round(hPx * scale));
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = DESIGN.white; ctx.fillRect(0, 0, canvas.width, canvas.height);
   const img = new Image();
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   await img.decode();

@@ -6,6 +6,7 @@ import { SizePair } from "../SizePair";
 import { useState } from "react";
 import { ColorChip } from "../ItemStyleSections";
 import { NumberField, Pair, Section } from "../Fields";
+import { DESIGN } from "../../lib/designColors";
 
 type Patch = (patch: Partial<DesignItem>, key?: string) => void;
 
@@ -27,7 +28,7 @@ export function RepeaterSection({ item, patch, onUnpack, onEdit }: { item: Desig
     if (v === "box" || v === "circle") {
       const d = linear ? Math.max(0.1, Math.round(item.h * 100) / 100) : Math.max(0.1, Math.round(Math.min(item.w, item.h) * 15) / 100);
       const made = shapeSource(v, d, d, uid());
-      made[0] = { ...made[0], fill: item.fill && item.fill !== "none" ? item.fill : "#e9eee9", stroke: item.stroke ?? "none", ...(item.strokeWidth ? { strokeWidth: item.strokeWidth } : null) };
+      made[0] = { ...made[0], fill: item.fill && item.fill !== "none" ? item.fill : DESIGN.fill, stroke: item.stroke ?? "none", ...(item.strokeWidth ? { strokeWidth: item.strokeWidth } : null) };
       set({ shape: "objects", source: made }, "shape");
     } else set({ shape: v as RepeaterSpec["shape"] }, "shape");
   };
@@ -54,7 +55,7 @@ export function RepeaterSection({ item, patch, onUnpack, onEdit }: { item: Desig
           const cx = item.x + item.w / 2, cy = item.y + item.h / 2;
           const w = v === "linear" ? Math.max(item.w, 3) : Math.min(item.w, item.h) , h = v === "linear" ? Math.max(0.5, Math.min(item.h, 1)) : w;
           // A built-in box or circle becomes a real shape of that kind, so a line has the same size and grid controls as your own objects.
-          const shape = v === "linear" && !objects && kind !== "wedge" ? (() => { const d = Math.max(0.1, Math.round(h * 100) / 100); const made = shapeSource(circles ? "circle" : "box", d, d, uid()); made[0] = { ...made[0], fill: item.fill && item.fill !== "none" ? item.fill : "#e9eee9", stroke: item.stroke ?? "none", ...(item.strokeWidth ? { strokeWidth: item.strokeWidth } : null) }; return { shape: "objects" as const, source: made }; })() : {};
+          const shape = v === "linear" && !objects && kind !== "wedge" ? (() => { const d = Math.max(0.1, Math.round(h * 100) / 100); const made = shapeSource(circles ? "circle" : "box", d, d, uid()); made[0] = { ...made[0], fill: item.fill && item.fill !== "none" ? item.fill : DESIGN.fill, stroke: item.stroke ?? "none", ...(item.strokeWidth ? { strokeWidth: item.strokeWidth } : null) }; return { shape: "objects" as const, source: made }; })() : {};
           patch({ x: cx - w / 2, y: cy - h / 2, w, h, repeater: { ...spec, ...shape, mode: v as "radial" | "linear" } }, `repeater:${item.id}:mode`);
         })}
         {seg("What is repeated", [["box", "Box"], ["circle", "Circle"], ...(!linear ? [["wedge", "Wedges"] as [string, string]] : []), ...(spec.source?.length && !single ? [["objects", "Your objects"] as [string, string]] : [])], kind, pickShape)}
@@ -73,7 +74,7 @@ export function RepeaterSection({ item, patch, onUnpack, onEdit }: { item: Desig
           <>
             <SizePair widthLabel={single ? "Shape width" : "Copy width"} heightLabel={single ? "Shape height" : "Copy height"} width={copySize.w} height={copySize.h} min={0.05} unit="in" locked={lockCopy} onLock={setLockCopy}
               onChange={({ width, height }) => setCopySize(width ?? copySize.w, height ?? copySize.h)} />
-            {single && <Pair label="Fill"><ColorChip value={single.fill === "none" ? undefined : single.fill} fallback="#e9eee9" label="Shape fill" onChange={(c) => setSingle({ fill: c })} onClear={() => setSingle({ fill: "none" })} /></Pair>}
+            {single && <Pair label="Fill"><ColorChip value={single.fill === "none" ? undefined : single.fill} fallback={DESIGN.fill} label="Shape fill" onChange={(c) => setSingle({ fill: c })} onClear={() => setSingle({ fill: "none" })} /></Pair>}
             {single && !roundShape && <Pair label="Corner rounding"><NumberField value={single.radiusUnit === "in" ? single.radius ?? 0 : 0} min={0} max={Math.min(copySize.w, copySize.h) / 2} step={0.01} places={3} unit="in" onChange={(n) => setSingle({ radius: n, radiusUnit: "in", radii: undefined })} /></Pair>}
           </>
         )}
@@ -91,9 +92,9 @@ export function RepeaterSection({ item, patch, onUnpack, onEdit }: { item: Desig
       </Section>
       {!objects && (
         <Section title="COLORS & OUTLINE">
-          <Pair label="Fill" prop="fill"><ColorChip value={item.fill === "none" ? undefined : item.fill} fallback="#e9eee9" label="Fill" onChange={(c) => patch({ fill: c })} onClear={() => patch({ fill: "none" })} /></Pair>
-          <Pair label="Every other fill"><ColorChip value={spec.fill2} fallback="#cbd5cc" label="Every other fill" onChange={(c) => set({ fill2: c }, "fill2")} onClear={() => set({ fill2: undefined }, "fill2")} /></Pair>
-          <Pair label="Outline" prop="stroke"><ColorChip value={hasStroke ? item.stroke : undefined} fallback="#34443d" label="Outline" onChange={(c) => patch({ stroke: c })} onClear={() => patch({ stroke: "none" })} /></Pair>
+          <Pair label="Fill" prop="fill"><ColorChip value={item.fill === "none" ? undefined : item.fill} fallback={DESIGN.fill} label="Fill" onChange={(c) => patch({ fill: c })} onClear={() => patch({ fill: "none" })} /></Pair>
+          <Pair label="Every other fill"><ColorChip value={spec.fill2} fallback={DESIGN.stroke} label="Every other fill" onChange={(c) => set({ fill2: c }, "fill2")} onClear={() => set({ fill2: undefined }, "fill2")} /></Pair>
+          <Pair label="Outline" prop="stroke"><ColorChip value={hasStroke ? item.stroke : undefined} fallback={DESIGN.ink} label="Outline" onChange={(c) => patch({ stroke: c })} onClear={() => patch({ stroke: "none" })} /></Pair>
           {hasStroke && <Pair label="Thickness" prop="strokeWidth"><NumberField value={item.strokeWidth ?? 1} min={0.25} max={24} step={0.25} unit="pt" onChange={(n) => patch({ strokeWidth: n })} /></Pair>}
           {hasStroke && seg("Outline style", (["solid", "dashed", "dotted"] as const).map((s) => [s, s[0].toUpperCase() + s.slice(1)] as [string, string]), item.strokeStyle ?? "solid", (v) => patch({ strokeStyle: v as DesignItem["strokeStyle"] }))}
         </Section>

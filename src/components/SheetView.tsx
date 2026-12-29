@@ -5,6 +5,7 @@ import { useCardShape } from "./CardShape";
 import type { Finish } from "../lib/finish";
 import { tileWindow } from "../lib/tiles";
 import { cardTransform, cropMarkLines, footprint, placementsOf, recordAt } from "../lib/placements";
+import { DESIGN } from "../lib/designColors";
 
 /** What one record renders: the objects after its template, rules and override are applied. */
 export type InstanceInfo = { variantId: string; items: DesignItem[]; override?: InstanceOverride; /** This record's card size when the template grows with its content. */ size?: { w: number; h: number } };
@@ -115,7 +116,7 @@ function TiledSheet({ sheet, templateWidth, templateHeight, records, instanceFor
         <svg className="crop-marks" width={sheet.pageWidth * PX_PER_IN} height={sheet.pageHeight * PX_PER_IN} viewBox={`0 0 ${sheet.pageWidth} ${sheet.pageHeight}`}>
           {lines.map((m, i) => <line key={i} x1={m[0]} y1={m[1]} x2={m[2]} y2={m[3]} />)}
           {guides.map((m, i) => <line key={`g${i}`} x1={m[0]} y1={m[1]} x2={m[2]} y2={m[3]} strokeDasharray="0.06 0.06" strokeWidth={0.008} opacity={0.55} />)}
-          {sheet.marginY >= 0.2 && <text x={sheet.pageWidth / 2} y={Math.max(0.12, sheet.marginY * 0.62)} textAnchor="middle" fontSize={0.1} fontFamily="DM Sans, sans-serif" fill="#000" stroke="none">{`Tile ${win.index + 1} of ${win.count} · row ${win.row + 1}, column ${win.col + 1}`}</text>}
+          {sheet.marginY >= 0.2 && <text x={sheet.pageWidth / 2} y={Math.max(0.12, sheet.marginY * 0.62)} textAnchor="middle" fontSize={0.1} fontFamily="DM Sans, sans-serif" fill={DESIGN.black} stroke="none">{`Tile ${win.index + 1} of ${win.count} · row ${win.row + 1}, column ${win.col + 1}`}</text>}
         </svg>
       )}
     </div>
