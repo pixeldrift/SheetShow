@@ -6,6 +6,7 @@ import { ColorChip, type ImageTools } from "../ItemStyleSections";
 import { NumberField, Pair, Section } from "../Fields";
 import { codeAudit, codeProblem, codeText } from "../../lib/codeText";
 import type { RecordMeta } from "../../types";
+import { DESIGN } from "../../lib/designColors";
 
 type Patch = (patch: Partial<DesignItem>, key?: string) => void;
 
@@ -27,7 +28,7 @@ export function CodeSection({ item, patch, tools }: { item: DesignItem; patch: P
   const ecc: Ecc = spec.ecc ?? (logo ? "H" : "M");
   const meta: RecordMeta = { recordNumber: 1, pageNumber: 1, recordCount: tools.records.length, pageCount: 1 };
   const said = codeText(spec, tools.record, meta);
-  const ratio = contrast(spec.fg ?? "#000000", spec.bg && spec.bg !== "none" ? spec.bg : "#ffffff");
+  const ratio = contrast(spec.fg ?? DESIGN.black, spec.bg && spec.bg !== "none" ? spec.bg : DESIGN.white);
   const fields = tools.columns.length ? "Tip: use {{field}} to change it for every record, like https://example.com/{{ID}}." : "";
 
   const bar = spec.symbology === "code128";
@@ -62,8 +63,8 @@ export function CodeSection({ item, patch, tools }: { item: DesignItem; patch: P
       </Section>
       <Section title="BARCODE LOOK">
         <div className="style-row two">
-          <Pair label="Bar color"><ColorChip value={spec.fg ?? "#000000"} fallback="#000000" label="Bar color" onChange={(v) => setSpec({ fg: v }, "fg")} /></Pair>
-          <Pair label="Background"><ColorChip value={spec.bg === "none" ? undefined : spec.bg ?? "#ffffff"} fallback="#ffffff" label="Background" onChange={(v) => setSpec({ bg: v }, "bg")} onClear={() => setSpec({ bg: "none" }, "bg")} /></Pair>
+          <Pair label="Bar color"><ColorChip value={spec.fg ?? DESIGN.black} fallback={DESIGN.black} label="Bar color" onChange={(v) => setSpec({ fg: v }, "fg")} /></Pair>
+          <Pair label="Background"><ColorChip value={spec.bg === "none" ? undefined : spec.bg ?? DESIGN.white} fallback={DESIGN.white} label="Background" onChange={(v) => setSpec({ bg: v }, "bg")} onClear={() => setSpec({ bg: "none" }, "bg")} /></Pair>
         </div>
         {ratio < 4 && <p className="hint warn">Low contrast: many scanners will struggle. Use dark bars on a light background.</p>}
         <p className="hint">Keep the barcode wide enough that each bar is at least about 0.01 inch, and leave blank space on both sides.</p>
@@ -94,8 +95,8 @@ export function CodeSection({ item, patch, tools }: { item: DesignItem; patch: P
 
       <Section title="CODE LOOK">
         <div className="style-row two">
-          <Pair label="Code color"><ColorChip value={spec.fg ?? "#000000"} fallback="#000000" label="Code color" onChange={(v) => setSpec({ fg: v }, "fg")} /></Pair>
-          <Pair label="Background"><ColorChip value={spec.bg === "none" ? undefined : spec.bg ?? "#ffffff"} fallback="#ffffff" label="Background" onChange={(v) => setSpec({ bg: v }, "bg")} onClear={() => setSpec({ bg: "none" }, "bg")} /></Pair>
+          <Pair label="Code color"><ColorChip value={spec.fg ?? DESIGN.black} fallback={DESIGN.black} label="Code color" onChange={(v) => setSpec({ fg: v }, "fg")} /></Pair>
+          <Pair label="Background"><ColorChip value={spec.bg === "none" ? undefined : spec.bg ?? DESIGN.white} fallback={DESIGN.white} label="Background" onChange={(v) => setSpec({ bg: v }, "bg")} onClear={() => setSpec({ bg: "none" }, "bg")} /></Pair>
         </div>
         {ratio < 4 && <p className="hint warn">Low contrast: many scanners will struggle. Use a darker code on a lighter background.</p>}
         <Pair label="Dots">

@@ -4,6 +4,7 @@ import { curveAnchor, curveSide, toCurved, toStraight, type TextCurve } from "..
 import { MixedDot, NumberField, Pair, Section } from "../Fields";
 import { FontPicker } from "../FontPicker";
 import type { ObjectCtx } from "./objectContext";
+import { DESIGN } from "../../lib/designColors";
 
 export function TypographySection({ c }: { c: ObjectCtx }) {
   const { item, view, tx, ranged, styled, patch, setChar, mixed, fontLibrary, fitNote, instanceMode, onFitReview } = c;
@@ -15,7 +16,7 @@ export function TypographySection({ c }: { c: ObjectCtx }) {
             <Pair label="Font" prop="fontFamily"><FontPicker value={view.fontFamily} library={fontLibrary} onPick={(family) => setChar({ fontFamily: family })} /></Pair>
             <div className="two-col spaced">
               <Pair label="Font size" prop="fontSize"><NumberField value={view.fontSize ?? 12} min={4} max={200} step={1} unit="pt" onChange={(n) => setChar({ fontSize: n })} /></Pair>
-              <Pair label="Text color" prop="color"><span className="color-chip"><input type="color" aria-label="Text color" value={view.color ?? "#34443d"} onChange={(e) => setChar({ color: e.target.value })} /></span></Pair>
+              <Pair label="Text color" prop="color"><span className="color-chip"><input type="color" aria-label="Text color" value={view.color ?? DESIGN.ink} onChange={(e) => setChar({ color: e.target.value })} /></span></Pair>
             </div>
             <div className="format-row">
               <Pair label="Weight" prop="weight">

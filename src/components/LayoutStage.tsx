@@ -18,6 +18,8 @@ import { foldLines } from "../lib/fold";
 
 export type { InstanceInfo } from "./SheetView";
 import type { InstanceInfo } from "./SheetView";
+import { DESIGN } from "../lib/designColors";
+import { UI } from "../lib/uiColors";
 export type InstanceSelection = { recordId: string; itemId: string };
 
 type Props = {
@@ -239,7 +241,7 @@ function InlineTextEditor({ item, initial, onCommit, onCancel }: { item: DesignI
       style={{
         left: item.x * PX_PER_IN, top: item.y * PX_PER_IN, width: item.w * PX_PER_IN, minHeight: item.h * PX_PER_IN,
         fontFamily: fontStack(item.fontFamily), fontSize: fontSizePx(item), fontWeight: item.weight ?? 500, fontStyle: item.italic ? "italic" : "normal",
-        textAlign: item.align ?? "left", lineHeight: item.lineHeight ?? 1.2, color: item.color ?? "#34443d",
+        textAlign: item.align ?? "left", lineHeight: item.lineHeight ?? 1.2, color: item.color ?? DESIGN.ink,
         transform: item.rotation ? `rotate(${item.rotation}deg)` : undefined,
       }}
       onBlur={() => finish(true)}
@@ -273,7 +275,7 @@ function OrderArrows({ list, w, h, pageW, pageH, ox, oy }: { list: ReturnType<ty
   const order = sequence(list);
   return (
     <svg className="order-arrows" width={pageW * PX_PER_IN} height={pageH * PX_PER_IN} viewBox={`0 0 ${pageW} ${pageH}`} aria-hidden>
-      <defs><marker id="order-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" fill="none" stroke="#2f7f78" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></marker></defs>
+      <defs><marker id="order-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" fill="none" stroke={UI.teal} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></marker></defs>
       {order.slice(0, -1).map((a, i) => {
         const b = order[i + 1];
         const fa = footprint(a, w, h), fb = footprint(b, w, h);
@@ -282,7 +284,7 @@ function OrderArrows({ list, w, h, pageW, pageH, ox, oy }: { list: ReturnType<ty
         const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
         const trim = Math.min(0.18, len / 3); // keep the line off the badges at the card centers
         return <line key={a.id + b.id} x1={x1 + ux * trim} y1={y1 + uy * trim} x2={x2 - ux * trim} y2={y2 - uy * trim}
-          stroke="#2f7f78" strokeOpacity="0.55" strokeWidth={0.014} strokeDasharray={a.number === b.number ? "0.03 0.03" : undefined} markerEnd="url(#order-head)" />;
+          stroke={UI.teal} strokeOpacity="0.55" strokeWidth={0.014} strokeDasharray={a.number === b.number ? "0.03 0.03" : undefined} markerEnd="url(#order-head)" />;
       })}
     </svg>
   );

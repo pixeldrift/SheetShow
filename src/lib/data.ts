@@ -1,6 +1,7 @@
 import stockData from "../data/avery-stock.json";
 import type { DesignItem, LabelPreset, RecordMeta, RecordRow } from "../types";
 import { mergeMapped, mergeText, specialValues } from "./merge";
+import { DESIGN } from "./designColors";
 
 export const PX_PER_IN = 96;
 export const uid = () => Math.random().toString(36).slice(2, 9);
@@ -32,13 +33,13 @@ export const starterRecords: RecordRow[] = [
 
 /** The sample design: a business card for each person (the color runs to the card's edges, so it works with bleed), with a name made of two fields. */
 export const starterItems: DesignItem[] = [
-  { id: "shape-1", type: "rect", x: 0, y: 0, w: 3.5, h: 2, fill: "#fbfaf7", stroke: "none", visible: true },
-  { id: "shape-2", type: "rect", x: 0, y: 0, w: 0.14, h: 2, fill: "#e28b55", stroke: "none", visible: true },
-  { id: "text-1", type: "text", x: 0.42, y: 0.5, w: 2.75, h: 0.28, text: "Company", field: "company", fontSize: 8, color: "#b16b3f", weight: 700, caps: true, letterSpacing: 60, visible: true },
-  { id: "text-2", type: "text", x: 0.42, y: 0.86, w: 2.75, h: 0.4, text: "{{first}} {{last}}", fontSize: 22, color: "#26352f", weight: 700, visible: true },
-  { id: "text-3", type: "text", x: 0.42, y: 1.23, w: 2.75, h: 0.22, text: "Title", field: "title", fontSize: 10, color: "#66736d", visible: true },
-  { id: "text-4", type: "text", x: 0.42, y: 1.55, w: 0.6, h: 0.18, text: "EMAIL ", fontSize: 7, color: "#9a9d91", weight: 700, visible: true },
-  { id: "text-5", type: "text", x: 0.9, y: 1.55, w: 2.3, h: 0.18, text: "Email", field: "email", fontSize: 8, color: "#47564f", visible: true },
+  { id: "shape-1", type: "rect", x: 0, y: 0, w: 3.5, h: 2, fill: DESIGN.sample.paper, stroke: "none", visible: true },
+  { id: "shape-2", type: "rect", x: 0, y: 0, w: 0.14, h: 2, fill: DESIGN.sample.bar, stroke: "none", visible: true },
+  { id: "text-1", type: "text", x: 0.42, y: 0.5, w: 2.75, h: 0.28, text: "Company", field: "company", fontSize: 8, color: DESIGN.sample.company, weight: 700, caps: true, letterSpacing: 60, visible: true },
+  { id: "text-2", type: "text", x: 0.42, y: 0.86, w: 2.75, h: 0.4, text: "{{first}} {{last}}", fontSize: 22, color: DESIGN.sample.name, weight: 700, visible: true },
+  { id: "text-3", type: "text", x: 0.42, y: 1.23, w: 2.75, h: 0.22, text: "Title", field: "title", fontSize: 10, color: DESIGN.sample.title, visible: true },
+  { id: "text-4", type: "text", x: 0.42, y: 1.55, w: 0.6, h: 0.18, text: "EMAIL ", fontSize: 7, color: DESIGN.sample.label, weight: 700, visible: true },
+  { id: "text-5", type: "text", x: 0.9, y: 1.55, w: 2.3, h: 0.18, text: "Email", field: "email", fontSize: 8, color: DESIGN.sample.email, visible: true },
 ];
 
 /** True when the records are only the built-in sample (or the older bird sample), or nothing has been typed yet: there is nothing of the person's own to protect. */

@@ -6,6 +6,7 @@ import { PX_PER_IN } from "../lib/data";
 import { fontStack } from "../lib/fonts";
 import { paddingsOf } from "../lib/shape";
 import { spacingPx } from "../lib/text";
+import { DESIGN } from "../lib/designColors";
 
 type Props = {
   item: DesignItem;
@@ -93,7 +94,7 @@ export function InlineTextEditor({ item, svgRef, zoom, draft, runs, sel, onSelec
           position: "fixed", left, top, width: Math.max(item.w * scale, 60), minHeight: item.h * scale,
           padding: `${pt + nudge}px ${pr}px ${Math.max(0, pb - nudge)}px ${pl}px`,
           fontFamily: fontStack(item.fontFamily), fontSize: size, fontWeight: item.weight ?? 500, fontStyle: item.italic ? "italic" : "normal",
-          textDecoration: item.underline ? "underline" : undefined, letterSpacing: item.letterSpacing ? `${spacingPx(item) * zoom}px` : undefined, fontKerning: item.kerning === false ? "none" : undefined, lineHeight: item.lineHeight ?? 1.2, color: item.color ?? "#34443d", textAlign: item.align ?? "left",
+          textDecoration: item.underline ? "underline" : undefined, letterSpacing: item.letterSpacing ? `${spacingPx(item) * zoom}px` : undefined, fontKerning: item.kerning === false ? "none" : undefined, lineHeight: item.lineHeight ?? 1.2, color: item.color ?? DESIGN.ink, textAlign: item.align ?? "left",
           transform: item.rotation ? `rotate(${item.rotation}deg)` : undefined, transformOrigin: "center",
           whiteSpace: item.wrap === false ? "pre" : "pre-wrap",
         }}

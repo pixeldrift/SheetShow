@@ -13,6 +13,8 @@ import { ItemShape, OVERRIDE, itemFrame } from "./ItemShape";
 import { linePoints, lineFromPoints, type Pt } from "../lib/line";
 import { drawnSize, panCrop, reframe, visibleCrop, type Crop, type Size } from "../lib/crop";
 import { smartSnap, type SnapLine, type SnapOptions } from "../lib/smartSnap";
+import { DESIGN } from "../lib/designColors";
+import { UI } from "../lib/uiColors";
 
 type Handle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
 const HANDLES: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
@@ -416,7 +418,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
 
   // Handles stay a constant on-screen size (and finger-sized hit area) at any zoom.
   const visual = 9 / zoom, hit = 26 / zoom;
-  const sel = override?.active ? OVERRIDE : "#d77d4e"; // the selection box turns teal while editing one record only
+  const sel = override?.active ? OVERRIDE : UI.accent; // the selection box turns teal while editing one record only
   // Group bounds use each item's drawn frame (see itemFrame), so the group outline wraps the member outlines exactly.
   const group = items.filter((item) => selectedIds.includes(item.id) && item.visible !== false && !item.locked)
     .map((item) => (item.type === "text" ? { ...item, h: itemFrame(item, record, meta, rawFields).h / PX_PER_IN } : item));
@@ -435,12 +437,12 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
     >
       {showGrid && (
         <>
-          <defs><pattern id="gridPattern" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M 12 0 L 0 0 0 12" fill="none" stroke="#e3e8e3" strokeWidth="0.7" /></pattern></defs>
+          <defs><pattern id="gridPattern" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M 12 0 L 0 0 0 12" fill="none" stroke={UI.line} strokeWidth="0.7" /></pattern></defs>
           <rect width={width * PX_PER_IN} height={height * PX_PER_IN} fill="url(#gridPattern)" pointerEvents="none" />
         </>
       )}
       {finish === "shirt"
-        ? <ShirtBackdrop w={width * PX_PER_IN} h={height * PX_PER_IN} color={material ?? "#f4b6c2"} />
+        ? <ShirtBackdrop w={width * PX_PER_IN} h={height * PX_PER_IN} color={material ?? DESIGN.shirt} />
         : material && <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} rx={isRound ? undefined : (showBleed ? 0 : radius * PX_PER_IN)} fill={material} pointerEvents="none" />}
       {/* Print preview: artwork past the edge of the card is hidden, and only what is selected still shows its editing marks. You can keep selecting and editing. */}
       {preview && <defs><clipPath id="previewClip">{isRound ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={(width / 2 + bleed) * PX_PER_IN} /> : <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} rx={!showBleed ? radius * PX_PER_IN : 0} />}</clipPath></defs>}
@@ -455,22 +457,22 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
       {glossy && <GlossSheen w={width * PX_PER_IN} h={height * PX_PER_IN} radius={radius * PX_PER_IN} round={isRound} />}
       {!preview && margins && (margins.top || margins.right || margins.bottom || margins.left) ? (
         isRound
-          ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={Math.max(0, width / 2 - Math.max(margins.top, margins.right, margins.bottom, margins.left)) * PX_PER_IN} fill="none" stroke="#2f7f78" strokeWidth="0.75" strokeDasharray="4 4" opacity="0.4" pointerEvents="none" />
-          : <rect x={margins.left * PX_PER_IN} y={margins.top * PX_PER_IN} width={Math.max(0, width - margins.left - margins.right) * PX_PER_IN} height={Math.max(0, height - margins.top - margins.bottom) * PX_PER_IN} fill="none" stroke="#2f7f78" strokeWidth="0.75" strokeDasharray="4 4" opacity="0.4" pointerEvents="none" />
+          ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={Math.max(0, width / 2 - Math.max(margins.top, margins.right, margins.bottom, margins.left)) * PX_PER_IN} fill="none" stroke={UI.teal} strokeWidth="0.75" strokeDasharray="4 4" opacity="0.4" pointerEvents="none" />
+          : <rect x={margins.left * PX_PER_IN} y={margins.top * PX_PER_IN} width={Math.max(0, width - margins.left - margins.right) * PX_PER_IN} height={Math.max(0, height - margins.top - margins.bottom) * PX_PER_IN} fill="none" stroke={UI.teal} strokeWidth="0.75" strokeDasharray="4 4" opacity="0.4" pointerEvents="none" />
       ) : null}
       {!preview && bleed > 0 && (() => {
         const P = PX_PER_IN, cx = (width / 2) * P, cy = (height / 2) * P, R = (width / 2 + bleed) * P, r = (width / 2) * P;
         const outer = isRound ? `M${cx - R} ${cy}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z` : `M${-bleed * P} ${-bleed * P}h${(width + bleed * 2) * P}v${(height + bleed * 2) * P}h${-(width + bleed * 2) * P}Z`;
         const inner = isRound ? `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z` : `M0 0h${width * P}v${height * P}h${-width * P}Z`;
-        const dash = { stroke: "#f08a1c", strokeWidth: 2 / zoom, strokeDasharray: `${12 / zoom} ${5 / zoom} ${2 / zoom} ${5 / zoom}` };
+        const dash = { stroke: UI.amber, strokeWidth: 2 / zoom, strokeDasharray: `${12 / zoom} ${5 / zoom} ${2 / zoom} ${5 / zoom}` };
         return (
           <g fill="none" pointerEvents="none">
             {/* The bleed band is faded, so what stays after the cut is easy to tell from the extra that wraps around the edge. */}
-            <path d={`${outer}${inner}`} fillRule="evenodd" fill="#fff" fillOpacity="0.5" />
+            <path d={`${outer}${inner}`} fillRule="evenodd" fill={DESIGN.white} fillOpacity="0.5" />
         // Drawn over the artwork so the edge is always visible: a long-dash-and-dot amber line with a pale halo, so it reads differently from the solid orange selection and ruler guides, the pink snap lines and the violet margin guide.
             {/* The finished edge: a solid line, so the real face is never mistaken for the fainter safe-margin guide. */}
-            <path d={inner} stroke="#34443d" strokeWidth={1.5 / zoom} />
-            <path d={outer} stroke="#fff" strokeOpacity="0.85" strokeWidth={3 / zoom} />
+            <path d={inner} stroke={DESIGN.ink} strokeWidth={1.5 / zoom} />
+            <path d={outer} stroke={DESIGN.white} strokeOpacity="0.85" strokeWidth={3 / zoom} />
             <path d={outer} {...dash} />
           </g>
         );
@@ -487,19 +489,19 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         const label = vertical ? "Height follows content" : "Width follows content";
         return (
           <g pointerEvents="none">
-            <defs><pattern id="growStripes" width={8 * u} height={8 * u} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width={4 * u} height={8 * u} fill="#d77d4e" fillOpacity="0.35" /></pattern></defs>
+            <defs><pattern id="growStripes" width={8 * u} height={8 * u} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width={4 * u} height={8 * u} fill={UI.accent} fillOpacity="0.35" /></pattern></defs>
             {edges.map((n) => {
               const outward = (n === 0 ? -1 : 1) * band;
               const x = vertical ? 0 : Math.min(n, n + outward), y = vertical ? Math.min(n, n + outward) : 0;
               return (
                 <g key={n}>
                   <rect x={x} y={y} width={vertical ? across : band} height={vertical ? band : across} fill="url(#growStripes)" />
-                  <text x={vertical ? across / 2 : x + band / 2} y={vertical ? (n === 0 ? y - 4 * u : y + band + 11 * u) : across / 2} fontSize={9 * u} fontWeight={700} fill="#b4501f" textAnchor="middle" transform={vertical ? undefined : `rotate(90 ${x + band / 2} ${across / 2})`} style={{ letterSpacing: 0.4 * u }}>{label.toUpperCase()}</text>
+                  <text x={vertical ? across / 2 : x + band / 2} y={vertical ? (n === 0 ? y - 4 * u : y + band + 11 * u) : across / 2} fontSize={9 * u} fontWeight={700} fill={UI.accentInk} textAnchor="middle" transform={vertical ? undefined : `rotate(90 ${x + band / 2} ${across / 2})`} style={{ letterSpacing: 0.4 * u }}>{label.toUpperCase()}</text>
                 </g>
               );
             })}
-            {grow.min ? minLines.map((n) => <line key={n} {...at(n)} stroke="#d77d4e" strokeWidth={1.25 * u} strokeDasharray={`${6 * u} ${4 * u}`} />) : null}
-            {grow.min ? <text x={vertical ? 4 * u : minLines[0] + 4 * u} y={vertical ? minLines[0] - 4 * u : 10 * u} fontSize={9 * u} fill="#b4501f" fontWeight={600}>Smallest size</text> : null}
+            {grow.min ? minLines.map((n) => <line key={n} {...at(n)} stroke={UI.accent} strokeWidth={1.25 * u} strokeDasharray={`${6 * u} ${4 * u}`} />) : null}
+            {grow.min ? <text x={vertical ? 4 * u : minLines[0] + 4 * u} y={vertical ? minLines[0] - 4 * u : 10 * u} fontSize={9 * u} fill={UI.accentInk} fontWeight={600}>Smallest size</text> : null}
           </g>
         );
       })()}
@@ -518,16 +520,16 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         return (
           <g className="override-handle" data-no-pan transform={`translate(${px - 2 * sw + 6 * u} ${py - sh - 6 * u})`} role="group" aria-label="Original or override for this record" style={{ cursor: "pointer" }}>
             <rect x={-6 * u} y={-12 * u} width={2 * sw + 12 * u} height={sh + 24 * u} fill="transparent" onPointerDown={(e) => e.stopPropagation()} />
-            <rect width={2 * sw} height={sh} rx={sh / 2} fill="#fff" stroke={override.active ? OVERRIDE : "#d77d4e"} strokeWidth={1.5 * u} />
+            <rect width={2 * sw} height={sh} rx={sh / 2} fill={DESIGN.white} stroke={override.active ? OVERRIDE : UI.accent} strokeWidth={1.5 * u} />
             <g role="button" aria-label={override.active ? "Preview the original (view only)" : "Original: the template and your data"} aria-pressed={showsOriginal} onPointerDown={(e) => e.stopPropagation()} onClick={choose(false)}>
               <rect width={sw} height={sh} fill="transparent" />
-              {showsOriginal && <rect x={2 * u} y={2 * u} width={sw - 2 * u} height={sh - 4 * u} rx={(sh - 4 * u) / 2} fill={override.active ? OVERRIDE : "#d77d4e"} />}
-              <g transform={`translate(${(sw - 14 * u) / 2 + u} ${(sh - 14 * u) / 2}) scale(${14 * u / 24})`} fill="none" stroke={showsOriginal ? "#fff" : "#8f968d"} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" /></g>
+              {showsOriginal && <rect x={2 * u} y={2 * u} width={sw - 2 * u} height={sh - 4 * u} rx={(sh - 4 * u) / 2} fill={override.active ? OVERRIDE : UI.accent} />}
+              <g transform={`translate(${(sw - 14 * u) / 2 + u} ${(sh - 14 * u) / 2}) scale(${14 * u / 24})`} fill="none" stroke={showsOriginal ? DESIGN.white : UI.ink4} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" /></g>
             </g>
             <g role="button" aria-label={override.active ? "Your override for this record" : "Override: change this record only"} aria-pressed={showsOverride} onPointerDown={(e) => e.stopPropagation()} onClick={choose(true)}>
               <rect x={sw} width={sw} height={sh} fill="transparent" />
               {showsOverride && <rect x={sw} y={2 * u} width={sw - 2 * u} height={sh - 4 * u} rx={(sh - 4 * u) / 2} fill={OVERRIDE} />}
-              <g transform={`translate(${sw + (sw - 14 * u) / 2 - u} ${(sh - 14 * u) / 2}) scale(${14 * u / 24})`} fill="none" stroke={showsOverride ? "#fff" : OVERRIDE} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></g>
+              <g transform={`translate(${sw + (sw - 14 * u) / 2 - u} ${(sh - 14 * u) / 2}) scale(${14 * u / 24})`} fill="none" stroke={showsOverride ? DESIGN.white : OVERRIDE} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></g>
             </g>
           </g>
         );
@@ -539,10 +541,10 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         const b = 22 / zoom; // link badge on the top-right corner
         return (
           <g transform={`translate(${target.x * PX_PER_IN} ${target.y * PX_PER_IN})${target.rotation ? ` rotate(${target.rotation} ${w / 2} ${h / 2})` : ""}`} pointerEvents="none">
-            <rect width={w} height={h} fill="#d77d4e22" stroke="#d77d4e" strokeWidth={2.5 / zoom} rx={3 / zoom} />
+            <rect width={w} height={h} fill={UI.accentTint} stroke={UI.accent} strokeWidth={2.5 / zoom} rx={3 / zoom} />
             <g transform={`translate(${w - b * 0.6} ${-b * 0.6}) scale(${b / 24})`}>
-              <circle cx="12" cy="12" r="13" fill="#d77d4e" stroke="#fff" strokeWidth="2" />
-              <g fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" transform="translate(3.5 3.5) scale(.71)"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></g>
+              <circle cx="12" cy="12" r="13" fill={UI.accent} stroke={DESIGN.white} strokeWidth="2" />
+              <g fill="none" stroke={DESIGN.white} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" transform="translate(3.5 3.5) scale(.71)"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></g>
             </g>
           </g>
         );
@@ -553,10 +555,10 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         <path key={i} d={l.axis === "x"
           ? `M${l.from * PX_PER_IN} ${l.at * PX_PER_IN}H${l.to * PX_PER_IN}M${l.from * PX_PER_IN} ${l.at * PX_PER_IN - 4 / zoom}v${8 / zoom}M${l.to * PX_PER_IN} ${l.at * PX_PER_IN - 4 / zoom}v${8 / zoom}`
           : `M${l.at * PX_PER_IN} ${l.from * PX_PER_IN}V${l.to * PX_PER_IN}M${l.at * PX_PER_IN - 4 / zoom} ${l.from * PX_PER_IN}h${8 / zoom}M${l.at * PX_PER_IN - 4 / zoom} ${l.to * PX_PER_IN}h${8 / zoom}`}
-          fill="none" stroke="#e2337f" strokeWidth={1 / zoom} pointerEvents="none" />
+          fill="none" stroke={UI.guide} strokeWidth={1 / zoom} pointerEvents="none" />
       ) : l.axis === "x"
-        ? <line key={i} x1={l.at * PX_PER_IN} x2={l.at * PX_PER_IN} y1={l.from * PX_PER_IN} y2={l.to * PX_PER_IN} stroke="#e2337f" strokeWidth={1 / zoom} pointerEvents="none" />
-        : <line key={i} y1={l.at * PX_PER_IN} y2={l.at * PX_PER_IN} x1={l.from * PX_PER_IN} x2={l.to * PX_PER_IN} stroke="#e2337f" strokeWidth={1 / zoom} pointerEvents="none" />)}
+        ? <line key={i} x1={l.at * PX_PER_IN} x2={l.at * PX_PER_IN} y1={l.from * PX_PER_IN} y2={l.to * PX_PER_IN} stroke={UI.guide} strokeWidth={1 / zoom} pointerEvents="none" />
+        : <line key={i} y1={l.at * PX_PER_IN} y2={l.at * PX_PER_IN} x1={l.from * PX_PER_IN} x2={l.to * PX_PER_IN} stroke={UI.guide} strokeWidth={1 / zoom} pointerEvents="none" />)}
       {group.length > 1 && (() => {
         const box = boundsOf(group), reach = 30 / zoom;
         const x = box.x * PX_PER_IN, y = box.y * PX_PER_IN, w = box.w * PX_PER_IN, h = box.h * PX_PER_IN;
@@ -566,14 +568,14 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
             <line x1={x + w / 2} y1={y} x2={x + w / 2} y2={y - reach} stroke={sel} strokeWidth={1.2 / zoom} pointerEvents="none" />
             <g onPointerDown={(event) => startRotateGroup(event, group)} style={{ cursor: ROTATE_CURSOR, touchAction: "none" }}>
               <circle cx={x + w / 2} cy={y - reach} r={hit / 2} fill="transparent" />
-              <circle cx={x + w / 2} cy={y - reach} r={visual * 0.62} fill="#fff" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
+              <circle cx={x + w / 2} cy={y - reach} r={visual * 0.62} fill={DESIGN.white} stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
             </g>
             {HANDLES.map((handle) => {
               const hx = x + (handle.includes("w") ? 0 : handle.includes("e") ? w : w / 2), hy = y + (handle.includes("n") ? 0 : handle.includes("s") ? h : h / 2);
               return (
                 <g key={handle} onPointerDown={(event) => startScaleGroup(event, handle, box, group)} style={{ cursor: cursorFor(handle, 0), touchAction: "none" }}>
                   <rect x={hx - hit / 2} y={hy - hit / 2} width={hit} height={hit} fill="transparent" />
-                  <rect x={hx - visual / 2} y={hy - visual / 2} width={visual} height={visual} rx={visual * 0.2} fill="#fff" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
+                  <rect x={hx - visual / 2} y={hy - visual / 2} width={visual} height={visual} rx={visual * 0.2} fill={DESIGN.white} stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
                 </g>
               );
             })}
@@ -587,7 +589,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
             {([["a", pts.a], ["b", pts.b]] as const).map(([which, pt]) => (
               <g key={which} onPointerDown={(event) => startLineEnd(event, single, which)} style={{ cursor: "move", touchAction: "none" }}>
                 <circle cx={pt.x * PX_PER_IN} cy={pt.y * PX_PER_IN} r={hit / 2} fill="transparent" />
-                <circle cx={pt.x * PX_PER_IN} cy={pt.y * PX_PER_IN} r={visual * 0.7} fill="#fff" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
+                <circle cx={pt.x * PX_PER_IN} cy={pt.y * PX_PER_IN} r={visual * 0.7} fill={DESIGN.white} stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
               </g>
             ))}
           </g>
@@ -601,14 +603,14 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
             <line x1={w / 2} y1={0} x2={w / 2} y2={-reach} stroke={sel} strokeWidth={1.2 / zoom} pointerEvents="none" />
             <g onPointerDown={(event) => startRotate(event, single)} style={{ cursor: ROTATE_CURSOR, touchAction: "none" }}>
               <circle cx={w / 2} cy={-reach} r={hit / 2} fill="transparent" />
-              <circle cx={w / 2} cy={-reach} r={visual * 0.62} fill="#fff" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
+              <circle cx={w / 2} cy={-reach} r={visual * 0.62} fill={DESIGN.white} stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
             </g>
             {HANDLES.map((handle) => {
               const x = (handle.includes("w") ? 0 : handle.includes("e") ? w : w / 2), y = (handle.includes("n") ? 0 : handle.includes("s") ? h : h / 2);
               return (
                 <g key={handle} onPointerDown={(event) => startResize(event, single, handle)} style={{ cursor: cursorFor(handle, rotation), touchAction: "none" }}>
                   <rect x={x - hit / 2} y={y - hit / 2} width={hit} height={hit} fill="transparent" />
-                  <rect x={x - visual / 2} y={y - visual / 2} width={visual} height={visual} rx={visual * 0.2} fill="#fff" stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
+                  <rect x={x - visual / 2} y={y - visual / 2} width={visual} height={visual} rx={visual * 0.2} fill={DESIGN.white} stroke={sel} strokeWidth={1.5 / zoom} pointerEvents="none" />
                 </g>
               );
             })}
@@ -624,8 +626,8 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
               onPointerDown={(e) => { e.stopPropagation(); }} onClick={(e) => { e.stopPropagation(); onWarning(item.id, e.clientX, e.clientY); }}>
               <title>Some records don’t fit this text. Tap to see which.</title>
               <circle cx="12" cy="12" r="15" fill="transparent" />
-              <path d="M12 2.6 22.4 20.6H1.6Z" fill="#f2a43a" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
-              <path d="M12 9.2v5.2" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" /><circle cx="12" cy="17.4" r="1.4" fill="#fff" />
+              <path d="M12 2.6 22.4 20.6H1.6Z" fill={UI.amber} stroke={DESIGN.white} strokeWidth="2" strokeLinejoin="round" />
+              <path d="M12 9.2v5.2" stroke={DESIGN.white} strokeWidth="2.4" strokeLinecap="round" /><circle cx="12" cy="17.4" r="1.4" fill={DESIGN.white} />
             </g>
           </g>
         );

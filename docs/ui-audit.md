@@ -57,7 +57,7 @@ Computed styles of every element were recorded before and after at 390, 700, 760
 
 ## Still open
 
-- **Colors in the TSX files.** About 130 hex values remain in components (selection handles, canvas overlays, default colors for new objects). Overlay colors should move to tokens; default object colors are design content and can stay.
+- **Colors in the TSX files: done.** Design content colors (what a new object starts with, the sample card, print black and white, the shirt) are in `src/lib/designColors.ts`. Colors for selection handles, guides and placeholders drawn on the canvas are CSS variables listed in `src/lib/uiColors.ts`. The sample templates keep their own colors in `src/templates/`, and the logo is a brand mark. A test fails if a component adds a hex of its own.
 - **Margins between siblings.** The rule is written down (use `gap`), but existing margin-based spacing was not rewritten, since that changes layouts rather than values.
 - **Dark theme.** Colors are tokens now, so a dark palette is one block in `01-tokens.css`; the interface has not been designed for it yet.
 - **Split caret buttons** (the arrow beside Snap and similar) have a 28 px wide hit area rather than 44, because a wider area would take taps from the main button next to them.

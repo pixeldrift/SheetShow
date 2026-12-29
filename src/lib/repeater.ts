@@ -2,6 +2,7 @@ import type { DesignItem } from "../types";
 import { radialCopies, type RadialSpec } from "./radial";
 import { PX_PER_IN } from "./data";
 import { aabb, type Box } from "./align";
+import { DESIGN } from "./designColors";
 
 /**
  * A repeater copies something evenly: around a circle (radial) or along a line (linear).
@@ -84,7 +85,7 @@ export function resizeSource(source: DesignItem[], width: number, height: number
 
 /** A one-object source for the box and circle shortcuts. */
 export function shapeSource(kind: "box" | "circle", w: number, h: number, id: string): DesignItem[] {
-  return [{ id, type: "rect", x: 0, y: 0, w, h, fill: "#e9eee9", stroke: "none", ...(kind === "circle" ? { radius: 50, radiusUnit: "pct" as const } : null), name: kind === "circle" ? "Circle" : "Box", visible: true } as DesignItem];
+  return [{ id, type: "rect", x: 0, y: 0, w, h, fill: DESIGN.fill, stroke: "none", ...(kind === "circle" ? { radius: 50, radiusUnit: "pct" as const } : null), name: kind === "circle" ? "Circle" : "Box", visible: true } as DesignItem];
 }
 
 /**

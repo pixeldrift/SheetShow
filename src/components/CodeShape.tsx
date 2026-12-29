@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import type { CodeSpec } from "../types";
 import { BARCODE_QUIET, code128Path, code128Widths, widthsTotal } from "../lib/code128";
 import { MAX_LOGO, QUIET, qrMatrix, qrPath } from "../lib/qr";
+import { DESIGN } from "../lib/designColors";
+import { UI } from "../lib/uiColors";
 
 /** A QR code drawn as one SVG path, fitted in the middle of a w by h box (px). */
 export function CodeShape({ spec, text, w, h, logoUrl }: { spec: CodeSpec; text: string; w: number; h: number; logoUrl?: string }) {
@@ -9,12 +11,12 @@ export function CodeShape({ spec, text, w, h, logoUrl }: { spec: CodeSpec; text:
   const ecc = spec.ecc ?? (logoUrl ? "H" : "M");
   const matrix = useMemo(() => qrMatrix(text, ecc), [text, ecc]);
   const side = Math.min(w, h), x = (w - side) / 2, y = (h - side) / 2;
-  const fg = spec.fg ?? "#000000", bg = spec.bg ?? "#ffffff";
+  const fg = spec.fg ?? DESIGN.black, bg = spec.bg ?? DESIGN.white;
   if (!matrix) {
     return (
       <g>
-        <rect x={x} y={y} width={side} height={side} fill={bg === "none" ? "#f4f6f4" : bg} stroke="#cbd5cc" strokeDasharray="4 3" />
-        <text x={w / 2} y={h / 2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.max(9, side / 9)} fill="#6b7a72">{text ? "Too long" : "QR code"}</text>
+        <rect x={x} y={y} width={side} height={side} fill={bg === "none" ? UI.panel : bg} stroke={DESIGN.stroke} strokeDasharray="4 3" />
+        <text x={w / 2} y={h / 2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.max(9, side / 9)} fill={UI.ink3}>{text ? "Too long" : "QR code"}</text>
       </g>
     );
   }
@@ -35,12 +37,12 @@ export function CodeShape({ spec, text, w, h, logoUrl }: { spec: CodeSpec; text:
 
 function BarcodeShape({ spec, text, w, h }: { spec: CodeSpec; text: string; w: number; h: number }) {
   const widths = useMemo(() => code128Widths(text), [text]);
-  const fg = spec.fg ?? "#000000", bg = spec.bg ?? "#ffffff";
+  const fg = spec.fg ?? DESIGN.black, bg = spec.bg ?? DESIGN.white;
   if (!widths) {
     return (
       <g>
-        <rect width={w} height={h} fill={bg === "none" ? "#f4f6f4" : bg} stroke="#cbd5cc" strokeDasharray="4 3" />
-        <text x={w / 2} y={h / 2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.max(9, Math.min(h / 3, 14))} fill="#6b7a72">{text ? "Can’t be a barcode" : "Barcode"}</text>
+        <rect width={w} height={h} fill={bg === "none" ? UI.panel : bg} stroke={DESIGN.stroke} strokeDasharray="4 3" />
+        <text x={w / 2} y={h / 2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.max(9, Math.min(h / 3, 14))} fill={UI.ink3}>{text ? "Can’t be a barcode" : "Barcode"}</text>
       </g>
     );
   }

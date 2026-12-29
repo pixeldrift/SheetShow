@@ -42,7 +42,7 @@ import { VariantBar } from "./components/VariantBar";
 import { cornerRadiusOf, finishFor, finishOf } from "./lib/finish";
 import { foldViews } from "./lib/fold";
 import { FoldMockup } from "./components/FoldMockup";
-import { shirtExtent } from "./components/ShirtBackdrop";
+import { shirtExtent } from "./lib/shirt";
 import { cardViewFlags, reviveCardView, type CardView } from "./lib/cardView";
 import { scaleDoc } from "./lib/scale";
 import { pinWrap, packCircles, type PinSize } from "./lib/pins";
@@ -112,6 +112,7 @@ import { buildSequence, defaultPlan, describePlan, perSheetOf, sheetIndexOf } fr
 import { lastTextStyle, rememberTextStyle } from "./lib/textStyle";
 import { addCardTo, duplicateCardIn, footprint, gridPlacements, moveCardIn, numberCardIn, numbering, numberingMode, placementsOf, removeCardFrom, renumber, rotateCardIn, templateOfCardIn } from "./lib/placements";
 import { bleedLimits, effectiveBleed, gapsFor, maxBleed } from "./lib/bleed";
+import { DESIGN } from "./lib/designColors";
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -375,7 +376,7 @@ function App() {
   /** The zoom that shows the whole thing in the window, however big it is. */
   const rawFit = (w: Workspace) => {
     const el = viewportRef.current;
-    return fitZoomFor({ w: el?.clientWidth ?? 800, h: el?.clientHeight ?? 600 }, w === "template" && shirtShown ? shirtExtent(template.width) : { w: widthOf(w), h: heightOf(w) }, w === "layout" && pageView === "scroll");
+    return fitZoomFor({ w: el?.clientWidth ?? 800, h: el?.clientHeight ?? 600 }, w === "template" && shirtShown ? shirtExtent(widthOf("template"), heightOf("template")) : { w: widthOf(w), h: heightOf(w) }, w === "layout" && pageView === "scroll");
   };
   const minZoomFor = (w: Workspace) => libMinZoomFor(rawFit(w), MIN_ZOOM);
   const minZoom = minZoomFor(workspace);
@@ -444,20 +445,20 @@ function App() {
   };
 
   const addText = (field?: string, x = 0.5, y = 0.5) =>
-    addItem({ id: uid(), type: "text", x, y, w: 2.5, h: 0.28, text: field ? fieldDisplayName(field) : "Your text", field, fontSize: 12, color: "#34443d", weight: 500, ...lastTextStyle(), visible: true });
+    addItem({ id: uid(), type: "text", x, y, w: 2.5, h: 0.28, text: field ? fieldDisplayName(field) : "Your text", field, fontSize: 12, color: DESIGN.ink, weight: 500, ...lastTextStyle(), visible: true });
 
   /** Text with a white background, a thin frame and some padding: a ready-made box for notes and labels. */
   /** A circle is a square box with fully round corners: Circle and Square corners under Appearance switch it back and forth. */
-  const addCircle = () => addItem({ id: uid(), type: "rect", x: 0.5, y: 0.4, w: 1, h: 1, fill: "#e9eee9", stroke: "#cbd5cc", radius: 50, radiusUnit: "pct", visible: true });
+  const addCircle = () => addItem({ id: uid(), type: "rect", x: 0.5, y: 0.4, w: 1, h: 1, fill: DESIGN.fill, stroke: DESIGN.stroke, radius: 50, radiusUnit: "pct", visible: true });
   const [codeWizardId, setCodeWizardId] = useState<string | null>(null);
-  const addCode = () => { const id = uid(); addItem({ id, type: "code", x: 0.5, y: 0.4, w: 1, h: 1, code: { content: { kind: "url", value: "example.com" }, fg: "#000000", bg: "#ffffff" }, name: "QR code", visible: true }); setCodeWizardId(id); };
+  const addCode = () => { const id = uid(); addItem({ id, type: "code", x: 0.5, y: 0.4, w: 1, h: 1, code: { content: { kind: "url", value: "example.com" }, fg: DESIGN.black, bg: DESIGN.white }, name: "QR code", visible: true }); setCodeWizardId(id); };
   /** Text already bent around a circle (a square box), for the rim of a button or badge. */
-  const addCurvedText = () => addItem({ id: uid(), type: "text", text: "Curved text", fontSize: 14, color: "#34443d", weight: 600, align: "center", ...lastTextStyle(), ...toCurved({ x: 0.5, y: 0.5, w: 1.6, h: 0.3 }), visible: true });
-  const addRepeater = () => { const boxCopy = shapeSource("box", 0.6, 0.6, uid()).map((s) => ({ ...s, fill: "#e9eee9", stroke: "#34443d", strokeWidth: 1.5 })); addItem({ id: uid(), type: "repeater", x: 0.5, y: 0.2, w: 3, h: 0.6, repeater: { mode: "linear", shape: "objects", place: "even", count: 5, inner: 0, source: boxCopy }, fill: "#e9eee9", stroke: "#34443d", strokeWidth: 1.5, name: "Repeater", visible: true }); };
-  const addBarcode = () => addItem({ id: uid(), type: "code", x: 0.5, y: 1.2, w: 2.2, h: 0.7, code: { symbology: "code128", content: { kind: "text", value: "{{Record number}}" }, showText: true, fg: "#000000", bg: "#ffffff" }, name: "Barcode", visible: true });
-  const addArrow = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, capEnd: "arrow", visible: true });
-  const addLine = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: "#34443d", strokeWidth: 1.5, visible: true });
-  const addShape = () => addItem({ id: uid(), type: "rect", x: 0.35, y: 0.35, w: 1.1, h: 0.65, fill: "#e9eee9", stroke: "#cbd5cc", visible: true });
+  const addCurvedText = () => addItem({ id: uid(), type: "text", text: "Curved text", fontSize: 14, color: DESIGN.ink, weight: 600, align: "center", ...lastTextStyle(), ...toCurved({ x: 0.5, y: 0.5, w: 1.6, h: 0.3 }), visible: true });
+  const addRepeater = () => { const boxCopy = shapeSource("box", 0.6, 0.6, uid()).map((s) => ({ ...s, fill: DESIGN.fill, stroke: DESIGN.ink, strokeWidth: 1.5 })); addItem({ id: uid(), type: "repeater", x: 0.5, y: 0.2, w: 3, h: 0.6, repeater: { mode: "linear", shape: "objects", place: "even", count: 5, inner: 0, source: boxCopy }, fill: DESIGN.fill, stroke: DESIGN.ink, strokeWidth: 1.5, name: "Repeater", visible: true }); };
+  const addBarcode = () => addItem({ id: uid(), type: "code", x: 0.5, y: 1.2, w: 2.2, h: 0.7, code: { symbology: "code128", content: { kind: "text", value: "{{Record number}}" }, showText: true, fg: DESIGN.black, bg: DESIGN.white }, name: "Barcode", visible: true });
+  const addArrow = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: DESIGN.ink, strokeWidth: 1.5, capEnd: "arrow", visible: true });
+  const addLine = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: DESIGN.ink, strokeWidth: 1.5, visible: true });
+  const addShape = () => addItem({ id: uid(), type: "rect", x: 0.35, y: 0.35, w: 1.1, h: 0.65, fill: DESIGN.fill, stroke: DESIGN.stroke, visible: true });
 
   const moveMany = (updates: { id: string; x: number; y: number }[]) => history.set((list) => moveItems(list, updates), { coalesce: "drag" });
   const updateMany = (ids: string[], patch: Partial<DesignItem>, coalesce?: string) => {

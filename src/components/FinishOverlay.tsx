@@ -3,6 +3,7 @@ import type { Finish } from "../lib/finish";
 import { LANYARD_SLOT } from "../lib/finish";
 import { PX_PER_IN } from "../lib/data";
 import { ButtonShading } from "./ButtonShading";
+import { DESIGN } from "../lib/designColors";
 
 /**
  * The physical look drawn over the face of a card, in the card's own pixel space (0,0 to w,h). Pure SVG, drawn over the artwork
@@ -16,10 +17,10 @@ export function FinishOverlay({ finish, w, h, radius = 0 }: { finish: Finish; w:
   const paper = (
     <>
       <defs>
-        <linearGradient id={`${id}s`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.2" /><stop offset="0.5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.04" /></linearGradient>
+        <linearGradient id={`${id}s`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={DESIGN.white} stopOpacity="0.2" /><stop offset="0.5" stopColor={DESIGN.white} stopOpacity="0" /><stop offset="1" stopColor={DESIGN.black} stopOpacity="0.04" /></linearGradient>
         {/* The edge: lit at the top left and darker at the bottom right, so the stock reads as having thickness. */}
-        <linearGradient id={`${id}e`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.7" /><stop offset="0.45" stopColor="#fff" stopOpacity="0.1" /><stop offset="0.55" stopColor="#000" stopOpacity="0.1" /><stop offset="1" stopColor="#000" stopOpacity="0.3" /></linearGradient>
-        <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.4" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+        <linearGradient id={`${id}e`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={DESIGN.white} stopOpacity="0.7" /><stop offset="0.45" stopColor={DESIGN.white} stopOpacity="0.1" /><stop offset="0.55" stopColor={DESIGN.black} stopOpacity="0.1" /><stop offset="1" stopColor={DESIGN.black} stopOpacity="0.3" /></linearGradient>
+        <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={DESIGN.white} stopOpacity="0.4" /><stop offset="1" stopColor={DESIGN.white} stopOpacity="0" /></linearGradient>
         <filter id={`${id}g`} x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" /><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.5 0" /></filter>
         <clipPath id={`${id}k`}><rect width={w} height={h} rx={rx} /></clipPath>
       </defs>
@@ -36,8 +37,8 @@ export function FinishOverlay({ finish, w, h, radius = 0 }: { finish: Finish; w:
   return (
     <g pointerEvents="none" aria-hidden="true">
       {paper}
-      <rect x={x} y={y} width={sw} height={sh} rx={sh / 2} fill="#e4e7e0" stroke="#000" strokeOpacity="0.35" strokeWidth="1" />
-      <path d={`M${x + sh / 2} ${y + 1.5}H${x + sw - sh / 2}`} stroke="#000" strokeOpacity="0.25" strokeWidth="2" strokeLinecap="round" />
+      <rect x={x} y={y} width={sw} height={sh} rx={sh / 2} fill={DESIGN.slot} stroke={DESIGN.black} strokeOpacity="0.35" strokeWidth="1" />
+      <path d={`M${x + sh / 2} ${y + 1.5}H${x + sw - sh / 2}`} stroke={DESIGN.black} strokeOpacity="0.25" strokeWidth="2" strokeLinecap="round" />
     </g>
   );
 }

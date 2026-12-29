@@ -75,3 +75,23 @@ test("spacing, type size, radius and layers come from the tokens", () => {
   }
   assert.deepEqual(bad, []);
 });
+
+test("components take colors from designColors.ts or the CSS tokens, never a hex of their own", () => {
+  const ok = new Set(["lib/designColors.ts", "components/Logo.tsx"]); // the logo is a brand mark with its own colors
+  const bad: string[] = [];
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) { if (e.name !== "templates") walk(p); continue; } // templates are sample designs, their own folder
+      if (!/\.tsx?$/.test(e.name)) continue;
+      const rel = p.slice(join(process.cwd(), "src").length + 1).replace(/\\/g, "/");
+      if (ok.has(rel)) continue;
+      readFileSync(p, "utf8").split("\n").forEach((line, i) => {
+        if (/data:image/.test(line)) return; // the rotate cursor is an image of its own
+        for (const m of line.matchAll(/["'`]#[0-9a-fA-F]{3,8}["'`]/g)) bad.push(`${rel}:${i + 1} ${m[0]}`);
+      });
+    }
+  };
+  walk(join(process.cwd(), "src"));
+  assert.deepEqual(bad, []);
+});

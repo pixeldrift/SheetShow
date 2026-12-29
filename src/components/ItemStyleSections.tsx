@@ -8,6 +8,7 @@ import { prettyField } from "../lib/data";
 import { convertRadius, paddingsOf } from "../lib/shape";
 import { drawnSize, reframe, usePictureSizes, visibleCrop } from "../lib/crop";
 import { MixedDot, MixedField, NumberField, Pair, Section, useMixed } from "./Fields";
+import { DESIGN } from "../lib/designColors";
 
 type Patch = (patch: Partial<DesignItem>, key?: string) => void;
 
@@ -152,11 +153,11 @@ export function CropSection({ item, patch, active, onToggle }: { item: DesignIte
 /** A line: color, thickness, style, and what it starts and ends with. Its two ends are moved on the canvas or by the numbers under Position. */
 export function LineSection({ item, patch }: { item: DesignItem; patch: Patch }) {
   const caps = [["none", "None"], ["arrow", "Arrow"], ["dot", "Dot"]] as const;
-  const color = item.stroke && item.stroke !== "none" ? item.stroke : "#34443d";
+  const color = item.stroke && item.stroke !== "none" ? item.stroke : DESIGN.ink;
   return (
     <Section title="LINE">
       <div className="style-row two">
-        <Pair label="Color" prop="stroke"><ColorChip value={color} fallback="#34443d" label="Line color" onChange={(c) => patch({ stroke: c })} /></Pair>
+        <Pair label="Color" prop="stroke"><ColorChip value={color} fallback={DESIGN.ink} label="Line color" onChange={(c) => patch({ stroke: c })} /></Pair>
         <Pair label="Thickness" prop="strokeWidth"><NumberField value={item.strokeWidth ?? 1.5} min={0.25} max={40} step={0.25} places={2} unit="pt" onChange={(n) => patch({ strokeWidth: n })} /></Pair>
       </div>
       <div className="spaced-block">
@@ -240,14 +241,14 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
       <div className={`style-row${hasBackground ? "" : " two"}`}>
         {hasBackground && (
           <Pair label="Background" prop="fill">
-            <ColorChip value={item.type === "rect" ? (item.fill === "none" ? undefined : item.fill ?? "#e9eee9") : item.fill} fallback={item.type === "text" ? "#ffffff" : "#e9eee9"} label="Background" onChange={(c) => patch({ fill: c })} onClear={() => patch({ fill: item.type === "text" ? undefined : "none" })} />
+            <ColorChip value={item.type === "rect" ? (item.fill === "none" ? undefined : item.fill ?? DESIGN.fill) : item.fill} fallback={item.type === "text" ? DESIGN.white : DESIGN.fill} label="Background" onChange={(c) => patch({ fill: c })} onClear={() => patch({ fill: item.type === "text" ? undefined : "none" })} />
           </Pair>
         )}
         <Pair label="Border" prop="stroke">
-          <ColorChip value={hasStroke ? item.stroke : undefined} fallback="#cbd5cc" label="Border" onChange={(c) => patch({ stroke: c, strokeWidth: item.strokeWidth ?? 1.5 })} onClear={() => patch({ stroke: "none" })} />
+          <ColorChip value={hasStroke ? item.stroke : undefined} fallback={DESIGN.stroke} label="Border" onChange={(c) => patch({ stroke: c, strokeWidth: item.strokeWidth ?? 1.5 })} onClear={() => patch({ stroke: "none" })} />
         </Pair>
         <Pair label="Border size" prop="strokeWidth">
-          <NumberField value={borderSize} min={0} max={40} step={0.25} places={2} unit="pt" onChange={(n) => (n <= 0 ? patch({ stroke: "none" }) : patch({ strokeWidth: n, stroke: hasStroke ? item.stroke : "#cbd5cc" }))} />
+          <NumberField value={borderSize} min={0} max={40} step={0.25} places={2} unit="pt" onChange={(n) => (n <= 0 ? patch({ stroke: "none" }) : patch({ strokeWidth: n, stroke: hasStroke ? item.stroke : DESIGN.stroke }))} />
         </Pair>
       </div>
       {hasStroke && (
@@ -328,7 +329,7 @@ function SliderRow({ label, value, onChange, prop }: { label: string; value: num
   );
 }
 
-const SHADOW: Shadow = { x: 0, y: 2, blur: 5, color: "#000000", opacity: 0.35 };
+const SHADOW: Shadow = { x: 0, y: 2, blur: 5, color: DESIGN.black, opacity: 0.35 };
 
 /** One effect: a twirl-down with its details, and a switch to turn it on. */
 function Effect({ title, on, onToggle, children, prop }: { prop?: string; title: string; on: boolean; onToggle: (on: boolean) => void; children: React.ReactNode }) {
@@ -350,7 +351,7 @@ export function EffectsSection({ item, patch }: { item: DesignItem; patch: Patch
   const stroke = item.textStroke;
   const sh = shadow ?? SHADOW;
   const set = (change: Partial<Shadow>) => patch({ shadow: { ...sh, ...change } });
-  const ol = stroke ?? { color: "#ffffff", width: 2 };
+  const ol = stroke ?? { color: DESIGN.white, width: 2 };
   const setOutline = (change: Partial<{ color: string; width: number }>) => patch({ textStroke: { ...ol, ...change } });
   return (
     <Section title="EFFECTS">
@@ -358,7 +359,7 @@ export function EffectsSection({ item, patch }: { item: DesignItem; patch: Patch
       {item.type === "text" && (
         <Effect prop="textStroke" title="Outline" on={!!stroke} onToggle={(on) => patch({ textStroke: on ? ol : undefined })}>
           <div className="two-col spaced">
-            <Pair label="Color"><ColorChip value={ol.color} fallback="#ffffff" label="Outline color" onChange={(c) => setOutline({ color: c })} /></Pair>
+            <Pair label="Color"><ColorChip value={ol.color} fallback={DESIGN.white} label="Outline color" onChange={(c) => setOutline({ color: c })} /></Pair>
             <Pair label="Thickness"><NumberField value={ol.width} min={0.25} max={20} step={0.25} places={2} unit="pt" onChange={(n) => setOutline({ width: n })} /></Pair>
           </div>
         </Effect>
@@ -422,7 +423,7 @@ export function ImageColorSection({ item, patch }: { item: DesignItem; patch: Pa
       <div className="effect-block">
         <Pair label="Color overlay">
           <select className="select" value={overlay?.mode ?? "none"} aria-label="Color overlay"
-            onChange={(e) => (e.target.value === "none" ? set({ overlay: undefined }) : set({ overlay: { mode: e.target.value as "multiply" | "solid", color: overlay?.color ?? "#d17c4b", amount: overlay?.amount ?? (e.target.value === "solid" ? 100 : 60) } }))}>
+            onChange={(e) => (e.target.value === "none" ? set({ overlay: undefined }) : set({ overlay: { mode: e.target.value as "multiply" | "solid", color: overlay?.color ?? DESIGN.overlay, amount: overlay?.amount ?? (e.target.value === "solid" ? 100 : 60) } }))}>
             <option value="none">None</option>
             <option value="multiply">Tint (like a colored filter)</option>
             <option value="solid">Fill (one color, keeps the shape)</option>
@@ -430,7 +431,7 @@ export function ImageColorSection({ item, patch }: { item: DesignItem; patch: Pa
         </Pair>
         {overlay && (
           <div className="two-col spaced">
-            <Pair label="Color"><ColorChip value={overlay.color} fallback="#d17c4b" label="Overlay color" onChange={(c) => set({ overlay: { ...overlay, color: c } })} /></Pair>
+            <Pair label="Color"><ColorChip value={overlay.color} fallback={DESIGN.overlay} label="Overlay color" onChange={(c) => set({ overlay: { ...overlay, color: c } })} /></Pair>
             <Pair label="Amount"><NumberField value={overlay.amount} min={0} max={100} step={1} places={0} unit="%" onChange={(n) => set({ overlay: { ...overlay, amount: n } })} /></Pair>
           </div>
         )}

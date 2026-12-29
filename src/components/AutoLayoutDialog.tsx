@@ -5,6 +5,7 @@ import { Copy, ListFilter, Sparkles, X } from "lucide-react";
 import type { Sheet } from "../types";
 import { fitGrid, spreadGap } from "../lib/placements";
 import { NumberField, Pair } from "./Fields";
+import { UI } from "../lib/uiColors";
 
 type Order = NonNullable<Sheet["fillOrder"]>;
 type Draft = Pick<Sheet, "columns" | "rows" | "gapX" | "gapY" | "marginX" | "marginY"> & { fillOrder: Order; flow: boolean };
@@ -22,7 +23,7 @@ function FlowDiagram({ across, columns, active }: { across: boolean; columns: nu
       for (let k = 0; k < 6; k++, n++) {
         const h = sizes[(n + c * 3) % sizes.length];
         if (y + h > 118) break;
-        boxes.push(<g key={`${c}-${k}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={h - 2} rx="3" fill="#fff" stroke="#d6dad4" />{cw > 14 && <text x={c * cw + cw / 2} y={y + h / 2 + 2} textAnchor="middle" fontSize="10" fontWeight="700" fill="#e28b55">{n + 1}</text>}</g>);
+        boxes.push(<g key={`${c}-${k}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={h - 2} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && <text x={c * cw + cw / 2} y={y + h / 2 + 2} textAnchor="middle" fontSize="10" fontWeight="700" fill={UI.accentEdge}>{n + 1}</text>}</g>);
         y += h;
       }
     }
@@ -33,13 +34,13 @@ function FlowDiagram({ across, columns, active }: { across: boolean; columns: nu
       const hs = Array.from({ length: cols }, (_, c) => sizes[(n + c * 5) % sizes.length]);
       const rowH = Math.min(...[Math.max(...hs) * 0.8]);
       if (y + rowH > 118) break;
-      hs.forEach((h, c) => { boxes.push(<g key={`${r}-${c}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={Math.min(h * 0.8, rowH) - 2} rx="3" fill="#fff" stroke="#d6dad4" />{cw > 14 && <text x={c * cw + cw / 2} y={y + Math.min(h * 0.8, rowH) / 2 + 2} textAnchor="middle" fontSize="10" fontWeight="700" fill="#e28b55">{n + c + 1}</text>}</g>); });
+      hs.forEach((h, c) => { boxes.push(<g key={`${r}-${c}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={Math.min(h * 0.8, rowH) - 2} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && <text x={c * cw + cw / 2} y={y + Math.min(h * 0.8, rowH) / 2 + 2} textAnchor="middle" fontSize="10" fontWeight="700" fill={UI.accentEdge}>{n + c + 1}</text>}</g>); });
       n += cols; y += rowH;
     }
   }
   return (
     <svg viewBox="-4 -4 108 128" width="96" height="114" aria-hidden="true">
-      <rect x="-2" y="-2" width="104" height="124" rx="4" fill="#faf8f4" stroke={active ? "#e28b55" : "#d6dad4"} />
+      <rect x="-2" y="-2" width="104" height="124" rx="4" fill={UI.canvas} stroke={active ? UI.accentEdge : UI.lineStrong} />
       {boxes}
     </svg>
   );
@@ -53,16 +54,16 @@ function Diagram({ order, columns, rows, active }: { order: Order; columns: numb
   const cells = [], pts: string[] = [];
   for (let n = 0; n < cols * rws; n++) {
     const { r, c } = at(n);
-    cells.push(<g key={n}><rect x={c * cw + 2} y={r * ch + 2} width={cw - 4} height={ch - 4} rx="3" fill="#fff" stroke="#d6dad4" />{cw > 14 && ch > 14 && <text x={c * cw + cw / 2} y={r * ch + ch / 2 + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill="#e28b55">{n + 1}</text>}</g>);
+    cells.push(<g key={n}><rect x={c * cw + 2} y={r * ch + 2} width={cw - 4} height={ch - 4} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && ch > 14 && <text x={c * cw + cw / 2} y={r * ch + ch / 2 + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={UI.accentEdge}>{n + 1}</text>}</g>);
     pts.push(`${c * cw + cw / 2},${r * ch + ch / 2 + 12}`);
   }
   const id = `arrow-${order}`;
   return (
     <svg viewBox="-4 -4 108 128" width="96" height="114" aria-hidden="true">
-      <rect x="-2" y="-2" width="104" height="124" rx="4" fill="#faf8f4" stroke={active ? "#e28b55" : "#d6dad4"} />
+      <rect x="-2" y="-2" width="104" height="124" rx="4" fill={UI.canvas} stroke={active ? UI.accentEdge : UI.lineStrong} />
       {cells}
-      <defs><marker id={id} markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#3f4d45" /></marker></defs>
-      <polyline points={pts.join(" ")} fill="none" stroke="#3f4d45" strokeWidth="1.5" strokeDasharray="3 2" markerEnd={`url(#${id})`} opacity=".7" />
+      <defs><marker id={id} markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill={UI.ink2} /></marker></defs>
+      <polyline points={pts.join(" ")} fill="none" stroke={UI.ink2} strokeWidth="1.5" strokeDasharray="3 2" markerEnd={`url(#${id})`} opacity=".7" />
     </svg>
   );
 }

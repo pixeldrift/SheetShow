@@ -3,6 +3,7 @@ import { runAt } from "./runs";
 import { PX_PER_IN } from "./data";
 import { paddingsOf } from "./shape";
 import { fontStack } from "./fonts";
+import { DESIGN } from "./designColors";
 
 let context: CanvasRenderingContext2D | null = null;
 /**
@@ -191,7 +192,7 @@ const resolveStyle = (item: DesignItem, run: CharStyle | undefined, scale: numbe
   weight: run?.weight ?? item.weight ?? 500,
   italic: run?.italic ?? !!item.italic,
   underline: run?.underline ?? !!item.underline, caps: run?.caps ?? !!item.caps,
-  color: run?.color ?? item.color ?? "#34443d",
+  color: run?.color ?? item.color ?? DESIGN.ink,
   spacing: (((run?.letterSpacing ?? item.letterSpacing ?? 0) / 1000) * ((run?.fontSize ?? item.fontSize ?? 12) * scale * PX_PER_IN)) / 72,
 });
 export const richFont = (s: ResolvedStyle) => `${s.italic ? "italic " : ""}${s.weight} ${s.fontPx}px ${fontStack(s.fontFamily)}`;

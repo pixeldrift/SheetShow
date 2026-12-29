@@ -4,19 +4,20 @@ import type { Condition, ConditionGroup, ConditionalRule, DesignItem, RecordRow,
 import { OPS, OP_LABELS, countFires, firedRules, needsValue } from "../lib/conditions";
 import { conditionOnlyFields, prettyField, specialFields, uid } from "../lib/data";
 import { NumberField, Section } from "./Fields";
+import { DESIGN } from "../lib/designColors";
 
 type Patch = (patch: Partial<DesignItem>, key?: string) => void;
 type Props = { item: DesignItem; patch: Patch; fields: string[]; records: RecordRow[]; record: RecordRow };
 
 /** Which look-changes each kind of object can have, and how they're edited. */
 const STYLE_ROWS: { key: keyof RuleStyle; label: string; types: DesignItem["type"][]; control: "color" | "percent" | "number" | "text" | "bold" | "italic" | "radius"; initial: (item: DesignItem) => unknown }[] = [
-  { key: "color", label: "Text color", types: ["text"], control: "color", initial: () => "#c0392b" },
+  { key: "color", label: "Text color", types: ["text"], control: "color", initial: () => DESIGN.ruleText },
   { key: "weight", label: "Bold", types: ["text"], control: "bold", initial: () => 700 },
   { key: "italic", label: "Italic", types: ["text"], control: "italic", initial: () => true },
   { key: "fontSize", label: "Font size", types: ["text"], control: "number", initial: (i) => (i.fontSize ?? 12) * 1.25 },
   { key: "text", label: "Replace text", types: ["text"], control: "text", initial: () => "" },
-  { key: "fill", label: "Fill color", types: ["rect"], control: "color", initial: () => "#d2692f" },
-  { key: "stroke", label: "Frame color", types: ["rect", "image", "line"], control: "color", initial: () => "#d2692f" },
+  { key: "fill", label: "Fill color", types: ["rect"], control: "color", initial: () => DESIGN.ruleShape },
+  { key: "stroke", label: "Frame color", types: ["rect", "image", "line"], control: "color", initial: () => DESIGN.ruleShape },
   { key: "radius", label: "Corner radius", types: ["rect", "image"], control: "radius", initial: () => 50 },
   { key: "opacity", label: "Opacity", types: ["text", "rect", "image", "line"], control: "percent", initial: () => 0.5 },
 ];
