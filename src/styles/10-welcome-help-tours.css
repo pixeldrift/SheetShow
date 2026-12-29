@@ -39,9 +39,6 @@
 .welcome-dots button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:#e5d8cd}
 .welcome-dots button.active{background:#d17c4b;width:20px;border-radius:4px}
 .welcome-foot{flex-wrap:wrap}
-@media(max-width:620px){
-  .welcome-body{padding:30px 20px 6px}
-}
 /*── Tap tips: a label that floats up when a button is tapped on a touch screen ──*/
 .tap-tip{
   position:fixed;
@@ -253,9 +250,6 @@
   line-height:1.4;
   color:#5d4a3e;
 }
-@media(max-width:620px){
-  .topbar .help-btn{display:none}
-}
 /*Several objects selected: a small amber dot where their values differ*/
 .mixed-dot{
   display:inline-block;
@@ -281,7 +275,17 @@
   white-space:normal;
   text-align:center;
 }
-.crop-chip button{margin-left:8px;border:0;background:#d17c4b;color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;min-height:44px;margin-block:-14px}
+.crop-chip button{
+  margin-left:8px;
+  border:0;
+  background:#d17c4b;
+  color:#fff;
+  border-radius:999px;
+  padding:3px 12px;
+  font-weight:700;
+  min-height:44px;
+  margin-block:-14px;
+}
 .viewport.space-pan,.viewport.space-pan *{cursor:grab !important}
 .viewport.space-pan:active{cursor:grabbing !important}
 .viewport.space-pan:active *{cursor:grabbing !important}
@@ -302,38 +306,6 @@
 .help-fold{border-left:2px solid #efd6c5;padding-left:10px;margin:2px 0 6px}
 /*Top toolbar: on a desktop, each button gets its one-word name underneath, in small type*/
 .fit-btn{display:none}
-@media(min-width:1000px) and (hover:hover) and (pointer:fine){
-  .canvas-toolbar{height:60px;gap:6px}
-  .canvas-toolbar .labeled{
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    gap:3px;
-    width:auto;
-    min-width:46px;
-    height:48px;
-    padding:0 6px;
-    border-radius:8px;
-  }
-  .canvas-toolbar .labeled .tb-label{display:block;font-size:10px;line-height:1;font-weight:600;color:#78847a;letter-spacing:.1px;white-space:nowrap}
-  .canvas-toolbar .labeled[aria-pressed="true"] .tb-label{color:#bd7147}
-  .canvas-toolbar .labeled .spark{top:2px;right:6px}
-  .canvas-toolbar .split-tool{display:flex;align-items:center}
-  .canvas-toolbar .split-caret{height:48px}
-  .canvas-toolbar .seg-mini{padding:2px}
-  .canvas-toolbar .seg-mini button.labeled,.canvas-toolbar .seg-mini button:has(.tb-label){
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    gap:2px;
-    height:44px;
-    min-width:44px;
-  }
-  .canvas-toolbar .seg-mini .tb-label{display:block;font-size:10px;line-height:1;font-weight:600}
-  .fit-btn{display:flex}
-}
 .save-dialog{width:min(460px,100%)}
 .save-option{align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .save-option:last-child{border-bottom:0}
@@ -398,29 +370,9 @@
   100%{opacity:0}
 }
 /*Phone: the banner says we are in override mode, and Exit sits beneath it.*/
-@media(max-width:620px){
-  .override-chip:has(button){
-    flex-wrap:wrap;
-    justify-content:center;
-    white-space:normal;
-    border-radius:16px;
-    padding:6px 12px 8px;
-    row-gap:4px;
-    width:max-content;
-  }
-  .override-chip:has(button) button{flex:1 1 100%;margin:0;min-height:32px;font-size:12px}
-  .override-chip:has(button) button::after{inset:-6px -4px}
-  .override-chip .chip-note{display:inline}
-}
-@media(max-width:1100px){
-  .pdf-btn span{display:none}
-}
 .soon{font-style:normal;color:#8f968d;font-weight:500}
 .menu button[disabled]{opacity:.6;cursor:default}
 .menu button[disabled] small{color:#8f968d;margin-left:6px;white-space:nowrap}
-@media(max-width:1100px){
-  .pdf-btn{min-width:38px;padding:0 9px}
-}
 .data-picture-card{
   display:flex;
   gap:12px;
@@ -438,7 +390,3 @@
 /*"Editing repeater contents" bar: a slim Done that matches the text.*/
 .override-chip.contents-chip{padding:3px 6px 3px 12px;gap:8px;white-space:nowrap}
 .override-chip.contents-chip button{min-height:22px;margin:0;padding:0 10px;font-size:11px;line-height:22px}
-@media(max-width:700px){
-  .override-chip.contents-chip:has(button){flex-wrap:nowrap;border-radius:999px;padding:3px 6px 3px 12px;width:auto}
-  .override-chip.contents-chip:has(button) button{flex:none;min-height:26px;font-size:11px}
-}

@@ -15,7 +15,19 @@
   background:#fafaf7;
 }
 .help-toc button{text-align:left;border:0;background:transparent;padding:7px 10px;border-radius:6px;font-size:12px;color:#66736b}
-.help-body{padding:6px 26px 30px;color:#4a574e;line-height:1.65;font-size:13px;overscroll-behavior:contain;overflow-y:auto;min-width:0;flex:1;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.help-body{
+  padding:6px 26px 30px;
+  color:#4a574e;
+  line-height:1.65;
+  font-size:13px;
+  overscroll-behavior:contain;
+  overflow-y:auto;
+  min-width:0;
+  flex:1;
+  -webkit-user-select:text;
+  user-select:text;
+  -webkit-touch-callout:default;
+}
 .help-body h2{font:700 20px Manrope,sans-serif;color:#3f5047;margin:26px 0 8px}
 .help-body h3{font:700 15px Manrope,sans-serif;color:#4c5a51;margin:20px 0 6px}
 .help-body h4{font-size:13px;margin:14px 0 4px;color:#4c5a51}
@@ -32,10 +44,6 @@ kbd,.help-body kbd{
   border-bottom-width:2px;
   border-radius:4px;
   padding:1px 5px;
-}
-@media(max-width:620px){
-  .help-toc{display:none}
-  .help-body{padding:6px 16px 24px}
 }
 .project-pill{
   position:relative;
@@ -55,16 +63,6 @@ kbd,.help-body kbd{
 .project-pill .menu{top:42px;left:0}
 .topbar-divider{width:1px;height:26px;background:#d9dfd6;flex:none;margin:0 -8px}
 .topbar-center{height:100%;min-width:0;flex:1;align-items:center;display:flex;gap:22px}
-@media(max-width:850px){
-  .project-pill .title-input{display:none}
-  .project-pill .save-dot{display:none}
-  .pill-button.caret{width:22px}
-  .topbar-center{gap:10px}
-  .topbar-divider{margin:0}
-}
-@media(max-width:620px){
-  .project-pill{padding:0 2px}
-}
 /*── Label stock status ──────────────────────────────────────────────────*/
 .stock-status{display:flex;gap:9px;align-items:flex-start;padding:10px;border-radius:8px;background:#f6f6f2;color:#78847a;margin-bottom:2px}
 .stock-status.matched{background:#eef5ee;color:#4c7a58}
@@ -155,15 +153,6 @@ kbd,.help-body kbd{
 .drawer-table tr.current .num{background:#fdf4ec;color:#8a5430;font-weight:600}
 .cell-drag{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;position:relative}
 .cell-drag .grip{margin-left:6px;opacity:.5;vertical-align:-1px}
-@media(hover:hover) and (pointer:fine){
-  .drawer-table tbody tr.current:hover td{background:#fbeadb}
-  .record-peek:hover{background:#f8f3ed}
-}
-@media(max-width:620px){
-  .records-drawer{height:52%}
-  .drawer-head span{display:none}
-  .peek-values{font-size:12px}
-}
 /*── Import dialog ───────────────────────────────────────────────────────*/
 .import-dialog{width:min(640px,100%)}
 .import-options{display:flex;flex-direction:column;gap:8px}
@@ -203,12 +192,6 @@ kbd,.help-body kbd{
 .key-chip.active{background:var(--accent-soft);border-color:#efd6c5;color:#b86e46}
 .warn-line{display:flex;gap:6px;align-items:center;font-size:11px;color:#b0692f;margin:8px 0 0}
 .field-label{display:block;font-size:10px;color:#8f968d;margin-bottom:5px}
-@media(max-width:620px){
-  .topbar{height:calc(54px + var(--top-pad));gap:4px;padding:0 6px}
-  .topbar-center{gap:2px}
-  .record-peek{padding:4px}
-  .record-bar{padding:0 10px var(--bottom-pad);height:calc(50px + var(--bottom-pad));gap:6px;padding:0 8px var(--bottom-pad)}
-}
 /*── Selection: this is an app, not a document. Only real text fields can select text. ──*/
 input{color:inherit;font:inherit;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
@@ -287,9 +270,6 @@ img,svg{-webkit-user-drag:none;user-drag:none}
   padding:1px 5px;
   margin-left:6px;
 }
-@media(max-width:620px){
-  .drawer-toggle{width:auto;padding:0 6px}
-}
 .convert-row .button{
   font-size:11px;
   gap:6px;
@@ -352,14 +332,8 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .convert-row{margin:2px 0 8px;gap:8px;grid-template-columns:1fr 1fr;display:block}
 .convert-row .with-chevron{width:100%;gap:6px;justify-content:center;align-items:center;display:flex;white-space:nowrap}
 .format-row{margin-top:12px;gap:10px;align-items:flex-end;display:flex;flex-wrap:wrap}
-@media(max-width:850px){
-  .stack-narrow,.pad-round-row{grid-template-columns:1fr}
-}
 .format-row .pair:has(.align-buttons){flex:0 0 auto}
 .format-row .pair{min-width:0;flex:1 1 84px}
-@media(max-width:850px){
-  .field-with-twirl .number-input{min-width:60px}
-}
 /*Snapping options: the magnet is the master toggle, the caret beside it opens the list*/
 .split-tool{display:inline-flex;align-items:center}
 .split-tool .tool-button.toggle{border-top-right-radius:0;border-bottom-right-radius:0}
@@ -397,9 +371,6 @@ img,svg{-webkit-user-drag:none;user-drag:none}
   box-shadow:0 3px 14px #27372d20;
 }
 .arrange-bar .tool-button{width:32px;height:30px}
-@media(max-width:620px){
-  .arrange-bar{bottom:106px}
-}
 /*On-canvas text editing*/
 .inline-editor{
   transform-origin:center;

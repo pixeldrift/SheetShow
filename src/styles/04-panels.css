@@ -27,7 +27,25 @@
 .field-group-label{display:flex;align-items:center;gap:5px;color:#9ba39a;font-size:9px;font-weight:700;letter-spacing:.8px;margin:8px 1px}
 .field-group-label span{margin-left:auto;background:#f1f1ec;border-radius:9px;padding:2px 7px}
 .field-group-label.special{color:#b17b59}
-.field-row{display:flex;align-items:center;text-align:left;color:#657169;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;gap:7px;width:100%;min-height:36px;cursor:grab;padding:0 6px 0 7px;border:1px solid #e3e5de;border-radius:10px;background:#fff;box-shadow:0 1px 0 #26372d0d}
+.field-row{
+  display:flex;
+  align-items:center;
+  text-align:left;
+  color:#657169;
+  touch-action:pan-y;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-touch-callout:none;
+  gap:7px;
+  width:100%;
+  min-height:36px;
+  cursor:grab;
+  padding:0 6px 0 7px;
+  border:1px solid #e3e5de;
+  border-radius:10px;
+  background:#fff;
+  box-shadow:0 1px 0 #26372d0d;
+}
 .field-grip{font-size:15px;color:#c3c8c0;line-height:1}
 .field-type{width:20px;height:20px;flex:none;border-radius:5px;background:#f1f1ec;color:#82907f;display:grid;place-items:center}
 .field-row.special .field-type{background:#f8eee7;color:#bd8056}
@@ -178,27 +196,6 @@
   line-height:1.45;
 }
 /*── Narrow screens: drawers float over the canvas ────────────────────────*/
-@media(max-width:850px){
-  .drawer-slot{position:absolute;top:0;bottom:0;z-index:52}
-  .drawer-slot.left{left:0}
-  .drawer-slot.right{right:0}
-  .drawer-slot.open{box-shadow:0 4px 24px #1c2b2030}
-  :root{--left-w:clamp(168px,50vw,188px);--right-w:clamp(184px,50vw,252px)}
-  .title-input,.save-dot{display:none}
-  .topbar{gap:12px;padding:0 12px}
-  .workspace-tabs button{padding:0 9px}
-}
-@media(max-width:620px){
-  .brand-name{font-size:16px}
-  .brand-name small,.workspace-tabs button span,.top-actions .button span,.zoom-slider,.map-arrow,.align-to,.peek-label,.peek-chevron,.topbar-divider{display:none}
-  .workspace-tabs{gap:0}
-  .workspace-tabs button{padding:0 8px}
-  .top-actions .button{padding:0 10px}
-  .canvas-toolbar{padding:0 6px;gap:4px;height:42px}
-  .edit-bar{bottom:10px;padding:3px 4px}
-  .edit-bar .tool-button{width:31px}
-  .canvas-caption{top:14px;font-size:8px;gap:6px}
-}
 /*QR code inspector fields*/
 .text-input{
   width:100%;
@@ -214,9 +211,6 @@
 }
 textarea.text-input{resize:vertical;min-height:60px}
 .code-says{word-break:break-all}
-@media(max-width:700px){
-  .text-input{min-height:44px;font-size:16px}
-}
 /*Code setup steps*/
 .code-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .code-choices.one,.pad-round-row.one{grid-template-columns:1fr}
@@ -243,9 +237,6 @@ textarea.text-input{resize:vertical;min-height:60px}
 .code-preview{margin-top:12px;padding:8px 10px;background:#f6f6f2;border-radius:8px;display:flex;flex-direction:column;gap:4px}
 .code-preview strong{font-size:11px;color:#59685e}
 .code-preview code{font-size:11px;word-break:break-all;white-space:pre-wrap;max-height:4.5em;overflow:hidden}
-@media(max-width:420px){
-  .code-choices{grid-template-columns:1fr}
-}
 /*Button pin sizes*/
 .pin-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .pin-size{
@@ -266,9 +257,6 @@ textarea.text-input{resize:vertical;min-height:60px}
 .pin-size strong{font-size:12px;color:#34443d}
 .pin-size small{font-size:10px;color:#78847a}
 .pin-size.active{border-color:#d77d4e;background:#fdf8f4;color:#b86e46}
-@media(max-width:420px){
-  .pin-grid{grid-template-columns:repeat(3,1fr)}
-}
 /*The rulers stay in view: the drawers push the canvas aside, so the left ruler always sits at the drawer's right edge; the toggles stay clear of the rulers.*/
 .content-frame.rulers-on .drawer-toggle{top:28px}
 .content-frame.rulers-on .drawer-toggle.left{left:28px}

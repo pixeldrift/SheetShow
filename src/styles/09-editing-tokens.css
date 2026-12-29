@@ -246,10 +246,6 @@ body{
 .drawer-sliver.right .sliver-pill{right:1px}
 /*with a drawer open, the handle on its edge is the green one that resizes it*/
 .data-open .drawer-sliver.left .sliver-pill,.inspector-open .drawer-sliver.right .sliver-pill{background:#8fb39e}
-@media(hover:hover){
-  .drawer-sliver:hover{background:#fffaf6}
-  .drawer-sliver:hover .sliver-pill{background:var(--accent) !important}
-}
 .tabs-heading{
   border-bottom:1px solid var(--line);
   padding:0 4px 0 8px;
@@ -447,7 +443,27 @@ body{
 .stock-browse{width:100%;margin-top:8px;justify-content:center}
 .stock-dialog .field-search{margin-bottom:6px}
 /*Drawer buttons wear the drawer's own white and have no edge, so they read as part of the drawer strip*/
-.override-chip{position:absolute;max-width:calc(100% - 24px);border-radius:999px;background:#e6f2f0;border:1px solid #b4d6d1;color:#1f5c57;white-space:nowrap;text-overflow:ellipsis;pointer-events:none;font-size:11px;padding:3px 10px;gap:6px;align-items:center;display:flex;z-index:5;transform:translateX(-50%);left:50%;top:76px;overflow:visible}
+.override-chip{
+  position:absolute;
+  max-width:calc(100% - 24px);
+  border-radius:999px;
+  background:#e6f2f0;
+  border:1px solid #b4d6d1;
+  color:#1f5c57;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  pointer-events:none;
+  font-size:11px;
+  padding:3px 10px;
+  gap:6px;
+  align-items:center;
+  display:flex;
+  z-index:5;
+  transform:translateX(-50%);
+  left:50%;
+  top:76px;
+  overflow:visible;
+}
 .override-chip strong{overflow:hidden;text-overflow:ellipsis}
 /*Numbers keep their digits: when a field is narrow, the unit is what gets cut off*/
 .preset-option>.preset-main{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}

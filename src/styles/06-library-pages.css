@@ -65,9 +65,6 @@
   box-shadow:0 1px 4px #0003;
 }
 .thumb-remove:focus-visible,.rule-line.two-col{display:grid}
-@media(hover:none){
-  .thumb-remove{display:grid}
-}
 .review-dialog{width:min(760px,100%);max-height:min(720px,calc(100dvh - 32px))}
 .review-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 18px 10px}
 .review-filter{width:160px;margin-left:auto}
@@ -95,10 +92,6 @@
 .review-row .button{height:28px;padding:0 10px;font-size:11px}
 .unused-list{padding:10px 18px;font-size:10px;line-height:1.5;color:#8f968d;border-top:1px solid var(--line);max-height:90px;overflow:auto}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:#f1f1ec;padding:1px 4px;border-radius:3px}
-@media(max-width:620px){
-  .review-row{flex-wrap:wrap;height:auto !important;padding:6px 12px}
-  .review-text{flex-basis:calc(100% - 100px)}
-}
 /*── Inspector: pictures, corners, effects ───────────────────────────────*/
 .segmented{display:flex;padding:3px;gap:2px;background:#f1f1ec;border-radius:8px;margin-bottom:12px}
 .segmented button{flex:1;height:30px;border:0;border-radius:6px;background:transparent;font-size:11px;font-weight:600;color:#78847a}
@@ -150,12 +143,6 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .color-row.first,.button.wide.first,.format-row .style-buttons,.format-row .align-buttons{margin-top:0}
 /*Dialog footers wrap on narrow screens; icon+label buttons stay in a row*/
 .icon-row .wide-icon{display:flex;flex-direction:row;width:auto;height:32px}
-@media(max-width:620px){
-  .dialog-foot{flex-wrap:wrap}
-  .dialog-foot .spacer{display:none}
-  .dialog-foot .button{flex:1 1 auto;height:auto;min-height:36px;padding:6px 10px;white-space:normal;text-align:center;justify-content:center}
-  .dialog-foot .button-primary{flex-basis:100%}
-}
 /*── Page layout: per-record hand edits ──────────────────────────────────*/
 .layout-slot{justify-content:center;align-items:center;display:flex;position:absolute;overflow:visible}
 .layout-slot.edited{outline:2px solid #2f7f78;outline-offset:1px}
@@ -348,11 +335,6 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .variant-menu button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left}
 .variant-menu .check-gap{width:14px;display:inline-block}
 .variant-bar.lots .drop{display:inline-flex}
-@media(max-width:620px){
-  .variant-bar.many .chips{display:none}
-  .variant-bar.many .drop{display:inline-flex}
-  .variant-chip{height:34px}
-}
 /*Two settings side by side keep their labels and fields lined up even when one label wraps.*/
 .two-col>.pair:has(>:nth-child(2):last-child){display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:0;gap:0 10px}
 .two-col>.pair:has(>:nth-child(2):last-child)>span{align-self:end;padding-bottom:5px}
@@ -370,9 +352,6 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
   cursor:pointer;
 }
 .variant-step:disabled{opacity:.3;cursor:default}
-@media(max-width:620px){
-  .variant-step{width:34px;height:34px}
-}
 /*Auto layout*/
 .auto-layout-dialog{width:min(480px,100%)}
 .auto-heading{font:700 11px Manrope,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:#8f968d;margin:14px 0 8px}
@@ -437,9 +416,6 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .library-editor .property-actions,.library-editor .hint{grid-column:1 / -1;margin:0}
 .library-body .data-picture-card{margin:0 18px 10px;flex:none;padding:8px 12px}
 .library-body .data-picture-card>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-@media(max-width:520px){
-  .library-editor{grid-template-columns:1fr}
-}
 .library-dialog{
   flex-direction:column;
   display:flex;
@@ -533,8 +509,3 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .thumb-remove.show{display:grid}
 .tree-list li,.add-group{display:flex;align-items:center}
 .tree-list li>.tree-row{flex:1;min-width:0}
-@media(hover:hover){
-  .crumb:not(:disabled):hover{background:#f1efe9}
-  .folder-card:hover{border-color:#d69a77;background:#fdf4ec}
-  .tree-row:hover{background:#f8f3ed}
-}

@@ -206,10 +206,6 @@
   box-shadow:0 1px 4px #28382d12;
 }
 .preview-jump svg:not(.lucide){width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5}
-@media(min-width:821px){
-  .preview-jump{min-height:26px;min-width:0}
-  .preview-jump-text{display:inline}
-}
 .material-row{display:inline-flex;align-items:center;gap:8px}
 .material-row input[type=color]{width:44px;height:32px;padding:0;border:1px solid #d9dfd6;border-radius:6px;background:none}
 /*Folded pieces in the Mockup view*/
