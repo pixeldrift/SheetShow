@@ -264,6 +264,8 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
           </>
         )}
       </g>
+      {/* Not selected: a small blue dot says "this takes its value from the data". Editor only; it never prints. */}
+      {badge && !outline && !quiet && isLinked(source) && <circle cx={0} cy={0} r={5 / zoom} fill={UI.data} stroke={UI.surface} strokeWidth={2 / zoom} pointerEvents="none"><title>Linked to your data</title></circle>}
       {badge && outline && isLinked(source) && (() => {
         const s = 14 / zoom;
         return (

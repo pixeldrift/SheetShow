@@ -14,7 +14,7 @@ type Draft = Pick<Sheet, "columns" | "rows" | "gapX" | "gapY" | "marginX" | "mar
 function FlowDiagram({ across, columns, active }: { across: boolean; columns: number; active: boolean }) {
   const cols = Math.min(columns, 4);
   const sizes = [34, 22, 40, 18, 30, 26, 44, 20, 28, 36, 24, 32];
-  const boxes = [];
+  const boxes = [], pts: string[] = []; // pts: the center of each card in order, for the arrow
   if (!across) {
     const cw = 100 / cols;
     let n = 0;
@@ -23,7 +23,8 @@ function FlowDiagram({ across, columns, active }: { across: boolean; columns: nu
       for (let k = 0; k < 6; k++, n++) {
         const h = sizes[(n + c * 3) % sizes.length];
         if (y + h > 118) break;
-        boxes.push(<g key={`${c}-${k}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={h - 2} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && <text x={c * cw + cw / 2} y={y + h / 2 + 2} textAnchor="middle" fontSize="10" fontWeight="700" fill={UI.accentEdge}>{n + 1}</text>}</g>);
+        pts.push(`${c * cw + cw / 2},${y + (h - 2) / 2 + 1}`);
+        boxes.push(<g key={`${c}-${k}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={h - 2} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && <text x={c * cw + 6} y={y + 10} fontSize="9" fontWeight="700" fill={UI.accentEdge}>{n + 1}</text>}</g>);
         y += h;
       }
     }
@@ -34,7 +35,7 @@ function FlowDiagram({ across, columns, active }: { across: boolean; columns: nu
       const hs = Array.from({ length: cols }, (_, c) => sizes[(n + c * 5) % sizes.length]);
       const rowH = Math.min(...[Math.max(...hs) * 0.8]);
       if (y + rowH > 118) break;
-      hs.forEach((h, c) => { boxes.push(<g key={`${r}-${c}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={Math.min(h * 0.8, rowH) - 2} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && <text x={c * cw + cw / 2} y={y + Math.min(h * 0.8, rowH) / 2 + 2} textAnchor="middle" fontSize="10" fontWeight="700" fill={UI.accentEdge}>{n + c + 1}</text>}</g>); });
+      hs.forEach((h, c) => { pts.push(`${c * cw + cw / 2},${y + (Math.min(h * 0.8, rowH) - 2) / 2 + 1}`); boxes.push(<g key={`${r}-${c}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={Math.min(h * 0.8, rowH) - 2} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && <text x={c * cw + 6} y={y + 10} fontSize="9" fontWeight="700" fill={UI.accentEdge}>{n + c + 1}</text>}</g>); });
       n += cols; y += rowH;
     }
   }
@@ -42,6 +43,8 @@ function FlowDiagram({ across, columns, active }: { across: boolean; columns: nu
     <svg viewBox="-4 -4 108 128" width="96" height="114" aria-hidden="true">
       <rect x="-2" y="-2" width="104" height="124" rx="4" fill={UI.canvas} stroke={active ? UI.accentEdge : UI.lineStrong} />
       {boxes}
+      <defs><marker id={`flow-${across ? "across" : "down"}`} markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill={UI.ink2} /></marker></defs>
+      <polyline points={pts.join(" ")} fill="none" stroke={UI.ink2} strokeWidth="1.5" strokeDasharray="3 2" markerEnd={`url(#flow-${across ? "across" : "down"})`} opacity=".7" />
     </svg>
   );
 }
@@ -54,8 +57,8 @@ function Diagram({ order, columns, rows, active }: { order: Order; columns: numb
   const cells = [], pts: string[] = [];
   for (let n = 0; n < cols * rws; n++) {
     const { r, c } = at(n);
-    cells.push(<g key={n}><rect x={c * cw + 2} y={r * ch + 2} width={cw - 4} height={ch - 4} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && ch > 14 && <text x={c * cw + cw / 2} y={r * ch + ch / 2 + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={UI.accentEdge}>{n + 1}</text>}</g>);
-    pts.push(`${c * cw + cw / 2},${r * ch + ch / 2 + 12}`);
+    cells.push(<g key={n}><rect x={c * cw + 2} y={r * ch + 2} width={cw - 4} height={ch - 4} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && ch > 14 && <text x={c * cw + 6} y={r * ch + 12} fontSize="9" fontWeight="700" fill={UI.accentEdge}>{n + 1}</text>}</g>);
+    pts.push(`${c * cw + cw / 2},${r * ch + ch / 2}`);
   }
   const id = `arrow-${order}`;
   return (
@@ -111,7 +114,7 @@ export function AutoLayoutDialog({ sheet, handArranged, templateWidth, templateH
     <div className="dialog-scrim" style={between} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="dialog auto-layout-dialog" role="dialog" aria-modal="true" aria-labelledby="auto-title">
         <div className="dialog-head">
-          <div><h2 id="auto-title">Auto layout</h2><p>Fill the page with your cards in order, with nothing to position by hand. Flow choices size each card to its content and start a new sheet when one fills.</p></div>
+          <div><h2 id="auto-title">Auto layout</h2><p>Automatically fill the page with as many items as will fit, and continue onto new sheets when full.</p></div>
           <button className="icon-button" aria-label="Close" onClick={onClose}><X size={17} /></button>
         </div>
         <div className="dialog-body" data-scroll>
@@ -124,7 +127,7 @@ export function AutoLayoutDialog({ sheet, handArranged, templateWidth, templateH
                 <strong>{o.title}</strong><span>{o.text}</span>
               </button>
             ))}
-            {([["columns", "Flow down columns", "Each card takes the height its record needs and goes under the one before. Best when the template's height follows its content."], ["rows", "Flow across rows", "Each card takes the width its record needs, and a row is as tall as its tallest card. Best when the width follows its content."]] as const).map(([order, title, text]) => (
+            {([["columns", "Flow down", "Each card takes the height its record needs and goes under the one before. Best when the template's height follows its content."], ["rows", "Flow across", "Each card takes the width its record needs, and a row is as tall as its tallest card. Best when the width follows its content."]] as const).map(([order, title, text]) => (
               <button key={order} className={d.flow && d.fillOrder === order ? "auto-option active" : "auto-option"} aria-pressed={d.flow && d.fillOrder === order} onClick={() => set({ flow: true, fillOrder: order })}>
                 <FlowDiagram across={order === "rows"} columns={d.columns} active={d.flow && d.fillOrder === order} />
                 <strong>{title}</strong><span>{text}</span>

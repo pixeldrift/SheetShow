@@ -1,6 +1,6 @@
 import type { Finish } from "../../lib/finish";
 import type { DrawerChrome } from "../DrawerChrome";
-import type { Bleed, CharStyle, DesignItem, LabelPreset, PageMeta, Placement, Plan, Sheet, TextRun } from "../../types";
+import type { Bleed, CharStyle, DesignItem, LabelPreset, PageMeta, Placement, Plan, Sheet, Template, TextRun } from "../../types";
 import type { FontLibrary } from "../../hooks/useFontLibrary";
 import { type ImageTools } from "../ItemStyleSections";
 import { VariantsSection } from "../VariantSections";
@@ -52,7 +52,7 @@ export type Props = {
   templateRadius: number; onTemplateRadius: (radius: number) => void;
   templateGrow: import("../../types").Template["grow"]; onTemplateGrow: (grow: import("../../types").Template["grow"]) => void;
   templateGlossy: boolean; onTemplateGlossy: (glossy: boolean) => void;
-  templateMaterial?: string; onTemplateMaterial: (color: string | undefined) => void;
+  templateShirt?: Template["shirt"]; onTemplateShirt: (shirt: Template["shirt"]) => void; templateMaterial?: string; onTemplateMaterial: (color: string | undefined) => void;
   templateFinish: Finish; onTemplateFinish: (finish: Finish) => void;
   /** Styling part of a text: the highlighted range, and how to restyle just that range (or the whole text when none). */
   text: { sel: TextSel | null; onSelect: (sel: TextSel | null) => void; onChar: (id: string, change: CharStyle) => void; onText: (id: string, text: string, runs?: TextRun[]) => void };

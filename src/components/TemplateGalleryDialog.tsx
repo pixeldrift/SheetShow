@@ -63,7 +63,7 @@ export function TemplateGalleryDialog({ onUse, onClose }: Props) {
                   <div className="gallery-info">
                     <h3>{preset.name}</h3>
                     {preset.description && <p>{preset.description}</p>}
-                    <small>{preset.stock} · {project.records.length} sample records</small>
+                    <small>{preset.stock} · {project.records.length} sample {project.records.length === 1 ? "record" : "records"}</small>
                     <button className="button button-primary" onClick={() => onUse(project)}>Use this template</button>
                   </div>
                 </article>
@@ -71,7 +71,7 @@ export function TemplateGalleryDialog({ onUse, onClose }: Props) {
             })}
           </div>
         </div>
-        <div className="dialog-foot"><span className="map-status">Using one replaces your current project.</span><span className="spacer" /><button className="button" onClick={onClose}>Cancel</button></div>
+        <div className="dialog-foot"><span className="foot-note">Using one replaces your current project.</span><span className="spacer" /><button className="button" onClick={onClose}>Cancel</button></div>
       </div>
     </div>
   );

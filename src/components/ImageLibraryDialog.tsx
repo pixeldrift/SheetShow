@@ -226,7 +226,7 @@ export function ImageLibraryDialog({ library, onPick, title = "Image library", o
             </>
           )}
           <span className="spacer" />
-          <button className="button button-primary" onClick={onClose}>{onPick ? "Cancel" : "Done"}</button>
+          <button className={onPick ? "button" : "button button-primary"} onClick={onClose}>{onPick ? "Cancel" : "Done"}</button>
         </div>
       </div>
     </div>

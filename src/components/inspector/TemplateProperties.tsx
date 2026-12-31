@@ -7,13 +7,15 @@ import { VariantsSection } from "../VariantSections";
 import { StockPicker } from "../StockPicker";
 import { PinPicker } from "../PinPicker";
 import type { Props, MultiInfo } from "./types";
+import type { Template } from "../../types";
+import { SHIRT_SIZES, SHIRT_POSITIONS } from "../../lib/shirt";
 import { useCardShape } from "../CardShape";
 import { FINISHES, type Finish } from "../../lib/finish";
 import { NO_MIXED } from "./types";
 import type { TextSel } from "./types";
 import { DESIGN } from "../../lib/designColors";
 
-export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, scaleWithSize, onScaleWithSize, onTemplateRound, templateFinish, onTemplateFinish, templateMaterial, onTemplateMaterial, templateGlossy, onTemplateGlossy, templateRadius, onTemplateRadius, templateGrow, onTemplateGrow, onPreset, onPin, variants, sheet }: Props) {
+export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo, onBleed, templateMargins, onTemplateMargins, onTemplateSize, scaleWithSize, onScaleWithSize, onTemplateRound, templateFinish, onTemplateFinish, templateMaterial, templateShirt, onTemplateShirt, onTemplateMaterial, templateGlossy, onTemplateGlossy, templateRadius, onTemplateRadius, templateGrow, onTemplateGrow, onPreset, onPin, variants, sheet }: Props) {
   const round = useCardShape() === "round";
   const [lockSize, setLockSize] = useState(false);
   return (
@@ -41,6 +43,20 @@ export function TemplateSetup({ templateWidth, templateHeight, bleed, bleedInfo,
             {templateMaterial && <button type="button" className="button" onClick={() => onTemplateMaterial(undefined)}>None</button>}
           </span>
         </Pair>
+        {templateFinish === "shirt" && (
+          <>
+            <Pair label="Shirt size">
+              <select className="select" aria-label="Shirt size" value={templateShirt?.size ?? "m"} onChange={(e) => onTemplateShirt({ ...templateShirt, size: e.target.value as NonNullable<Template["shirt"]>["size"] })}>
+                {SHIRT_SIZES.map((s) => <option key={s.id} value={s.id}>{s.label} · {s.chest} in across</option>)}
+              </select>
+            </Pair>
+            <Pair label="Print position">
+              <select className="select" aria-label="Print position on the shirt" value={templateShirt?.position ?? "center"} onChange={(e) => onTemplateShirt({ ...templateShirt, position: e.target.value as NonNullable<Template["shirt"]>["position"] })}>
+                {SHIRT_POSITIONS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </select>
+            </Pair>
+          </>
+        )}
         <p className="hint">The color of the shirt or paper stock, shown behind your design while you work. Glossy adds a plastic sheen in Preview (Face and Mockup views). Neither prints.</p>
         <p className="hint">Shown in Preview as the Mockup view, with an edge and shading. It never prints.</p>
         {!round && <Pair label="Corner radius"><NumberField value={templateRadius} min={0} max={1} step={0.01} places={3} unit="in" onChange={onTemplateRadius} /></Pair>}

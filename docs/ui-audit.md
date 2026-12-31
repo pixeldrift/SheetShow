@@ -74,7 +74,6 @@ Computed styles of every element were recorded before and after at 390, 700, 760
 ## Still open
 
 - **Colors in the TSX files: done.** Design content colors (what a new object starts with, the sample card, print black and white, the shirt) are in `src/lib/designColors.ts`. Colors for selection handles, guides and placeholders drawn on the canvas are CSS variables listed in `src/lib/uiColors.ts`. The sample templates keep their own colors in `src/templates/`, and the logo is a brand mark. A test fails if a component adds a hex of its own.
-- **Margins between siblings.** The rule is written down (use `gap`), but existing margin-based spacing was not rewritten, since that changes layouts rather than values.
+- **Margins between siblings.** About 140 margin declarations remain. Replacing them with `gap` changes nothing you can see, and each one depends on its parent's layout (and on `:first-child` tricks), so it is not worth a bulk rewrite. New code uses `gap`; convert old margins when a rule is touched anyway.
 - **Dark theme.** Colors are tokens now, so a dark palette is one block in `01-tokens.css`; the interface has not been designed for it yet.
-- **Split caret buttons** (the arrow beside Snap and similar) have a 28 px wide hit area rather than 44, because a wider area would take taps from the main button next to them.
-- **Phone check by eye** of the Auto layout dialog and the media library is still outstanding; the dialogs use the same tokens as the screens that were checked.
+- **Phone check**: Template, Data, Page layout, Auto layout, template gallery and the picture library were checked at 390 px. The Auto layout dialog was squeezed to 163 px by a leftover panel measurement; it now uses the full width on phones.

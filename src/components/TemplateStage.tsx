@@ -46,6 +46,7 @@ type Props = {
   finish?: Finish;
   /** What the card prints on (a color), drawn behind the artwork and never printed. */
   material?: string;
+  shirt?: Template["shirt"];
   /** Draw a plastic sheen over the face (preview only). */
   glossy?: boolean;
   /** Corner radius of the face in inches (face and finish views). */
@@ -117,7 +118,7 @@ const GUIDE_REACH = 0.08;
 const MIN_SIZE = 0.05;
 
 /** Editable template canvas. Items may be dragged anywhere, including past the template edge and over the rulers. */
-export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, glossy, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText, onEditRepeater, underlay, grow, isolate, isolateTogether, onEditGroup, onItemContextMenu }: Props) {
+export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, shirt, glossy, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText, onEditRepeater, underlay, grow, isolate, isolateTogether, onEditGroup, onItemContextMenu }: Props) {
   const isRound = useCardShape() === "round";
   const bleed = showBleed ? bleedFull : 0; // hidden: nothing is drawn past the finished edge in the preview
   const drag = useRef<Drag | null>(null);
@@ -442,7 +443,7 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
         </>
       )}
       {finish === "shirt"
-        ? <ShirtBackdrop w={width * PX_PER_IN} h={height * PX_PER_IN} color={material ?? DESIGN.shirt} />
+        ? <ShirtBackdrop w={width * PX_PER_IN} h={height * PX_PER_IN} fit={shirt} color={material ?? DESIGN.shirt} />
         : material && <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} rx={isRound ? undefined : (showBleed ? 0 : radius * PX_PER_IN)} fill={material} pointerEvents="none" />}
       {/* Print preview: artwork past the edge of the card is hidden, and only what is selected still shows its editing marks. You can keep selecting and editing. */}
       {preview && <defs><clipPath id="previewClip">{isRound ? <circle cx={(width / 2) * PX_PER_IN} cy={(height / 2) * PX_PER_IN} r={(width / 2 + bleed) * PX_PER_IN} /> : <rect x={-bleed * PX_PER_IN} y={-bleed * PX_PER_IN} width={(width + bleed * 2) * PX_PER_IN} height={(height + bleed * 2) * PX_PER_IN} rx={!showBleed ? radius * PX_PER_IN : 0} />}</clipPath></defs>}

@@ -9,6 +9,7 @@
  *   - One rule per selector. If a selector needs more declarations, add them to its rule.
  *   - No literal colors, spacing, type sizes, radii, shadows or z-index layers outside 01-tokens.css:
  *     use var(--ink), var(--s-4), var(--fs-3), var(--r-2), var(--shadow-2), var(--z-dialog) and so on.
+ *   - Text is left aligned: titles, captions and descriptions. Center only icons, drawings, button labels and empty states.
  *   - 11-presets.css holds everything about choosing a starting point: the template gallery, the new-design
  *     dialog, the label stock browser and the button size picker.
  *   - 90-responsive.css holds every device-dependent rule, one block per query, widest first.

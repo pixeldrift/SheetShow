@@ -66,6 +66,7 @@
 .gallery-info{display:flex;flex-direction:column;gap:var(--s-3);padding:var(--s-6);flex:1}
 .gallery-info h3{font:700 var(--fs-4) Manrope,sans-serif;color:var(--ink-2)}
 .gallery-info p{font-size:var(--fs-3);line-height:1.5;color:var(--ink-3);flex:1}
+.foot-note{font-size:var(--fs-2);color:var(--ink-3)}
 .gallery-info small,.snap-menu label small{font-size:var(--fs-1);color:var(--tk-brace)}
 .gallery-info .button{margin-top:var(--s-3);justify-content:center}
 .gallery-paper.round{border-radius:50%}

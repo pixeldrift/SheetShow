@@ -282,7 +282,7 @@
   position:sticky;
   box-shadow:1px 0 0 var(--line-2);
 }
-.data-table .col-include input{width:17px;height:17px;accent-color:var(--accent);vertical-align:middle}
+.data-table .col-include input{width:17px;height:17px;accent-color:var(--data);vertical-align:middle}
 .cell:focus{background:var(--accent-wash);box-shadow:inset 0 0 0 2px var(--accent-edge)}
 tr.excluded .cell{color:var(--ink-4);text-decoration:line-through;text-decoration-color:var(--line)}
 tr.excluded .col-include,tr.excluded .col-num,tr.excluded td{background:var(--panel)}

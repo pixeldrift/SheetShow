@@ -30,7 +30,7 @@ export function DropZone({ onIncoming, progress, compact }: Props) {
         <>
           <ImagePlus size={compact ? 20 : 26} />
           <strong>Drop images, a folder, or a .zip here</strong>
-          <span>or click to choose files{" "}
+          <span>or choose files{" "}
             <button type="button" className="link-button" onClick={(e) => { e.stopPropagation(); folderRef.current?.click(); }}><FolderUp size={12} /> Choose a folder</button>
           </span>
           <span className="formats">PNG · JPG · GIF · WebP · SVG · PDF · ZIP</span>

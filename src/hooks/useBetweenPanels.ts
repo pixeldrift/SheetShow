@@ -8,6 +8,8 @@ export function useBetweenPanels(): React.CSSProperties {
   const [pad, setPad] = useState<{ left: number; right: number }>({ left: 0, right: 0 });
   useEffect(() => {
     const measure = () => {
+      // Up to 850px wide the drawers float over the canvas (see 90-responsive.css), so the dialog centers in the window.
+      if (window.matchMedia("(max-width:850px)").matches) return setPad({ left: 0, right: 0 });
       const side = (name: "left" | "right") => {
         const el = document.querySelector<HTMLElement>(`.drawer-slot.${name}`);
         if (!el || getComputedStyle(el).position !== "relative") return 0;
