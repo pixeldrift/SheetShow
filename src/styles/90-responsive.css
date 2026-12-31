@@ -185,7 +185,7 @@
   }
   .workspace-tabs button{position:relative}
   .workspace-tabs button::before{content:"";position:absolute;inset:0 -5px}
-  .split-caret::after{width:max(100%,28px)}
+  .split-caret{width:28px !important}
   .top-actions .button{position:relative}
   .top-actions .button::after{content:"";position:absolute;inset:0 -3px}
   .top-actions .button,.dialog-foot .button{min-height:var(--hit)}

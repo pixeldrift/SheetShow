@@ -5,19 +5,19 @@
  */
 import { useId } from "react";
 import { PX_PER_IN } from "../lib/data";
-import { shirtPoint, shirtScale, SHIRT_CHEST_IN } from "../lib/shirt";
+import { shirtPoint, shirtScale, shirtChest, shirtSizeLabel, CENTER_PX, type ShirtFit } from "../lib/shirt";
 import { DESIGN } from "../lib/designColors";
 
-export function ShirtBackdrop({ w, color }: { w: number; h: number; color: string }) {
+export function ShirtBackdrop({ w, color, fit }: { w: number; h: number; color: string; fit?: ShirtFit }) {
   const wIn = w / PX_PER_IN; // the shirt keeps its real size; only the design on it changes
-  const P = ([x, y]: [number, number]) => { const [X, Y] = shirtPoint(x, y, wIn); return `${(X * PX_PER_IN).toFixed(1)} ${(Y * PX_PER_IN).toFixed(1)}`; };
+  const P = ([x, y]: [number, number]) => { const [X, Y] = shirtPoint(x, y, wIn, fit); return `${(X * PX_PER_IN).toFixed(1)} ${(Y * PX_PER_IN).toFixed(1)}`; };
   const L = (pts: [number, number][]) => pts.map((p, i) => `${i ? "L" : "M"}${P(p)}`).join("");
   const body = `${L([[465, 130], [318, 178], [92, 325], [222, 523], [315, 458], [315, 945], [865, 945], [865, 460], [958, 523], [1087, 325], [862, 178], [713, 130]])}Q${P([589, 226])} ${P([465, 130])}Z`;
   const collar = `M${P([470, 148])}Q${P([589, 252])} ${P([708, 148])}`;
   const edge = { fill: "none", stroke: DESIGN.black, strokeOpacity: 0.55, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
   const fine = { ...edge, strokeOpacity: 0.3, strokeWidth: 1.2 };
-  const id = useId().replace(/[^a-zA-Z0-9]/g, ""), u = (shirtScale * PX_PER_IN * 550) / 1008; // soft effects keep the look they had when the body was 1008 px wide
-  const noteY = (shirtPoint(0, 945, wIn)[1] + 1) * PX_PER_IN;
+  const id = useId().replace(/[^a-zA-Z0-9]/g, ""), u = (shirtScale(fit) * PX_PER_IN * 550) / 1008; // soft effects keep the look they had when the body was 1008 px wide
+  const noteY = (shirtPoint(0, 945, wIn, fit)[1] + 1) * PX_PER_IN;
   return (
     <g pointerEvents="none" aria-hidden="true">
       <defs>
@@ -45,7 +45,7 @@ export function ShirtBackdrop({ w, color }: { w: number; h: number; color: strin
       <path d={`M${P([108, 322])}L${P([236, 509])}`} {...fine} />
       <path d={`M${P([1071, 322])}L${P([944, 509])}`} {...fine} />
       <path d={`M${P([316, 915])}L${P([864, 915])}`} {...fine} />
-      <text x={(wIn / 2) * PX_PER_IN} y={noteY} textAnchor="middle" fontSize={36 * u} style={{ fill: "var(--ink-3)" }} fontFamily="Inter, Arial, sans-serif">{`Shown at real size: an adult medium, about ${SHIRT_CHEST_IN} in across the chest`}</text>
+      <text x={shirtPoint(CENTER_PX, 0, wIn, fit)[0] * PX_PER_IN} y={noteY} textAnchor="middle" fontSize={36 * u} style={{ fill: "var(--ink-3)" }} fontFamily="Inter, Arial, sans-serif">{`Shown at real size: ${shirtSizeLabel(fit)}, about ${shirtChest(fit)} in across the chest`}</text>
     </g>
   );
 }
