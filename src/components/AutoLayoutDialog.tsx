@@ -23,7 +23,7 @@ function FlowDiagram({ across, columns, active }: { across: boolean; columns: nu
       for (let k = 0; k < 6; k++, n++) {
         const h = sizes[(n + c * 3) % sizes.length];
         if (y + h > 118) break;
-        boxes.push(<g key={`${c}-${k}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={h - 2} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && <text x={c * cw + cw / 2} y={y + h / 2 + 2} textAnchor="middle" fontSize="10" fontWeight="700" fill={UI.accentEdge}>{n + 1}</text>}</g>);
+        boxes.push(<g key={`${c}-${k}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={h - 2} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && <text x={c * cw + 6} y={y + 10} fontSize="9" fontWeight="700" fill={UI.accentEdge}>{n + 1}</text>}</g>);
         y += h;
       }
     }
@@ -34,7 +34,7 @@ function FlowDiagram({ across, columns, active }: { across: boolean; columns: nu
       const hs = Array.from({ length: cols }, (_, c) => sizes[(n + c * 5) % sizes.length]);
       const rowH = Math.min(...[Math.max(...hs) * 0.8]);
       if (y + rowH > 118) break;
-      hs.forEach((h, c) => { boxes.push(<g key={`${r}-${c}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={Math.min(h * 0.8, rowH) - 2} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && <text x={c * cw + cw / 2} y={y + Math.min(h * 0.8, rowH) / 2 + 2} textAnchor="middle" fontSize="10" fontWeight="700" fill={UI.accentEdge}>{n + c + 1}</text>}</g>); });
+      hs.forEach((h, c) => { boxes.push(<g key={`${r}-${c}`}><rect x={c * cw + 2} y={y} width={cw - 4} height={Math.min(h * 0.8, rowH) - 2} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && <text x={c * cw + 6} y={y + 10} fontSize="9" fontWeight="700" fill={UI.accentEdge}>{n + c + 1}</text>}</g>); });
       n += cols; y += rowH;
     }
   }
@@ -54,8 +54,8 @@ function Diagram({ order, columns, rows, active }: { order: Order; columns: numb
   const cells = [], pts: string[] = [];
   for (let n = 0; n < cols * rws; n++) {
     const { r, c } = at(n);
-    cells.push(<g key={n}><rect x={c * cw + 2} y={r * ch + 2} width={cw - 4} height={ch - 4} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && ch > 14 && <text x={c * cw + cw / 2} y={r * ch + ch / 2 + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={UI.accentEdge}>{n + 1}</text>}</g>);
-    pts.push(`${c * cw + cw / 2},${r * ch + ch / 2 + 12}`);
+    cells.push(<g key={n}><rect x={c * cw + 2} y={r * ch + 2} width={cw - 4} height={ch - 4} rx="3" fill={UI.surface} stroke={UI.lineStrong} />{cw > 14 && ch > 14 && <text x={c * cw + 6} y={r * ch + 12} fontSize="9" fontWeight="700" fill={UI.accentEdge}>{n + 1}</text>}</g>);
+    pts.push(`${c * cw + cw / 2},${r * ch + ch / 2}`);
   }
   const id = `arrow-${order}`;
   return (
@@ -111,7 +111,7 @@ export function AutoLayoutDialog({ sheet, handArranged, templateWidth, templateH
     <div className="dialog-scrim" style={between} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="dialog auto-layout-dialog" role="dialog" aria-modal="true" aria-labelledby="auto-title">
         <div className="dialog-head">
-          <div><h2 id="auto-title">Auto layout</h2><p>Fill the page with your cards in order, with nothing to position by hand. Flow choices size each card to its content and start a new sheet when one fills.</p></div>
+          <div><h2 id="auto-title">Auto layout</h2><p>Automatically fill the page with as many items as will fit, and continue onto new sheets when full.</p></div>
           <button className="icon-button" aria-label="Close" onClick={onClose}><X size={17} /></button>
         </div>
         <div className="dialog-body" data-scroll>
