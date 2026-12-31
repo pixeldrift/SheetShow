@@ -411,7 +411,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .auto-option{
   display:flex;
   flex-direction:column;
-  align-items:center;
+  align-items:flex-start;
   gap:var(--s-3);
   padding:var(--s-6) var(--s-4);
   min-height:44px;
@@ -420,8 +420,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
   background:var(--surface);
   cursor:pointer;
   font:inherit;
-  text-align:center;
+  text-align:left;
 }
+.auto-option svg{align-self:center}
 .auto-option span{font-size:var(--fs-2);color:var(--ink-3)}
 .auto-option.active{border-color:var(--accent);background:var(--accent-wash)}
 .auto-checks{margin-top:var(--s-3)}
