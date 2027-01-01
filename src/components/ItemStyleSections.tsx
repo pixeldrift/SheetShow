@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ChevronRight, Circle, Star, Triangle, X } from "lucide-react";
-import { clampPoly, describePoly, MAX_POINTS, MIN_POINTS, STAR, TRIANGLE } from "../lib/polystar";
+import { clampPoly, describePoly, MAX_POINTS, MIN_POINTS, STAR, TRIANGLE, withShape } from "../lib/polystar";
 import type { DesignItem, ImageFx, RecordRow, Shadow } from "../types";
 import { hasImageFx } from "./ImageFxFilter";
 import type { ImageLibrary } from "../hooks/useImageLibrary";
@@ -275,7 +275,8 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
           <Pair label="Inner size" prop="poly"><NumberField value={item.poly.inner} min={5} max={100} step={1} places={0} unit="%" onChange={(n) => patch({ poly: clampPoly({ ...item.poly!, inner: n }), name: item.name && !/^(\d+ (point star|sided polygon)|Triangle|Diamond)$/.test(item.name) ? item.name : describePoly(clampPoly({ ...item.poly!, inner: n })) })} /></Pair>
         </div>
       )}
-      {item.poly && <p className="hint">100% is a plain polygon; pull the inner size in to make a star.</p>}
+      {item.poly && <Pair label="Rounding" prop="poly"><NumberField value={item.poly.round ?? 0} min={0} max={100} step={1} places={0} unit="%" onChange={(n) => patch({ poly: clampPoly({ ...item.poly!, round: n }) })} /></Pair>}
+      {item.poly && <p className="hint">100% inner size is a plain polygon; pull it in to make a star. Rounding softens every corner.</p>}
       {!item.poly && (
       <div className={`pad-round-row${item.type === "text" ? "" : " one"}${pads || corners ? " stacked" : ""}`}>
         {item.type === "text" && (
@@ -321,8 +322,8 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
         <div className="icon-row spaced-block">
           {item.poly ? (
             <>
-              <button className="wide-icon" onClick={() => patch({ poly: TRIANGLE, name: describePoly(TRIANGLE) })}><Triangle size={15} /> Triangle</button>
-              <button className="wide-icon" onClick={() => patch({ poly: STAR, name: describePoly(STAR) })}><Star size={15} /> Star</button>
+              <button className="wide-icon" onClick={() => patch({ poly: withShape(item.poly, TRIANGLE), name: describePoly(TRIANGLE) })}><Triangle size={15} /> Triangle</button>
+              <button className="wide-icon" onClick={() => patch({ poly: withShape(item.poly, STAR), name: describePoly(STAR) })}><Star size={15} /> Star</button>
               <button className="wide-icon" onClick={() => patch({ poly: undefined, name: undefined })}>Rectangle</button>
             </>
           ) : (

@@ -1,5 +1,6 @@
 import type { TileSpec } from "./lib/tiles";
 import type { RepeaterSpec } from "./lib/repeater";
+import type { Poly } from "./lib/polystar";
 import type { TextCurve } from "./lib/curve";
 import type { CodeContent } from "./lib/codeContent";
 import type { Ecc, ModuleShape } from "./lib/qr";
@@ -83,7 +84,7 @@ export type DesignItem = {
   lockAspect?: boolean;
   radius?: number;
   /** A rectangle drawn as a polygon or star instead: `points` corners, `inner` the inner size in percent (100 is a plain polygon). See lib/polystar.ts. */
-  poly?: { points: number; inner: number };
+  poly?: Poly;
   radiusUnit?: "pct" | "px" | "in";
   /** Individual corners (top-left, top-right, bottom-right, bottom-left) in the same unit; overrides `radius`. */
   radii?: [number, number, number, number];

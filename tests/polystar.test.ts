@@ -31,3 +31,12 @@ test("shapes are named for what they look like", () => {
   assert.equal(describePoly(STAR), "5 point star");
   assert.equal(describePoly({ points: 6, inner: 100 }), "6 sided polygon");
 });
+
+test("rounded corners cut each corner back and keep the shape inside its box", () => {
+  const sharp = polystarPath({ points: 3, inner: 100 }, 0, 0, 100, 100);
+  const soft = polystarPath({ points: 3, inner: 100, round: 50 }, 0, 0, 100, 100);
+  assert.ok(!sharp.includes("Q") && (soft.match(/Q/g) ?? []).length === 3);
+  const nums = (soft.match(/-?\d+\.\d+/g) ?? []).map(Number);
+  assert.ok(nums.every((n) => n >= -0.01 && n <= 100.01));
+  assert.equal(clampPoly({ points: 5, inner: 50, round: 400 }).round, 100);
+});
