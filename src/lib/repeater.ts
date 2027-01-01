@@ -163,3 +163,72 @@ export function takeOutOfRepeater(list: DesignItem[], repeaterId: string, childI
   const index = at < 0 ? next.findIndex((i) => i.id === repeaterId) + 1 : at + (above ? 1 : 0);
   return [...next.slice(0, index), moved, ...next.slice(index)];
 }
+
+
+/** Turns what a repeater repeats into ordinary objects at a spot on the page: the copy's center, and how far it is turned (degrees), then turned again with the repeater. */
+function placeCopy(rep: DesignItem, source: DesignItem[], center: { x: number; y: number }, angle: number, newId: () => string): DesignItem[] {
+  const size = sourceSize(source);
+  const rc = { x: rep.x + rep.w / 2, y: rep.y + rep.h / 2 };
+  const turn = (p: { x: number; y: number }, about: { x: number; y: number }, deg: number) => {
+    const r = (deg * Math.PI) / 180, dx = p.x - about.x, dy = p.y - about.y;
+    return { x: about.x + dx * Math.cos(r) - dy * Math.sin(r), y: about.y + dx * Math.sin(r) + dy * Math.cos(r) };
+  };
+  const own = rep.rotation ?? 0;
+  return source.map((s) => {
+    // The object's center inside the copy, turned about the copy's center, then the whole thing turned about the repeater's center.
+    const local = { x: center.x + (s.x + s.w / 2 - size.w / 2), y: center.y + (s.y + s.h / 2 - size.h / 2) };
+    const c = turn(turn(local, center, angle), rc, own);
+    const rotation = (s.rotation ?? 0) + angle + own;
+    return { ...s, id: newId(), x: r4(c.x - s.w / 2), y: r4(c.y - s.h / 2), ...(rotation % 360 ? { rotation: r4(rotation) } : { rotation: undefined }), groupId: undefined, groupName: undefined };
+  });
+}
+
+/** Every copy of a repeater of your own objects as ordinary objects, one list per copy (page inches). */
+export function copiesAsItems(rep: DesignItem, newId: () => string): DesignItem[][] {
+  const spec = rep.repeater;
+  if (rep.type !== "repeater" || !spec || spec.shape !== "objects" || !spec.source?.length) return [];
+  const size = sourceSize(spec.source);
+  if (spec.mode === "linear") {
+    const spots = linearCopies({ ...spec, gap: (spec.gap ?? 0) * PX_PER_IN, rowGap: spec.rowGap === undefined ? undefined : spec.rowGap * PX_PER_IN }, rep.w * PX_PER_IN, rep.h * PX_PER_IN, size.w * PX_PER_IN, size.h * PX_PER_IN);
+    return spots.map((s) => placeCopy(rep, spec.source!, { x: rep.x + s.x / PX_PER_IN + size.w / 2, y: rep.y + s.y / PX_PER_IN + size.h / 2 }, 0, newId));
+  }
+  const R = Math.max(0, Math.min(rep.w, rep.h) * PX_PER_IN / 2);
+  return radialCopies({ ...spec, inner: (spec.inner ?? 0) * PX_PER_IN }, R).map((c) =>
+    placeCopy(rep, spec.source!, { x: rep.x + rep.w / 2 + c.x / PX_PER_IN, y: rep.y + rep.h / 2 + c.y / PX_PER_IN }, spec.turn === false ? 0 : c.angle, newId));
+}
+
+const groupUp = (items: DesignItem[], name: string, newId: () => string): DesignItem[] => {
+  if (items.length < 2) return items;
+  const groupId = newId();
+  return items.map((i) => ({ ...i, groupId, groupName: name }));
+};
+
+/**
+ * Stop being a repeater and go back to the original shapes, where the first copy is: one plain object, or a group when there are several.
+ * Returns the new list and the ids that replaced the repeater.
+ */
+export function releaseRepeater(list: DesignItem[], repeaterId: string, groupName: string, newId: () => string): { list: DesignItem[]; ids: string[] } {
+  const rep = list.find((i) => i.id === repeaterId);
+  const spec = rep?.repeater;
+  if (!rep || !spec?.source?.length) return { list, ids: [repeaterId] };
+  const o = firstCopyOrigin(rep), size = sourceSize(spec.source);
+  const made = groupUp(placeCopy(rep, spec.source, { x: o.x + size.w / 2, y: o.y + size.h / 2 }, 0, newId), groupName, newId);
+  return { list: replaceWith(list, repeaterId, made), ids: made.map((m) => m.id) };
+}
+
+/**
+ * Make every copy real. One shape repeated becomes that many shapes in one group; several shapes repeated become one group per copy,
+ * so each repeat moves as a unit. Groups are one level deep, so there is no outer group around the copies.
+ */
+export function copiesToLayers(list: DesignItem[], repeaterId: string, groupName: (n: number) => string, newId: () => string): { list: DesignItem[]; ids: string[] } {
+  const rep = list.find((i) => i.id === repeaterId);
+  const copies = rep ? copiesAsItems(rep, newId) : [];
+  if (!rep || !copies.length) return { list, ids: [repeaterId] };
+  const made = copies.length && copies[0].length > 1 ? copies.flatMap((c, n) => groupUp(c, groupName(n + 1), newId)) : groupUp(copies.flat(), groupName(0), newId);
+  return { list: replaceWith(list, repeaterId, made), ids: made.map((m) => m.id) };
+}
+
+const replaceWith = (list: DesignItem[], id: string, items: DesignItem[]): DesignItem[] => {
+  const at = list.findIndex((i) => i.id === id);
+  return [...list.slice(0, at), ...items, ...list.slice(at + 1)];
+};

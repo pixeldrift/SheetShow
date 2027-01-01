@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addToRepeater, takeOutOfRepeater, sourceOnPage, firstCopyOrigin } from "../src/lib/repeater.ts";
+import { addToRepeater, takeOutOfRepeater, sourceOnPage, firstCopyOrigin, releaseRepeater, copiesToLayers } from "../src/lib/repeater.ts";
 import type { DesignItem } from "../src/types.ts";
 
 const box = (id: string, x: number, y: number, w = 0.5, h = 0.5): DesignItem => ({ id, type: "rect", x, y, w, h, fill: "#ccc", visible: true } as DesignItem);
@@ -50,4 +50,44 @@ test("repeaters are not dropped into repeaters", () => {
   const list = [repeater(), { ...repeater(), id: "r2" }];
   assert.equal(addToRepeater(list, "r", ["r2"]), list);
   assert.ok(firstCopyOrigin(list[0]).x === 1);
+});
+
+let n = 0;
+const nid = () => `id${++n}`;
+
+test("release puts back one plain object, or a group when there are several", () => {
+  const one = releaseRepeater([repeater()], "r", "Group 1", nid);
+  assert.equal(one.list.length, 1);
+  assert.equal(one.list[0].type, "rect");
+  assert.equal(one.list[0].groupId, undefined);
+  assert.ok(Math.abs(one.list[0].x - 1) < 1e-3 && Math.abs(one.list[0].y - 1) < 1e-3);
+  const two = addToRepeater([repeater(), box("b", 1.6, 1.0, 0.3, 0.3)], "r", ["b"]);
+  const many = releaseRepeater(two, "r", "Group 7", nid);
+  assert.equal(many.list.length, 2);
+  assert.ok(many.list.every((i) => i.groupName === "Group 7" && i.groupId === many.list[0].groupId));
+});
+
+test("copies to layers: one shape repeated gives one group of copies, in the right places", () => {
+  const out = copiesToLayers([repeater()], "r", (k) => (k ? `Repeat ${k}` : "Repeat"), nid);
+  assert.equal(out.list.length, 4);
+  assert.ok(out.list.every((i) => i.groupName === "Repeat" && i.groupId === out.list[0].groupId));
+  const xs = out.list.map((i) => i.x);
+  assert.ok(Math.abs(xs[0] - 1) < 1e-3 && Math.abs(xs[1] - 1.6) < 1e-3, "each copy is one width plus the gap further along");
+});
+
+test("copies to layers: several shapes repeated give one group per copy", () => {
+  const two = addToRepeater([repeater(), box("b", 1.6, 1.0, 0.3, 0.3)], "r", ["b"]);
+  const out = copiesToLayers(two, "r", (k) => `Repeat ${k}`, nid);
+  assert.equal(out.list.length, 8);
+  const groups = new Set(out.list.map((i) => i.groupId));
+  assert.equal(groups.size, 4);
+  assert.deepEqual([...new Set(out.list.map((i) => i.groupName))], ["Repeat 1", "Repeat 2", "Repeat 3", "Repeat 4"]);
+  for (const g of groups) assert.equal(out.list.filter((i) => i.groupId === g).length, 2, "no group of one");
+});
+
+test("around a circle, copies turn to face outward", () => {
+  const ring = { ...repeater(), w: 3, h: 3, repeater: { ...repeater().repeater!, mode: "radial" as const, count: 4, inner: 0 } } as DesignItem;
+  const out = copiesToLayers([ring], "r", () => "Repeat", nid);
+  const turns = out.list.map((i) => Math.round(i.rotation ?? 0));
+  assert.equal(new Set(turns).size, 4);
 });

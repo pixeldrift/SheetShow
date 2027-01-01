@@ -3,7 +3,7 @@ import { ConfirmHost } from "./components/ConfirmHost";
 import { askConfirm } from "./lib/ask";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toCurved } from "./lib/curve";
-import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, BoxSelect, ClipboardPaste, Copy, CopyPlus, Group as GroupIcon, Lock, Maximize, Repeat, Scissors, Trash2, Ungroup, Unlock, Braces, Eye, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
+import { Layers, ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, BoxSelect, ClipboardPaste, Copy, CopyPlus, Group as GroupIcon, Lock, Maximize, Repeat, Scissors, Trash2, Ungroup, Unlock, Braces, Eye, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
 import { GlobalWorkerOptions } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, InstanceOverride, ItemPatch, LabelPreset, Project, RecordRow, Sheet, Variant, VariantRule, View, Workspace } from "./types";
@@ -113,6 +113,7 @@ import { lastTextStyle, rememberTextStyle } from "./lib/textStyle";
 import { addCardTo, duplicateCardIn, footprint, gridPlacements, moveCardIn, numberCardIn, numbering, numberingMode, placementsOf, removeCardFrom, renumber, rotateCardIn, templateOfCardIn } from "./lib/placements";
 import { bleedLimits, effectiveBleed, gapsFor, maxBleed } from "./lib/bleed";
 import { DESIGN } from "./lib/designColors";
+import { copiesAsItems } from "./lib/repeater";
 import { describePoly, STAR, TRIANGLE, type Poly } from "./lib/polystar";
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -671,7 +672,7 @@ function App() {
   const printNow = (asPdf?: boolean) => (asPdf === true ? printJob.savePdf(printCheck()) : printJob.printNow(printCheck()));
 
   const meta = { recordNumber: recordIndex + 1, pageNumber: currentPage + 1, recordCount: activeRecords.length, pageCount };
-  const { deleteSelected, copySelected, cutSelected, pasteItems, duplicateSelected, wholeGroup, canGroup, canUngroup, groupSelected, ungroupSelected, repeatSelected, unpackSelected, renameGroup, selectGroupOf, rotateSelectionBy, align, distribute, onMarquee, arrange, reorderLayer, moveIntoRepeater, moveOutOfRepeater, framed, rotateGroup, clipboard } = useSelectionOps({
+  const { deleteSelected, copySelected, cutSelected, pasteItems, duplicateSelected, wholeGroup, canGroup, canUngroup, groupSelected, ungroupSelected, repeatSelected, releaseSelected, copiesToLayersSelected, renameGroup, selectGroupOf, rotateSelectionBy, align, distribute, onMarquee, arrange, reorderLayer, moveIntoRepeater, moveOutOfRepeater, framed, rotateGroup, clipboard } = useSelectionOps({
     history, items, selectedItems, selectedIds, setSelectedIds, setWorkspace, template, currentRecord, meta, addItems,
   });
   const repeatEdit = useContentsEdit({ history, items, setSelectedIds, active: workspace === "template" });
@@ -689,6 +690,13 @@ function App() {
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
   const removeGuide = (id: string) => { setGuides((g) => ({ ...g, [workspace]: g[workspace].filter((x) => x.id !== id) })); setSelectedGuide((cur) => (cur === id ? null : cur)); };
   const openMenu = (event: React.MouseEvent, entries: MenuEntry[]) => setCtxMenu({ x: event.clientX, y: event.clientY, entries });
+  /** Copies to layers asks first when that would add a lot of layers. */
+  const copiesToLayers = async () => {
+    const one = selectedItems.length === 1 ? selectedItems[0] : undefined;
+    const n = one ? copiesAsItems(one, () => "x").length : 0;
+    if (n > 50 && !(await askConfirm({ title: `Make ${n} copies into layers?`, message: "Every copy becomes its own objects in the Layers list. You can undo it.", confirmLabel: "Make layers" }))) return;
+    copiesToLayersSelected();
+  };
   const itemMenu = (event: React.MouseEvent, item: DesignItem) => {
     // Right-clicking something outside the selection selects it first, as in any editor.
     const picked = selectedIds.includes(item.id) ? selectedIds : (item.groupId ? items.filter((i) => i.groupId === item.groupId).map((i) => i.id) : [item.id]);
@@ -709,7 +717,8 @@ function App() {
       { label: "Duplicate", icon: <CopyPlus size={14} />, hint: `${mod}D`, onClick: duplicateSelected },
       "sep",
       canGroup ? { label: "Group", icon: <GroupIcon size={14} />, hint: `${mod}G`, onClick: groupSelected } : { label: "Ungroup", icon: <Ungroup size={14} />, hint: `${mod}⇧G`, onClick: ungroupSelected, disabled: !canUngroup },
-      { label: single?.type === "repeater" ? "Unpack into separate objects" : "Repeat this object", icon: <Repeat size={14} />, onClick: single?.type === "repeater" ? unpackSelected : repeatSelected },
+      { label: single?.type === "repeater" ? "Release the repeater" : "Repeat this object", icon: <Repeat size={14} />, onClick: single?.type === "repeater" ? releaseSelected : repeatSelected },
+      ...(single?.type === "repeater" && single.repeater?.shape === "objects" ? [{ label: "Copies to layers", icon: <Layers size={14} />, onClick: copiesToLayers }] : []),
       "sep",
       { label: "Bring to front", icon: <ArrowUpToLine size={14} />, hint: `${mod}⇧]`, onClick: () => arrange("front") },
       { label: "Bring forward", icon: <ArrowUp size={14} />, hint: `${mod}]`, onClick: () => arrange("up") },
@@ -957,7 +966,7 @@ function App() {
               fitNote={inLayoutEdit && instItem?.type === "text" && instRecord ? (() => { const p = textProblem(instItem, instRecord, metaFor(instIndex), cardSize); return p ? { bad: true, text: p.kind === "truncated" ? "This text is being cut off." : p.kind === "outside" ? "This text runs off the card." : "This text spills out of its box." } : { bad: false, text: "This text fits." }; })() : fitNote}
               fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={{ ...imageTools, onCodeSetup: setCodeWizardId }}
               onDuplicate={duplicateSelected} onDelete={deleteSelected} onReorder={reorderLayer}
-              groups={{ onEditRepeater: repeatEdit.enterRepeater, wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRepeat: repeatSelected, onUnpack: unpackSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
+              groups={{ onEditRepeater: repeatEdit.enterRepeater, wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRepeat: repeatSelected, onRelease: releaseSelected, onCopiesToLayers: copiesToLayers, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
               templateWidth={template.width} templateHeight={template.height} templateGrow={template.grow} onTemplateGrow={(grow) => setTemplate((t) => ({ ...t, grow }))} templateRadius={radiusIn} onTemplateRadius={(cornerRadius) => setTemplate((t) => ({ ...t, cornerRadius }))} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} templateGlossy={!!template.glossy} onTemplateGlossy={(glossy) => setTemplate((t) => ({ ...t, glossy: glossy || undefined }))} templateMaterial={template.material} onTemplateMaterial={(material) => setTemplate((t) => ({ ...t, material }))} templateShirt={template.shirt} onTemplateShirt={(shirt) => setTemplate((t) => ({ ...t, shirt }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={resizeTemplate} scaleWithSize={scaleWithSize} onScaleWithSize={setScaleWithSize} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
                 list: D.pages, activeId, plan: D.plan, summary: describePlan(D.plan, (id) => D.pages.find((x) => x.id === id)?.name ?? "Page", seq.length, activeRecords.length), sheetCount: seq.length, perSheet: Object.fromEntries(Object.keys(D.sheets).map((id) => [id, perSheetFor(id)])),
                 onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.map((p) => p.name), D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,
