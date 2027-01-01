@@ -113,6 +113,7 @@ import { lastTextStyle, rememberTextStyle } from "./lib/textStyle";
 import { addCardTo, duplicateCardIn, footprint, gridPlacements, moveCardIn, numberCardIn, numbering, numberingMode, placementsOf, removeCardFrom, renumber, rotateCardIn, templateOfCardIn } from "./lib/placements";
 import { bleedLimits, effectiveBleed, gapsFor, maxBleed } from "./lib/bleed";
 import { DESIGN } from "./lib/designColors";
+import { describePoly, STAR, TRIANGLE, type Poly } from "./lib/polystar";
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -456,8 +457,10 @@ function App() {
   const addCurvedText = () => addItem({ id: uid(), type: "text", text: "Curved text", fontSize: 14, color: DESIGN.ink, weight: 600, align: "center", ...lastTextStyle(), ...toCurved({ x: 0.5, y: 0.5, w: 1.6, h: 0.3 }), visible: true });
   const addRepeater = () => { const boxCopy = shapeSource("box", 0.6, 0.6, uid()).map((s) => ({ ...s, fill: DESIGN.fill, stroke: DESIGN.ink, strokeWidth: 1.5 })); addItem({ id: uid(), type: "repeater", x: 0.5, y: 0.2, w: 3, h: 0.6, repeater: { mode: "linear", shape: "objects", place: "even", count: 5, inner: 0, source: boxCopy }, fill: DESIGN.fill, stroke: DESIGN.ink, strokeWidth: 1.5, name: "Repeater", visible: true }); };
   const addBarcode = () => addItem({ id: uid(), type: "code", x: 0.5, y: 1.2, w: 2.2, h: 0.7, code: { symbology: "code128", content: { kind: "text", value: "{{Record number}}" }, showText: true, fg: DESIGN.black, bg: DESIGN.white }, name: "Barcode", visible: true });
-  const addArrow = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: DESIGN.ink, strokeWidth: 1.5, capEnd: "arrow", visible: true });
   const addLine = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: DESIGN.ink, strokeWidth: 1.5, visible: true });
+  const addPoly = (poly: Poly, w = 1, h = 1) => addItem({ id: uid(), type: "rect", x: 0.5, y: 0.4, w, h, fill: DESIGN.fill, stroke: DESIGN.stroke, poly, name: describePoly(poly), visible: true });
+  const addStar = () => addPoly(STAR);
+  const addTriangle = () => addPoly(TRIANGLE, 1.1, 1);
   const addShape = () => addItem({ id: uid(), type: "rect", x: 0.35, y: 0.35, w: 1.1, h: 0.65, fill: DESIGN.fill, stroke: DESIGN.stroke, visible: true });
 
   const moveMany = (updates: { id: string; x: number; y: number }[]) => history.set((list) => moveItems(list, updates), { coalesce: "drag" });
@@ -668,7 +671,7 @@ function App() {
   const printNow = (asPdf?: boolean) => (asPdf === true ? printJob.savePdf(printCheck()) : printJob.printNow(printCheck()));
 
   const meta = { recordNumber: recordIndex + 1, pageNumber: currentPage + 1, recordCount: activeRecords.length, pageCount };
-  const { deleteSelected, copySelected, cutSelected, pasteItems, duplicateSelected, wholeGroup, canGroup, canUngroup, groupSelected, ungroupSelected, repeatSelected, unpackSelected, renameGroup, selectGroupOf, rotateSelectionBy, align, distribute, onMarquee, arrange, reorderLayer, framed, rotateGroup, clipboard } = useSelectionOps({
+  const { deleteSelected, copySelected, cutSelected, pasteItems, duplicateSelected, wholeGroup, canGroup, canUngroup, groupSelected, ungroupSelected, repeatSelected, unpackSelected, renameGroup, selectGroupOf, rotateSelectionBy, align, distribute, onMarquee, arrange, reorderLayer, moveIntoRepeater, moveOutOfRepeater, framed, rotateGroup, clipboard } = useSelectionOps({
     history, items, selectedItems, selectedIds, setSelectedIds, setWorkspace, template, currentRecord, meta, addItems,
   });
   const repeatEdit = useContentsEdit({ history, items, setSelectedIds, active: workspace === "template" });
@@ -833,7 +836,7 @@ function App() {
           preview={preview} onPreview={() => setPreview((v) => !v)}
           multi={multiMode} onMulti={() => setMultiMode((v) => !v)} pan={panTool} onPan={() => setPanTool((v) => !v)}
           zoom={view.zoom} minZoom={minZoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset} onFit={fitView}
-          showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddArrow={addArrow} onAddCode={addCode} onAddRepeater={addRepeater} onAddCurvedText={addCurvedText} onAddBarcode={addBarcode} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
+          showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddStar={addStar} onAddTriangle={addTriangle} onAddCode={addCode} onAddRepeater={addRepeater} onAddCurvedText={addCurvedText} onAddBarcode={addBarcode} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
         />
 
         <div className={`content-frame${showRulers && !stack && !(preview && workspace === "template") ? " rulers-on" : ""}${dataOpen ? " data-open" : ""}${inspectorOpen ? " inspector-open" : ""}${drawers.live ? " drawer-live" : ""}`} style={drawers.vars}>
@@ -843,7 +846,7 @@ function App() {
               layers={<LayersPanel items={inLayoutEdit ? instItems : liveItems} selectedItems={inLayoutEdit && instItem ? [instItem] : workspace === "layout" ? [] : selectedItems} flat={!!instanceBanner}
                 onSelect={(ids) => (inLayoutEdit && instanceSel ? setInstanceSel({ recordId: instanceSel.recordId, itemId: ids[0] }) : setSelectedIds(ids))}
                 onUpdate={inLayoutEdit && instRecord ? (id, patch) => setInstanceItem(instRecord[ID], id, toItemPatch(patch)) : updateItem}
-                onUpdateMany={updateMany} onReorder={reorderLayer} onRenameGroup={renameGroup} multi={multiMode} onItemContextMenu={itemMenu} onEditRepeater={repeatEdit.enterRepeater} />} />
+                onUpdateMany={updateMany} onReorder={reorderLayer} onIntoRepeater={moveIntoRepeater} onOutOfRepeater={moveOutOfRepeater} onRenameGroup={renameGroup} multi={multiMode} onItemContextMenu={itemMenu} onEditRepeater={repeatEdit.enterRepeater} />} />
           </div>
 
           <div className="editor-content">

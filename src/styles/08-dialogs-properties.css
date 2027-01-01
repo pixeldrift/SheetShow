@@ -371,6 +371,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
   border-radius:var(--r-2);
   margin-left:var(--s-1);
 }
+.layer-row.drop-into{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
 .layer-row.drop-above{box-shadow:0 -2px 0 0 var(--accent)}
 .layer-row.drop-below{box-shadow:0 2px 0 0 var(--accent)}
 /*Drawers: slide open, and the button that opened one steps aside*/

@@ -115,3 +115,51 @@ export function copyBoxes(item: DesignItem): Box[] {
   return radialCopies({ ...spec, inner: (spec.inner ?? 0) * PX_PER_IN }, R).map((c) =>
     place(cx + c.x / PX_PER_IN - size.w / 2, cy + c.y / PX_PER_IN - size.h / 2, size.w, size.h, spec.turn === false ? 0 : c.angle));
 }
+
+/** A repeater from objects on the page: they are measured from their own top-left corner, and the repeater is placed so its first copy sits exactly where they are. */
+export function packRepeater(base: DesignItem, kids: DesignItem[]): DesignItem {
+  const minX = Math.min(...kids.map((k) => k.x)), minY = Math.min(...kids.map((k) => k.y));
+  const source = kids.map((c) => ({ ...c, x: r4(c.x - minX), y: r4(c.y - minY), groupId: undefined, groupName: undefined, locked: undefined }));
+  const spec = { ...base.repeater!, source };
+  const o = firstCopyOrigin({ ...base, x: 0, y: 0, repeater: spec });
+  return { ...base, x: r4(minX - o.x), y: r4(minY - o.y), repeater: spec };
+}
+
+const r4 = (n: number) => Math.round(n * 10000) / 10000;
+
+/** What a repeater repeats, as ordinary objects at their page positions (the first copy). */
+export function sourceOnPage(item: DesignItem): DesignItem[] {
+  const o = firstCopyOrigin(item);
+  return (item.repeater?.source ?? []).map((s) => ({ ...s, x: r4(s.x + o.x), y: r4(s.y + o.y) }));
+}
+
+/** Drag objects into a repeater: they join what it repeats, at the place they are now measured against its first copy. */
+export function addToRepeater(list: DesignItem[], repeaterId: string, ids: string[]): DesignItem[] {
+  const rep = list.find((i) => i.id === repeaterId);
+  if (!rep || rep.type !== "repeater" || !rep.repeater) return list;
+  const taken = list.filter((i) => ids.includes(i.id) && i.id !== repeaterId && i.type !== "repeater");
+  if (!taken.length) return list;
+  const kids = [...sourceOnPage(rep), ...taken];
+  const packed = packRepeater({ ...rep, repeater: { ...rep.repeater, shape: "objects" } }, kids);
+  const gone = new Set(taken.map((t) => t.id));
+  return list.filter((i) => !gone.has(i.id)).map((i) => (i.id === repeaterId ? packed : i));
+}
+
+/**
+ * Drag one repeated object out of a repeater: it becomes an ordinary object where its first copy is, just above or below `targetId`
+ * in the stacking order. A repeater must keep at least one object, so the last one stays.
+ */
+export function takeOutOfRepeater(list: DesignItem[], repeaterId: string, childId: string, targetId: string | null, above: boolean, newId: string): DesignItem[] {
+  const rep = list.find((i) => i.id === repeaterId);
+  const source = rep?.repeater?.source;
+  if (!rep || !source || source.length < 2) return list;
+  const page = sourceOnPage(rep);
+  const out = page.find((s) => s.id === childId);
+  if (!out) return list;
+  const packed = packRepeater(rep, page.filter((s) => s.id !== childId));
+  const moved: DesignItem = { ...out, id: newId };
+  const next = list.map((i) => (i.id === repeaterId ? packed : i));
+  const at = targetId ? next.findIndex((i) => i.id === targetId) : -1;
+  const index = at < 0 ? next.findIndex((i) => i.id === repeaterId) + 1 : at + (above ? 1 : 0);
+  return [...next.slice(0, index), moved, ...next.slice(index)];
+}

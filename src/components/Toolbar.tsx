@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Hand, SquareDashedMousePointer, ChevronDown, FileSearch, FileText, LayoutGrid, Rows3, Grid2X2, Image as ImageIcon, Magnet, Circle, Images, Maximize, Minus, MoveRight, PieChart, Barcode, Plus, QrCode, Route, Ruler, Spline, Square, Type } from "lucide-react";
+import { Hand, SquareDashedMousePointer, ChevronDown, FileSearch, FileText, LayoutGrid, Rows3, Grid2X2, Image as ImageIcon, Magnet, Circle, Images, Maximize, Minus, PieChart, Star, Triangle, Barcode, Plus, QrCode, Route, Ruler, Spline, Square, Type } from "lucide-react";
 import { MAX_ZOOM, MIN_ZOOM } from "./Viewport";
 import { ZoomField } from "./ZoomField";
 import { Spark } from "./Spark";
@@ -21,7 +21,7 @@ type Props = {
   pan: boolean; onPan: () => void;
   /** Page layout: arrows from card to card in record order, and a quick way to add a card. */
   showOrder?: boolean; onShowOrder?: () => void; onAddCard?: () => void;
-  onAddText: () => void; onAddCurvedText: () => void; onAddShape: () => void; onAddCircle: () => void; onAddLine: () => void; onAddArrow: () => void; onAddCode: () => void; onAddRepeater: () => void; onAddBarcode: () => void; onAddImage: () => void; onAddReference: () => void;
+  onAddText: () => void; onAddCurvedText: () => void; onAddShape: () => void; onAddCircle: () => void; onAddLine: () => void; onAddStar: () => void; onAddTriangle: () => void; onAddCode: () => void; onAddRepeater: () => void; onAddBarcode: () => void; onAddImage: () => void; onAddReference: () => void;
   /** Tool palettes docked into this toolbar. */
   docked?: React.ReactNode;
   /** Page layout: show one sheet, every sheet in a scrolling column, or a grid of sheets. */
@@ -70,8 +70,9 @@ export function Toolbar(p: Props) {
     { id: "shapes", label: "Shapes", icon: <ShapesIcon size={16} />, tools: [
       { id: "rect", label: "Rectangle", short: "Rectangle", hint: "Turn it into a text box or photo placeholder in Properties", icon: <Square size={16} />, run: p.onAddShape },
       { id: "circle", label: "Circle", short: "Circle", hint: "A round shape you can fill and outline", icon: <Circle size={16} />, run: p.onAddCircle },
-      { id: "line", label: "Line", short: "Line", hint: "Drag its two ends anywhere", icon: <Minus size={16} />, run: p.onAddLine },
-      { id: "arrow", label: "Arrow", short: "Arrow", hint: "A line with an arrowhead; change the ends in Properties", icon: <MoveRight size={16} />, run: p.onAddArrow },
+      { id: "triangle", label: "Triangle", short: "Triangle", hint: "A three sided shape; change the corners in Properties", icon: <Triangle size={16} />, run: p.onAddTriangle },
+      { id: "star", label: "Star or polygon", short: "Polystar", hint: "Any number of points; pull the inner size in for a star", icon: <Star size={16} />, run: p.onAddStar },
+      { id: "line", label: "Line", short: "Line", hint: "Drag its two ends anywhere; add arrowheads in Properties", icon: <Minus size={16} />, run: p.onAddLine },
       { id: "repeater", label: "Repeater", short: "Repeater", hint: "Repeat shapes or your own objects around a circle or along a line", icon: <PieChart size={16} />, run: p.onAddRepeater },
     ] },
     { id: "media", label: "Media", icon: <Images size={16} />, tools: [

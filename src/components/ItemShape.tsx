@@ -17,6 +17,7 @@ import { ImageFxFilter, hasImageFx } from "./ImageFxFilter";
 import { pictureRect, rememberSize, useNaturalSize, visibleCrop, type Crop } from "../lib/crop";
 import { DESIGN } from "../lib/designColors";
 import { UI } from "../lib/uiColors";
+import { polystarPath } from "../lib/polystar";
 
 type Props = {
   item: DesignItem;
@@ -131,6 +132,7 @@ export function ItemShape({ item: source, record, meta, outline, overrideMode, z
   const uniform = isUniform(radii);
   /** The item's outline inset by `inset` px, with corners rounded to match. */
   const outlineShape = (inset: number, extra: Record<string, unknown>) => {
+    if (item.poly) return <path d={polystarPath(item.poly, inset, inset, Math.max(0, w - 2 * inset), Math.max(0, shapeH - 2 * inset))} strokeLinejoin="round" {...extra} />;
     const inner = radii.map((r) => Math.max(0, r - inset)) as Radii;
     return uniform
       ? <rect x={inset} y={inset} width={Math.max(0, w - 2 * inset)} height={Math.max(0, shapeH - 2 * inset)} rx={inner[0]} {...extra} />

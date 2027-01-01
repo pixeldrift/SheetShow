@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import type { DesignItem } from "../types";
 import { uid } from "../lib/data";
-import { firstCopyOrigin } from "../lib/repeater";
+import { packRepeater, firstCopyOrigin } from "../lib/repeater";
+export { packRepeater };
 
 type Options = {
   history: { set: (update: (list: DesignItem[]) => DesignItem[], opts?: { coalesce?: string }) => void };
@@ -16,15 +17,6 @@ type Session =
   | { kind: "repeater"; base: DesignItem; others: Set<string> }
   | { kind: "group"; groupId: string; name?: string; others: Set<string> };
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
-
-/** A repeater from objects on the page: they are measured from their own top-left corner, and the repeater is placed so its first copy sits exactly where they are. */
-export function packRepeater(base: DesignItem, kids: DesignItem[]): DesignItem {
-  const minX = Math.min(...kids.map((k) => k.x)), minY = Math.min(...kids.map((k) => k.y));
-  const source = kids.map((c) => ({ ...c, x: r4(c.x - minX), y: r4(c.y - minY), groupId: undefined, groupName: undefined, locked: undefined }));
-  const spec = { ...base.repeater!, source };
-  const o = firstCopyOrigin({ ...base, x: 0, y: 0, repeater: spec });
-  return { ...base, x: r4(minX - o.x), y: r4(minY - o.y), repeater: spec };
-}
 
 /**
  * "Dive inside" a repeater or a group. The objects are ordinary objects you can move, resize, style and add to, everything else on the page

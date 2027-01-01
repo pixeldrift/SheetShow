@@ -82,6 +82,8 @@ export type DesignItem = {
   /** Resizing keeps the width-to-height ratio. */
   lockAspect?: boolean;
   radius?: number;
+  /** A rectangle drawn as a polygon or star instead: `points` corners, `inner` the inner size in percent (100 is a plain polygon). See lib/polystar.ts. */
+  poly?: { points: number; inner: number };
   radiusUnit?: "pct" | "px" | "in";
   /** Individual corners (top-left, top-right, bottom-right, bottom-left) in the same unit; overrides `radius`. */
   radii?: [number, number, number, number];

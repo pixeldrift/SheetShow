@@ -5,7 +5,7 @@ import { aabb, alignItems, boundsOf, centerOf, distributeItems, rotateAbout, typ
 import { removeItems, transformItems } from "../lib/items";
 import { itemFrame } from "../components/ItemShape";
 import { PX_PER_IN, uid } from "../lib/data";
-import { sourceSize } from "../lib/repeater";
+import { addToRepeater, sourceSize, takeOutOfRepeater } from "../lib/repeater";
 
 type Options = {
   history: { set: (update: (list: DesignItem[]) => DesignItem[], opts?: { coalesce?: string }) => void };
@@ -120,13 +120,26 @@ export function useSelectionOps({ history, items, selectedItems, selectedIds, se
 
 
   const arrange = (mode: ArrangeMode) => history.set((list) => reorderSelection(list, selectedIds, mode));
+  /** Layers panel: drag an object (or its whole group) onto a repeater to add it to what the repeater repeats. */
+  const moveIntoRepeater = (id: string, asGroup: boolean, repeaterId: string) => {
+    const one = items.find((i) => i.id === id);
+    const ids = one?.groupId && asGroup ? items.filter((i) => i.groupId === one.groupId).map((i) => i.id) : [id];
+    history.set((list) => addToRepeater(list, repeaterId, ids));
+    setSelectedIds([repeaterId]);
+  };
+  /** Layers panel: drag one repeated object out, next to another layer. */
+  const moveOutOfRepeater = (repeaterId: string, childId: string, targetId: string, above: boolean) => {
+    const newId = uid();
+    history.set((list) => takeOutOfRepeater(list, repeaterId, childId, targetId, above, newId));
+    setSelectedIds([newId]);
+  };
   const reorderLayer = (id: string, targetId: string, above: boolean, asGroup: boolean) => history.set((list) => moveLayerTo(list, id, targetId, above, asGroup));
 
 
   return {
     deleteSelected, copySelected, cutSelected, pasteItems, duplicateSelected,
     wholeGroup, canGroup, canUngroup, groupSelected, ungroupSelected, repeatSelected, unpackSelected, renameGroup, selectGroupOf,
-    rotateSelectionBy, align, distribute, onMarquee, arrange, reorderLayer,
+    rotateSelectionBy, align, distribute, onMarquee, arrange, reorderLayer, moveIntoRepeater, moveOutOfRepeater,
     framed, applyTransforms, rotateGroup, clipboard,
   };
 }
