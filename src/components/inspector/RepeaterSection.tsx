@@ -1,4 +1,4 @@
-import { Pencil, Undo2 } from "lucide-react";
+import { Layers, Pencil, Undo2 } from "lucide-react";
 import type { DesignItem } from "../../types";
 import { resizeSource, shapeSource, sourceSize, type RepeaterSpec } from "../../lib/repeater";
 import { uid } from "../../lib/data";
@@ -11,7 +11,7 @@ import { DESIGN } from "../../lib/designColors";
 type Patch = (patch: Partial<DesignItem>, key?: string) => void;
 
 /** The inspector for a repeater: radial or linear, how many or how far apart, the diameters, corners and colors. */
-export function RepeaterSection({ item, patch, onUnpack, onEdit }: { item: DesignItem; patch: Patch; onUnpack?: () => void; /** Step inside to edit what is repeated. */ onEdit?: () => void }) {
+export function RepeaterSection({ item, patch, onRelease, onCopiesToLayers, onEdit }: { item: DesignItem; patch: Patch; onRelease?: () => void; onCopiesToLayers?: () => void; /** Step inside to edit what is repeated. */ onEdit?: () => void }) {
   const spec: RepeaterSpec = item.repeater ?? { count: 8, inner: 0 };
   const linear = spec.mode === "linear";
   const objects = spec.shape === "objects";
@@ -88,7 +88,12 @@ export function RepeaterSection({ item, patch, onUnpack, onEdit }: { item: Desig
         )}
         <p className="hint">{objects ? "Double-click the repeater to edit what it repeats right on the canvas: the other copies fade and follow. " : ""}{linear ? "Turn the repeater to run the line at any angle; set Copies down above 1 for a grid (the box height sets how far down it spreads). Even spreads the copies from end to end; Fixed gap spaces them from the start; Fill adds as many as fit." : "Angles go clockwise from the top. A sweep under 360° makes a fan or an arc."}</p>
         {objects && onEdit && <button className="button wide" onClick={onEdit}><Pencil size={14} /> Edit the shapes inside</button>}
-        {objects && onUnpack && <button className="button wide" onClick={onUnpack}><Undo2 size={14} /> Unpack into separate objects</button>}
+        {objects && onRelease && onCopiesToLayers && (
+          <div className="icon-row spaced-block">
+            <button className="wide-icon" onClick={onRelease} title="Stop repeating and go back to your original shapes (a group when there are several)"><Undo2 size={15} /> Release</button>
+            <button className="wide-icon" onClick={onCopiesToLayers} title="Turn every copy into real objects in the Layers list. With several shapes, each copy is its own group"><Layers size={15} /> Copies to layers</button>
+          </div>
+        )}
       </Section>
       {!objects && (
         <Section title="COLORS & OUTLINE">

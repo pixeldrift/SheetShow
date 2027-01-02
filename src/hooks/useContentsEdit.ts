@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import type { DesignItem } from "../types";
 import { uid } from "../lib/data";
-import { firstCopyOrigin } from "../lib/repeater";
+import { packRepeater, firstCopyOrigin } from "../lib/repeater";
+import { childGroupOf, membersAt, pathOf, withPath, type GroupRef } from "../lib/groups";
+export { packRepeater };
 
 type Options = {
   history: { set: (update: (list: DesignItem[]) => DesignItem[], opts?: { coalesce?: string }) => void };
@@ -14,17 +16,8 @@ type Options = {
 /** What is being edited from the inside: a repeater's objects, or a group's. `others` is everything that was on the page when it began. */
 type Session =
   | { kind: "repeater"; base: DesignItem; others: Set<string> }
-  | { kind: "group"; groupId: string; name?: string; others: Set<string> };
+  | { kind: "group"; groupId: string; prefix: GroupRef[]; others: Set<string> };
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
-
-/** A repeater from objects on the page: they are measured from their own top-left corner, and the repeater is placed so its first copy sits exactly where they are. */
-export function packRepeater(base: DesignItem, kids: DesignItem[]): DesignItem {
-  const minX = Math.min(...kids.map((k) => k.x)), minY = Math.min(...kids.map((k) => k.y));
-  const source = kids.map((c) => ({ ...c, x: r4(c.x - minX), y: r4(c.y - minY), groupId: undefined, groupName: undefined, locked: undefined }));
-  const spec = { ...base.repeater!, source };
-  const o = firstCopyOrigin({ ...base, x: 0, y: 0, repeater: spec });
-  return { ...base, x: r4(minX - o.x), y: r4(minY - o.y), repeater: spec };
-}
 
 /**
  * "Dive inside" a repeater or a group. The objects are ordinary objects you can move, resize, style and add to, everything else on the page
@@ -47,12 +40,33 @@ export function useContentsEdit({ history, items, setSelectedIds, active }: Opti
     setSelectedIds(childId && renamed.has(childId) ? [renamed.get(childId)!] : children.map((c) => c.id));
   };
 
-  const enterGroup = (groupId: string, selectId?: string) => {
-    const inside = items.filter((i) => i.groupId === groupId);
-    if (!inside.length) return;
-    setSession({ kind: "group", groupId, name: inside[0].groupName, others: new Set(items.filter((i) => i.groupId !== groupId).map((i) => i.id)) });
-    setSelectedIds(selectId ? [selectId] : inside.map((i) => i.id));
+  /** Objects added while inside a group join it, at the same depth as the group being edited. */
+  const joinAdded = (s: Extract<Session, { kind: "group" }>) => {
+    const ids = new Set(members.map((m) => m.id));
+    history.set((list) => list.map((i) => (ids.has(i.id) && !pathOf(i).some((g) => g.id === s.groupId) ? withPath(i, s.prefix) : i)));
   };
+
+  /** Step inside a group at any depth. Picking then works one level down: an object inside an inner group selects that inner group. */
+  const enterGroup = (groupId: string, selectId?: string) => {
+    const inside = membersAt(items, groupId);
+    if (!inside.length) return;
+    if (session?.kind === "group") joinAdded(session);
+    const path = pathOf(inside[0]);
+    const prefix = path.slice(0, path.findIndex((g) => g.id === groupId) + 1);
+    const inGroup = new Set(inside.map((i) => i.id));
+    setSession({ kind: "group", groupId, prefix, others: new Set(items.filter((i) => !inGroup.has(i.id)).map((i) => i.id)) });
+    const picked = selectId ? items.find((i) => i.id === selectId) : undefined;
+    const below = picked ? childGroupOf(picked, groupId) : undefined;
+    setSelectedIds(picked ? (below ? membersAt(items, below.id).map((m) => m.id) : [picked.id]) : inside.map((i) => i.id));
+  };
+  /** While inside a group: the objects that are picked together with `item` (its inner group, or just itself). */
+  const unitOf = (item: DesignItem): string[] | null => {
+    if (session?.kind !== "group") return null;
+    const below = childGroupOf(item, session.groupId);
+    return below ? membersAt(items, below.id).filter((m) => m.visible !== false).map((m) => m.id) : [item.id];
+  };
+  /** While inside a group: the inner group `item` sits in, which a double-click steps into. */
+  const groupBelow = (item: DesignItem): string | undefined => (session?.kind === "group" ? childGroupOf(item, session.groupId)?.id : undefined);
 
   const exit = () => {
     if (!session) return;
@@ -61,8 +75,7 @@ export function useContentsEdit({ history, items, setSelectedIds, active }: Opti
     if (!members.length) return;
     const ids = new Set(members.map((m) => m.id));
     if (s.kind === "group") {
-      // Anything added while inside joins the group.
-      history.set((list) => list.map((i) => (ids.has(i.id) && i.groupId !== s.groupId ? { ...i, groupId: s.groupId, groupName: s.name } : i)));
+      joinAdded(s); // anything added while inside joins the group
       setSelectedIds(members.map((m) => m.id));
       return;
     }
@@ -82,6 +95,6 @@ export function useContentsEdit({ history, items, setSelectedIds, active }: Opti
     mode: session?.kind ?? null,
     /** The ids that can be touched while editing, or null when not editing. */
     memberIds: session ? new Set(members.map((m) => m.id)) : null,
-    ghost, enterRepeater, enterGroup, exit,
+    ghost, enterRepeater, enterGroup, exit, unitOf, groupBelow,
   };
 }

@@ -3,7 +3,7 @@ import { ConfirmHost } from "./components/ConfirmHost";
 import { askConfirm } from "./lib/ask";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toCurved } from "./lib/curve";
-import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, BoxSelect, ClipboardPaste, Copy, CopyPlus, Group as GroupIcon, Lock, Maximize, Repeat, Scissors, Trash2, Ungroup, Unlock, Braces, Eye, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
+import { Layers, ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, BoxSelect, ClipboardPaste, Copy, CopyPlus, Group as GroupIcon, Lock, Maximize, Repeat, Scissors, Trash2, Ungroup, Unlock, Braces, Eye, ChevronLeft, ChevronRight, GripVertical, Hash, LayoutTemplate, PencilLine, Redo2, SlidersHorizontal, Type, Undo2 } from "lucide-react";
 import { GlobalWorkerOptions } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { CharStyle, DesignItem, TextRun, Guide, PageMeta, Placement, Plan, InstanceOverride, ItemPatch, LabelPreset, Project, RecordRow, Sheet, Variant, VariantRule, View, Workspace } from "./types";
@@ -113,6 +113,8 @@ import { lastTextStyle, rememberTextStyle } from "./lib/textStyle";
 import { addCardTo, duplicateCardIn, footprint, gridPlacements, moveCardIn, numberCardIn, numbering, numberingMode, placementsOf, removeCardFrom, renumber, rotateCardIn, templateOfCardIn } from "./lib/placements";
 import { bleedLimits, effectiveBleed, gapsFor, maxBleed } from "./lib/bleed";
 import { DESIGN } from "./lib/designColors";
+import { copiesAsItems } from "./lib/repeater";
+import { describePoly, STAR, TRIANGLE, type Poly } from "./lib/polystar";
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -456,8 +458,10 @@ function App() {
   const addCurvedText = () => addItem({ id: uid(), type: "text", text: "Curved text", fontSize: 14, color: DESIGN.ink, weight: 600, align: "center", ...lastTextStyle(), ...toCurved({ x: 0.5, y: 0.5, w: 1.6, h: 0.3 }), visible: true });
   const addRepeater = () => { const boxCopy = shapeSource("box", 0.6, 0.6, uid()).map((s) => ({ ...s, fill: DESIGN.fill, stroke: DESIGN.ink, strokeWidth: 1.5 })); addItem({ id: uid(), type: "repeater", x: 0.5, y: 0.2, w: 3, h: 0.6, repeater: { mode: "linear", shape: "objects", place: "even", count: 5, inner: 0, source: boxCopy }, fill: DESIGN.fill, stroke: DESIGN.ink, strokeWidth: 1.5, name: "Repeater", visible: true }); };
   const addBarcode = () => addItem({ id: uid(), type: "code", x: 0.5, y: 1.2, w: 2.2, h: 0.7, code: { symbology: "code128", content: { kind: "text", value: "{{Record number}}" }, showText: true, fg: DESIGN.black, bg: DESIGN.white }, name: "Barcode", visible: true });
-  const addArrow = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: DESIGN.ink, strokeWidth: 1.5, capEnd: "arrow", visible: true });
   const addLine = () => addItem({ id: uid(), type: "line", x: 0.5, y: 0.9, w: 1.6, h: 0, stroke: DESIGN.ink, strokeWidth: 1.5, visible: true });
+  const addPoly = (poly: Poly, w = 1, h = 1) => addItem({ id: uid(), type: "rect", x: 0.5, y: 0.4, w, h, fill: DESIGN.fill, stroke: DESIGN.stroke, poly, name: describePoly(poly), visible: true });
+  const addStar = () => addPoly(STAR);
+  const addTriangle = () => addPoly(TRIANGLE, 1.1, 1);
   const addShape = () => addItem({ id: uid(), type: "rect", x: 0.35, y: 0.35, w: 1.1, h: 0.65, fill: DESIGN.fill, stroke: DESIGN.stroke, visible: true });
 
   const moveMany = (updates: { id: string; x: number; y: number }[]) => history.set((list) => moveItems(list, updates), { coalesce: "drag" });
@@ -668,7 +672,7 @@ function App() {
   const printNow = (asPdf?: boolean) => (asPdf === true ? printJob.savePdf(printCheck()) : printJob.printNow(printCheck()));
 
   const meta = { recordNumber: recordIndex + 1, pageNumber: currentPage + 1, recordCount: activeRecords.length, pageCount };
-  const { deleteSelected, copySelected, cutSelected, pasteItems, duplicateSelected, wholeGroup, canGroup, canUngroup, groupSelected, ungroupSelected, repeatSelected, unpackSelected, renameGroup, selectGroupOf, rotateSelectionBy, align, distribute, onMarquee, arrange, reorderLayer, framed, rotateGroup, clipboard } = useSelectionOps({
+  const { deleteSelected, copySelected, cutSelected, pasteItems, duplicateSelected, wholeGroup, canGroup, canUngroup, groupSelected, ungroupSelected, repeatSelected, releaseSelected, copiesToLayersSelected, renameGroup, selectGroupOf, rotateSelectionBy, align, distribute, onMarquee, arrange, reorderLayer, moveIntoRepeater, moveOutOfRepeater, framed, rotateGroup, clipboard } = useSelectionOps({
     history, items, selectedItems, selectedIds, setSelectedIds, setWorkspace, template, currentRecord, meta, addItems,
   });
   const repeatEdit = useContentsEdit({ history, items, setSelectedIds, active: workspace === "template" });
@@ -686,6 +690,13 @@ function App() {
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
   const removeGuide = (id: string) => { setGuides((g) => ({ ...g, [workspace]: g[workspace].filter((x) => x.id !== id) })); setSelectedGuide((cur) => (cur === id ? null : cur)); };
   const openMenu = (event: React.MouseEvent, entries: MenuEntry[]) => setCtxMenu({ x: event.clientX, y: event.clientY, entries });
+  /** Copies to layers asks first when that would add a lot of layers. */
+  const copiesToLayers = async () => {
+    const one = selectedItems.length === 1 ? selectedItems[0] : undefined;
+    const n = one ? copiesAsItems(one, () => "x").length : 0;
+    if (n > 50 && !(await askConfirm({ title: `Make ${n} copies into layers?`, message: "Every copy becomes its own objects in the Layers list. You can undo it.", confirmLabel: "Make layers" }))) return;
+    copiesToLayersSelected();
+  };
   const itemMenu = (event: React.MouseEvent, item: DesignItem) => {
     // Right-clicking something outside the selection selects it first, as in any editor.
     const picked = selectedIds.includes(item.id) ? selectedIds : (item.groupId ? items.filter((i) => i.groupId === item.groupId).map((i) => i.id) : [item.id]);
@@ -706,7 +717,8 @@ function App() {
       { label: "Duplicate", icon: <CopyPlus size={14} />, hint: `${mod}D`, onClick: duplicateSelected },
       "sep",
       canGroup ? { label: "Group", icon: <GroupIcon size={14} />, hint: `${mod}G`, onClick: groupSelected } : { label: "Ungroup", icon: <Ungroup size={14} />, hint: `${mod}⇧G`, onClick: ungroupSelected, disabled: !canUngroup },
-      { label: single?.type === "repeater" ? "Unpack into separate objects" : "Repeat this object", icon: <Repeat size={14} />, onClick: single?.type === "repeater" ? unpackSelected : repeatSelected },
+      { label: single?.type === "repeater" ? "Release the repeater" : "Repeat this object", icon: <Repeat size={14} />, onClick: single?.type === "repeater" ? releaseSelected : repeatSelected },
+      ...(single?.type === "repeater" && single.repeater?.shape === "objects" ? [{ label: "Copies to layers", icon: <Layers size={14} />, onClick: copiesToLayers }] : []),
       "sep",
       { label: "Bring to front", icon: <ArrowUpToLine size={14} />, hint: `${mod}⇧]`, onClick: () => arrange("front") },
       { label: "Bring forward", icon: <ArrowUp size={14} />, hint: `${mod}]`, onClick: () => arrange("up") },
@@ -833,7 +845,7 @@ function App() {
           preview={preview} onPreview={() => setPreview((v) => !v)}
           multi={multiMode} onMulti={() => setMultiMode((v) => !v)} pan={panTool} onPan={() => setPanTool((v) => !v)}
           zoom={view.zoom} minZoom={minZoom} onZoom={setZoom} onZoomPreset={toggleZoomPreset} onFit={fitView}
-          showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddArrow={addArrow} onAddCode={addCode} onAddRepeater={addRepeater} onAddCurvedText={addCurvedText} onAddBarcode={addBarcode} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
+          showOrder={showOrder} onShowOrder={() => setShowOrder((v) => !v)} onAddCard={() => addCard()} onAddText={() => addText()} onAddShape={addShape} onAddCircle={addCircle} onAddLine={addLine} onAddStar={addStar} onAddTriangle={addTriangle} onAddCode={addCode} onAddRepeater={addRepeater} onAddCurvedText={addCurvedText} onAddBarcode={addBarcode} onAddImage={() => setLibraryDialog({ kind: "insert" })} onAddReference={() => setLibraryDialog({ kind: "insert", reference: true })} docked={templateTools.docked} pageView={pageView} onPageView={setPageView} pageCount={pageCount}
         />
 
         <div className={`content-frame${showRulers && !stack && !(preview && workspace === "template") ? " rulers-on" : ""}${dataOpen ? " data-open" : ""}${inspectorOpen ? " inspector-open" : ""}${drawers.live ? " drawer-live" : ""}`} style={drawers.vars}>
@@ -843,7 +855,7 @@ function App() {
               layers={<LayersPanel items={inLayoutEdit ? instItems : liveItems} selectedItems={inLayoutEdit && instItem ? [instItem] : workspace === "layout" ? [] : selectedItems} flat={!!instanceBanner}
                 onSelect={(ids) => (inLayoutEdit && instanceSel ? setInstanceSel({ recordId: instanceSel.recordId, itemId: ids[0] }) : setSelectedIds(ids))}
                 onUpdate={inLayoutEdit && instRecord ? (id, patch) => setInstanceItem(instRecord[ID], id, toItemPatch(patch)) : updateItem}
-                onUpdateMany={updateMany} onReorder={reorderLayer} onRenameGroup={renameGroup} multi={multiMode} onItemContextMenu={itemMenu} onEditRepeater={repeatEdit.enterRepeater} />} />
+                onUpdateMany={updateMany} onReorder={reorderLayer} onIntoRepeater={moveIntoRepeater} onOutOfRepeater={moveOutOfRepeater} onRenameGroup={renameGroup} multi={multiMode} onItemContextMenu={itemMenu} onEditRepeater={repeatEdit.enterRepeater} />} />
           </div>
 
           <div className="editor-content">
@@ -892,7 +904,7 @@ function App() {
                   <TemplateStage onItemContextMenu={itemMenu} showBleed={showBleed} finish={shownFinish} material={template.material} shirt={template.shirt} glossy={preview && !!template.glossy && shownFinish !== "shirt" && !showBleed} radius={cardView === "bleed" ? 0 : radiusIn}
                     items={inlineEdit ? displayItems.map((i) => (i.id === inlineEdit.id ? { ...i, text: "", field: undefined } : i)) : displayItems} record={currentRecord} meta={meta} width={shownSize.current.w} height={shownSize.current.h} grow={template.grow} zoom={view.zoom}
                     selectedIds={selectedIds} override={{ active: recMode, peek: peeking, onToggle: toggleOverride, onPeek: setPeekOriginal }} showGrid={showGrid} snap={snap} snapOptions={snapOptions} dropTargetId={dropTargetId} margins={template.margins} bleed={bleedIn} warnings={textTrouble.byItem} onWarning={(id, x, y) => setWarnPopup({ itemId: id, x, y })} guides={guides.template} multi={multiMode} preview={preview} rawFields={showFieldNames && !preview} svgRef={svgRef}
-                    cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit} onEditRepeater={repeatEdit.enterRepeater} underlay={repeatEdit.ghost} isolate={repeatEdit.memberIds} isolateTogether={repeatEdit.mode === "repeater"} onEditGroup={repeatEdit.enterGroup}
+                    cropId={cropId} onCrop={(id, patch) => updateItem(id, patch, `crop:${id}`)} onSelect={setSelectedIds} onMove={moveMany} onResize={resizeItem} onRotate={rotateItem} onRotateGroup={rotateGroup} onScaleGroup={scaleGroup} onDragEnd={history.breakGroup} onEditText={startInlineEdit} onEditRepeater={repeatEdit.enterRepeater} underlay={repeatEdit.ghost} isolate={repeatEdit.memberIds} isolateTogether={repeatEdit.mode === "repeater"} onEditGroup={repeatEdit.enterGroup} isolateUnit={repeatEdit.unitOf} groupBelow={repeatEdit.groupBelow}
                   />
                 ) : (
                   stack ? (
@@ -954,7 +966,7 @@ function App() {
               fitNote={inLayoutEdit && instItem?.type === "text" && instRecord ? (() => { const p = textProblem(instItem, instRecord, metaFor(instIndex), cardSize); return p ? { bad: true, text: p.kind === "truncated" ? "This text is being cut off." : p.kind === "outside" ? "This text runs off the card." : "This text spills out of its box." } : { bad: false, text: "This text fits." }; })() : fitNote}
               fontLibrary={fontLibrary} onRotateBy={rotateSelectionBy} imageTools={{ ...imageTools, onCodeSetup: setCodeWizardId }}
               onDuplicate={duplicateSelected} onDelete={deleteSelected} onReorder={reorderLayer}
-              groups={{ onEditRepeater: repeatEdit.enterRepeater, wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRepeat: repeatSelected, onUnpack: unpackSelected, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
+              groups={{ onEditRepeater: repeatEdit.enterRepeater, wholeGroup, canGroup, onGroup: groupSelected, onUngroup: ungroupSelected, onRepeat: repeatSelected, onRelease: releaseSelected, onCopiesToLayers: copiesToLayers, onRename: renameGroup, onUpdateMany: updateMany, onSelectGroupOf: selectGroupOf }}
               templateWidth={template.width} templateHeight={template.height} templateGrow={template.grow} onTemplateGrow={(grow) => setTemplate((t) => ({ ...t, grow }))} templateRadius={radiusIn} onTemplateRadius={(cornerRadius) => setTemplate((t) => ({ ...t, cornerRadius }))} templateFinish={templateFinish} onTemplateFinish={(finish) => setTemplate((t) => ({ ...t, finish }))} templateGlossy={!!template.glossy} onTemplateGlossy={(glossy) => setTemplate((t) => ({ ...t, glossy: glossy || undefined }))} templateMaterial={template.material} onTemplateMaterial={(material) => setTemplate((t) => ({ ...t, material }))} templateShirt={template.shirt} onTemplateShirt={(shirt) => setTemplate((t) => ({ ...t, shirt }))} onTemplateRound={(round) => setTemplate((t) => (round ? { ...t, shape: "round", height: t.width } : { ...t, shape: undefined }))} onTemplateSize={resizeTemplate} scaleWithSize={scaleWithSize} onScaleWithSize={setScaleWithSize} bleed={template.bleed} bleedInfo={{ max: bleedMax, effective: bleedIn, standard: !!standardStock, custom: bleedHeld, edgeLimited: bleedLimit.edge < bleedLimit.gap }} onBleed={changeBleed} pages={{
                 list: D.pages, activeId, plan: D.plan, summary: describePlan(D.plan, (id) => D.pages.find((x) => x.id === id)?.name ?? "Page", seq.length, activeRecords.length), sheetCount: seq.length, perSheet: Object.fromEntries(Object.keys(D.sheets).map((id) => [id, perSheetFor(id)])),
                 onActivate: goToPage, onRename: renamePage, onDuplicate: (id) => { addPage({ name: nextPageName(D.pages.map((p) => p.name), D.pages.find((p) => p.id === id)?.name ?? "Page"), from: D.sheets[id] }); }, onBack: addBackSide, onDelete: deletePage,

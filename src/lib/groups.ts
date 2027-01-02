@@ -1,6 +1,29 @@
 import type { DesignItem } from "../types";
 import { uid } from "./data";
 
+/**
+ * Groups can hold groups. An object's `groupId` and `groupName` are its outermost group (the one that moves, rotates and selects as a unit),
+ * and `inner` lists the groups inside it, outer to inner. A group always has at least two members.
+ */
+export type GroupRef = { id: string; name?: string };
+export const pathOf = (i: DesignItem): GroupRef[] => (i.groupId ? [{ id: i.groupId, name: i.groupName }, ...(i.inner ?? [])] : []);
+export function withPath(i: DesignItem, path: GroupRef[]): DesignItem {
+  const { groupId: _g, groupName: _n, inner: _i, ...rest } = i;
+  if (!path.length) return rest;
+  return { ...rest, groupId: path[0].id, ...(path[0].name !== undefined ? { groupName: path[0].name } : null), ...(path.length > 1 ? { inner: path.slice(1) } : null) };
+}
+/** The innermost group an object is in. Objects reorder among the others in the same innermost group. */
+export const leafOf = (i: DesignItem): string | undefined => { const p = pathOf(i); return p.length ? p[p.length - 1].id : undefined; };
+/** Every object that is in the group at any depth. */
+export const membersAt = (list: DesignItem[], groupId: string): DesignItem[] => list.filter((i) => pathOf(i).some((g) => g.id === groupId));
+/** The groups directly inside `groupId` (or at the top when undefined) that `item` belongs to: the next step down its path. */
+export const childGroupOf = (item: DesignItem, parentId?: string): GroupRef | undefined => {
+  const p = pathOf(item);
+  if (!parentId) return p[0];
+  const at = p.findIndex((g) => g.id === parentId);
+  return at < 0 ? undefined : p[at + 1];
+};
+
 /** Items that belong to the same group as `item` (just the item itself when it isn't grouped). */
 export const membersOf = (list: DesignItem[], item: DesignItem): DesignItem[] =>
   item.groupId ? list.filter((i) => i.groupId === item.groupId) : [item];
@@ -11,14 +34,14 @@ export function expandToGroups(list: DesignItem[], ids: string[]): string[] {
   return list.filter((i) => ids.includes(i.id) || (i.groupId && groups.has(i.groupId))).map((i) => i.id);
 }
 
-/** A group needs two members; a lone leftover quietly becomes an ordinary object again. */
+/** A group needs two members; a lone leftover quietly becomes an ordinary object again (or just drops out of the group around it). */
 export function dissolveSingletons(list: DesignItem[]): DesignItem[] {
   const counts = new Map<string, number>();
-  for (const i of list) if (i.groupId) counts.set(i.groupId, (counts.get(i.groupId) ?? 0) + 1);
+  for (const i of list) for (const g of pathOf(i)) counts.set(g.id, (counts.get(g.id) ?? 0) + 1);
   return list.map((i) => {
-    if (!i.groupId || (counts.get(i.groupId) ?? 0) > 1) return i;
-    const { groupId: _g, groupName: _n, ...rest } = i;
-    return rest;
+    const path = pathOf(i);
+    if (path.every((g) => (counts.get(g.id) ?? 0) > 1)) return i;
+    return withPath(i, path.filter((g) => (counts.get(g.id) ?? 0) > 1));
   });
 }
 
@@ -30,41 +53,50 @@ export function dissolveSingletons(list: DesignItem[]): DesignItem[] {
 export function groupItems(list: DesignItem[], ids: string[], name: string): DesignItem[] {
   const chosen = list.filter((i) => ids.includes(i.id));
   if (chosen.length < 2) return list;
-  const groupId = uid();
+  // The new group goes just inside the deepest group all the chosen objects already share.
+  const paths = chosen.map(pathOf);
+  let k = 0;
+  while (paths.every((p) => p[k] && p[k].id === paths[0][k]?.id)) k++;
+  if (k > 0 && membersAt(list, paths[0][k - 1].id).length === chosen.length) return list; // that is already exactly this group
+  const ref: GroupRef = { id: uid(), name };
   const top = Math.max(...chosen.map((i) => list.indexOf(i)));
   const before = list.slice(0, top).filter((i) => !ids.includes(i.id));
   const after = list.slice(top + 1).filter((i) => !ids.includes(i.id));
-  const block = chosen.map((i) => ({ ...i, groupId, groupName: name }));
+  const block = chosen.map((i) => { const p = pathOf(i); return withPath(i, [...p.slice(0, k), ref, ...p.slice(k)]); });
   return dissolveSingletons([...before, ...block, ...after]);
 }
 
-/** Ungroups every group that any of the ids belongs to. */
+/**
+ * Ungroups the selection: the outermost group that the selection covers completely goes away, and the groups inside it stay.
+ * A selection that covers no group completely (a few objects picked inside one) leaves their innermost group.
+ */
 export function ungroupItems(list: DesignItem[], ids: string[]): DesignItem[] {
-  const groups = new Set(list.filter((i) => ids.includes(i.id) && i.groupId).map((i) => i.groupId));
-  if (!groups.size) return list;
-  return list.map((i) => {
-    if (!i.groupId || !groups.has(i.groupId)) return i;
-    const { groupId: _g, groupName: _n, ...rest } = i;
-    return rest;
-  });
+  const chosen = new Set(ids);
+  const gone = new Set<string>();
+  for (const item of list) {
+    if (!chosen.has(item.id)) continue;
+    const path = pathOf(item);
+    if (!path.length) continue;
+    const whole = path.find((g) => membersAt(list, g.id).every((m) => chosen.has(m.id)));
+    gone.add((whole ?? path[path.length - 1]).id);
+  }
+  if (!gone.size) return list;
+  return dissolveSingletons(list.map((i) => (pathOf(i).some((g) => gone.has(g.id)) ? withPath(i, pathOf(i).filter((g) => !gone.has(g.id))) : i)));
 }
 
-export const renameGroup = (list: DesignItem[], groupId: string, name: string) => list.map((i) => (i.groupId === groupId ? { ...i, groupName: name } : i));
+export const renameGroup = (list: DesignItem[], groupId: string, name: string) => list.map((i) => (pathOf(i).some((g) => g.id === groupId) ? withPath(i, pathOf(i).map((g) => (g.id === groupId ? { ...g, name } : g))) : i));
 
 /** Next free "Group n" name. */
 export const nextGroupName = (list: DesignItem[]) => {
-  const used = new Set(list.map((i) => i.groupName));
+  const used = new Set(list.flatMap((i) => pathOf(i).map((g) => g.name)));
   for (let n = 1; ; n++) if (!used.has(`Group ${n}`)) return `Group ${n}`;
 };
 
 /** Copies with fresh ids; each copied group becomes a new, independent group. */
 export function cloneItems(list: DesignItem[], dx: number, dy: number): DesignItem[] {
   const remap = new Map<string, string>();
-  return list.map((i) => {
-    const copy: DesignItem = { ...i, id: uid(), x: i.x + dx, y: i.y + dy };
-    if (i.groupId) { if (!remap.has(i.groupId)) remap.set(i.groupId, uid()); copy.groupId = remap.get(i.groupId); }
-    return copy;
-  });
+  const fresh = (id: string) => { if (!remap.has(id)) remap.set(id, uid()); return remap.get(id)!; };
+  return list.map((i) => withPath({ ...i, id: uid(), x: i.x + dx, y: i.y + dy }, pathOf(i).map((g) => ({ ...g, id: fresh(g.id) }))));
 }
 
 /** The stacking order as blocks: a group is one block, every other object its own. */
@@ -85,7 +117,7 @@ export function moveLayer(list: DesignItem[], id: string, direction: -1 | 1, asG
   if (item.groupId && !asGroup) {
     // Inside a group an object only reorders among its siblings.
     const index = list.indexOf(item), target = index + direction;
-    if (target < 0 || target >= list.length || list[target].groupId !== item.groupId) return list;
+    if (target < 0 || target >= list.length || leafOf(list[target]) !== leafOf(item)) return list;
     const next = [...list];
     [next[index], next[target]] = [next[target], next[index]];
     return next;
@@ -114,7 +146,7 @@ export function moveLayerTo(list: DesignItem[], id: string, targetId: string, ab
   const item = list.find((i) => i.id === id), target = list.find((i) => i.id === targetId);
   if (!item || !target || id === targetId) return list;
   if (item.groupId && !asGroup) {
-    if (target.groupId !== item.groupId) return list;
+    if (leafOf(target) !== leafOf(item)) return list;
     const rest = list.filter((i) => i.id !== id);
     const at = rest.findIndex((i) => i.id === targetId);
     rest.splice(above ? at + 1 : at, 0, item);

@@ -91,6 +91,9 @@ type Props = {
   isolateTogether?: boolean;
   /** Double-click a member of a group to step inside the group. */
   onEditGroup?: (groupId: string, itemId: string) => void;
+  /** While inside a group: what is picked together with an object (its inner group), and the inner group a double-click steps into. */
+  isolateUnit?: (item: DesignItem) => string[] | null;
+  groupBelow?: (item: DesignItem) => string | undefined;
   /** The picture being cropped: its edges move while the picture stays put, and dragging inside slides the picture. */
   cropId?: string | null;
   onCrop?: (id: string, patch: Partial<DesignItem>) => void;
@@ -118,7 +121,7 @@ const GUIDE_REACH = 0.08;
 const MIN_SIZE = 0.05;
 
 /** Editable template canvas. Items may be dragged anywhere, including past the template edge and over the rulers. */
-export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, shirt, glossy, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText, onEditRepeater, underlay, grow, isolate, isolateTogether, onEditGroup, onItemContextMenu }: Props) {
+export function TemplateStage({ cropId, onCrop, items, record, meta, width, height, zoom, selectedIds, override, showGrid, margins, bleed: bleedFull = 0, showBleed = true, finish, material, shirt, glossy, radius = 0, snap, snapOptions, dropTargetId, warnings, onWarning, guides, multi, preview, rawFields, svgRef, onSelect, onMove, onResize, onRotate, onRotateGroup, onScaleGroup, onDragEnd, onEditText, onEditRepeater, underlay, grow, isolate, isolateTogether, isolateUnit, groupBelow, onEditGroup, onItemContextMenu }: Props) {
   const isRound = useCardShape() === "round";
   const bleed = showBleed ? bleedFull : 0; // hidden: nothing is drawn past the finished edge in the preview
   const drag = useRef<Drag | null>(null);
@@ -183,7 +186,8 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
     const now = Date.now();
     const doubleTap = !!lastTap.current && lastTap.current.id === item.id && now - lastTap.current.at < 400;
     lastTap.current = { id: item.id, at: now };
-    const justThis = !!item.groupId && (event.altKey || (!!isolate && !isolateTogether)); // inside a group, each object is picked on its own
+    const unit = isolate && !isolateTogether ? isolateUnit?.(item) ?? null : null; // inside a group, an object picks its inner group (or itself)
+    const justThis = !!item.groupId && (event.altKey || (!!isolate && !isolateTogether));
     // Double-tap a text object (one that is already selected on its own) to edit its words in place.
     if (doubleTap && item.type === "text" && !item.locked && !(multi || event.shiftKey || event.metaKey || event.ctrlKey) && selectedIds.length === 1 && selectedIds[0] === item.id && onEditText) {
       event.preventDefault();
@@ -198,14 +202,15 @@ export function TemplateStage({ cropId, onCrop, items, record, meta, width, heig
       onEditRepeater(item.id);
       return;
     }
-    if (doubleTap && item.groupId && !isolate && !item.locked && !(multi || event.shiftKey || event.metaKey || event.ctrlKey) && onEditGroup) {
+    const stepInto = isolate ? groupBelow?.(item) : item.groupId;
+    if (doubleTap && stepInto && !item.locked && !(multi || event.shiftKey || event.metaKey || event.ctrlKey) && onEditGroup) {
       event.preventDefault();
       lastTap.current = null;
-      onEditGroup(item.groupId, item.id);
+      onEditGroup(stepInto, item.id);
       return;
     }
     pendingSingle.current = item.groupId && doubleTap && selectedIds.includes(item.id) && !toggle ? item.id : null;
-    const base = isolate && isolateTogether ? [...isolate] : justThis ? [item.id] : items.filter((i) => i.visible !== false && (item.groupId ? i.groupId === item.groupId : i.id === item.id)).map((i) => i.id);
+    const base = isolate && isolateTogether ? [...isolate] : justThis ? (event.altKey ? [item.id] : unit ?? [item.id]) : items.filter((i) => i.visible !== false && (item.groupId ? i.groupId === item.groupId : i.id === item.id)).map((i) => i.id);
     // Shift-click adds to or removes from the selection, and Shift-drag also moves it along one axis, so a Shift press that
     // moves keeps the selection (adding the object if it was not in it), and one that stays put toggles it on release.
     const shiftOnly = event.shiftKey && !multi && !event.metaKey && !event.ctrlKey && !item.locked;

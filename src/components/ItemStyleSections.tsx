@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { ChevronRight, Circle, X } from "lucide-react";
+import { ChevronRight, Circle, Star, Triangle, X } from "lucide-react";
+import { clampPoly, describePoly, MAX_POINTS, MIN_POINTS, STAR, TRIANGLE, withShape } from "../lib/polystar";
 import type { DesignItem, ImageFx, RecordRow, Shadow } from "../types";
 import { hasImageFx } from "./ImageFxFilter";
 import type { ImageLibrary } from "../hooks/useImageLibrary";
@@ -268,6 +269,15 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
 
       {/* Padding (text boxes) and rounding: one number each, drag it to scrub or tap to type; the twirl reveals one box per side or corner. */}
       {/* Each twirl-down opens its boxes right under its own field. With either open, the two fields stack so that is unambiguous. */}
+      {item.poly && (
+        <div className="style-row two">
+          <Pair label="Points" prop="poly"><NumberField value={item.poly.points} min={MIN_POINTS} max={MAX_POINTS} step={1} places={0} onChange={(n) => patch({ poly: clampPoly({ ...item.poly!, points: n }), name: item.name && !/^(\d+ (point star|sided polygon)|Triangle|Diamond)$/.test(item.name) ? item.name : describePoly(clampPoly({ ...item.poly!, points: n })) })} /></Pair>
+          <Pair label="Inner size" prop="poly"><NumberField value={item.poly.inner} min={5} max={100} step={1} places={0} unit="%" onChange={(n) => patch({ poly: clampPoly({ ...item.poly!, inner: n }), name: item.name && !/^(\d+ (point star|sided polygon)|Triangle|Diamond)$/.test(item.name) ? item.name : describePoly(clampPoly({ ...item.poly!, inner: n })) })} /></Pair>
+        </div>
+      )}
+      {item.poly && <Pair label="Rounding" prop="poly"><NumberField value={item.poly.round ?? 0} min={0} max={100} step={1} places={0} unit="%" onChange={(n) => patch({ poly: clampPoly({ ...item.poly!, round: n }) })} /></Pair>}
+      {item.poly && <p className="hint">100% inner size is a plain polygon; pull it in to make a star. Rounding softens every corner.</p>}
+      {!item.poly && (
       <div className={`pad-round-row${item.type === "text" ? "" : " one"}${pads || corners ? " stacked" : ""}`}>
         {item.type === "text" && (
           <div className="pad-round-cell">
@@ -307,10 +317,22 @@ export function ShapeStyleSection({ item, patch }: { item: DesignItem; patch: Pa
           )}
         </div>
       </div>
+      )}
       {item.type !== "text" && (
         <div className="icon-row spaced-block">
-          <button className="wide-icon" onClick={makeCircle} title="Make it round: sets the shape square and the corners fully round"><Circle size={15} /> Circle</button>
-          <button className="wide-icon" onClick={() => patch({ radius: 0, radii: undefined })}>Square corners</button>
+          {item.poly ? (
+            <>
+              <button className="wide-icon" onClick={() => patch({ poly: withShape(item.poly, TRIANGLE), name: describePoly(TRIANGLE) })}><Triangle size={15} /> Triangle</button>
+              <button className="wide-icon" onClick={() => patch({ poly: withShape(item.poly, STAR), name: describePoly(STAR) })}><Star size={15} /> Star</button>
+              <button className="wide-icon" onClick={() => patch({ poly: undefined, name: undefined })}>Rectangle</button>
+            </>
+          ) : (
+            <>
+              <button className="wide-icon" onClick={makeCircle} title="Make it round: sets the shape square and the corners fully round"><Circle size={15} /> Circle</button>
+              <button className="wide-icon" onClick={() => patch({ radius: 0, radii: undefined })}>Square corners</button>
+              {item.type === "rect" && <button className="wide-icon" onClick={() => patch({ poly: STAR, radius: 0, radii: undefined, name: describePoly(STAR) })} title="Turn it into a star or polygon"><Star size={15} /> Star</button>}
+            </>
+          )}
         </div>
       )}
     </Section>

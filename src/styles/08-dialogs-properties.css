@@ -348,6 +348,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .effect-twirl{margin:0;padding:var(--s-1);color:var(--ink-3);font-size:var(--fs-2);font-weight:500}
 /*Layers: tight eye/lock, grab handle, drop line*/
 .layer-row{
+  position:relative;
   color:var(--ink-3);
   cursor:pointer;
   border-radius:var(--r-2);
@@ -371,8 +372,9 @@ img,svg{-webkit-user-drag:none;user-drag:none}
   border-radius:var(--r-2);
   margin-left:var(--s-1);
 }
-.layer-row.drop-above{box-shadow:0 -2px 0 0 var(--accent)}
-.layer-row.drop-below{box-shadow:0 2px 0 0 var(--accent)}
+.layer-row.drop-into{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
+.layer-row.drop-above::before{content:"";position:absolute;left:0;right:0;top:-2px;height:2px;background:var(--accent);pointer-events:none}
+.layer-row.drop-below::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--accent);pointer-events:none}
 /*Drawers: slide open, and the button that opened one steps aside*/
 /*A drawer is a slot whose width opens and closes while the drawer inside keeps its own width, so the whole drawer slides in and out rather than squeezing.*/
 .content-frame{position:relative;display:flex;min-height:0;flex:1;--left-vis:0px;--right-vis:0px}
