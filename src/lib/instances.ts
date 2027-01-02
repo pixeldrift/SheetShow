@@ -78,7 +78,7 @@ export function diffToPatches(base: DesignItem[], next: DesignItem[]): { patches
       const a = (n as unknown as Record<string, unknown>)[k], o = (b as unknown as Record<string, unknown>)[k];
       if (JSON.stringify(a) !== JSON.stringify(o)) (patch as Record<string, unknown>)[k] = a === undefined ? null : a;
     }
-    if ("groupId" in patch || "groupName" in patch) { structural = true; continue; }
+    if ("groupId" in patch || "groupName" in patch || "inner" in patch) { structural = true; continue; }
     if (Object.keys(patch).length) patches.push({ id: n.id, patch });
   }
   return { patches, structural };

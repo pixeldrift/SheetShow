@@ -105,6 +105,8 @@ export type DesignItem = {
   /** Objects sharing a groupId move, rotate and scale together. The name is repeated on every member. */
   groupId?: string;
   groupName?: string;
+  /** Groups inside that group, outer to inner (see lib/groups.ts). */
+  inner?: { id: string; name?: string }[];
   /** Conditional formatting: show/hide this object or restyle it depending on a record's values. */
   /**
    * Set on every member of a group that stacks: its objects (rows, found as bands side by side) follow one another, and a row

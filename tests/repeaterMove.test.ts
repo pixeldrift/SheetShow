@@ -79,10 +79,12 @@ test("copies to layers: several shapes repeated give one group per copy", () => 
   const two = addToRepeater([repeater(), box("b", 1.6, 1.0, 0.3, 0.3)], "r", ["b"]);
   const out = copiesToLayers(two, "r", (k) => `Repeat ${k}`, nid);
   assert.equal(out.list.length, 8);
-  const groups = new Set(out.list.map((i) => i.groupId));
-  assert.equal(groups.size, 4);
-  assert.deepEqual([...new Set(out.list.map((i) => i.groupName))], ["Repeat 1", "Repeat 2", "Repeat 3", "Repeat 4"]);
-  for (const g of groups) assert.equal(out.list.filter((i) => i.groupId === g).length, 2, "no group of one");
+  // a group of groups: one outer group around the whole pattern, and one inner group per copy
+  assert.equal(new Set(out.list.map((i) => i.groupId)).size, 1);
+  const inner = new Set(out.list.map((i) => i.inner?.[0].id));
+  assert.equal(inner.size, 4);
+  assert.deepEqual([...new Set(out.list.map((i) => i.inner?.[0].name))], ["Repeat 1", "Repeat 2", "Repeat 3", "Repeat 4"]);
+  for (const g of inner) assert.equal(out.list.filter((i) => i.inner?.[0].id === g).length, 2, "no group of one");
 });
 
 test("around a circle, copies turn to face outward", () => {

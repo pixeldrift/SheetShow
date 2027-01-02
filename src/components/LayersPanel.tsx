@@ -3,6 +3,7 @@ import { ChevronDown, ChevronsUpDown, Database, Eye, EyeOff, FileImage, Filter, 
 import type { DesignItem } from "../types";
 import { fieldDisplayName } from "../lib/data";
 import { isLinked } from "./ItemShape";
+import { pathOf } from "../lib/groups";
 
 export const kindIcon = (item: DesignItem, size = 14) =>
   item.type === "text" ? (item.field?.startsWith("__") ? <Hash size={size} /> : <Type size={size} />) : item.type === "image" ? <FileImage size={size} /> : item.type === "line" ? <Minus size={size} /> : item.type === "code" ? <QrCode size={size} /> : item.type === "repeater" ? <PieChart size={size} /> : <Square size={size} />;
@@ -84,12 +85,12 @@ export function LayersPanel({ items, selectedItems, onSelect, onUpdate, onUpdate
     <div className="layer-list">
       {(() => {
         const pick = (ids: string[], e: React.MouseEvent) => { if (multi || e.shiftKey || e.metaKey || e.ctrlKey) { const have = selectedItems.map((x) => x.id); onSelect(ids.every((id) => have.includes(id)) ? have.filter((id) => !ids.includes(id)) : [...new Set([...have, ...ids])]); } else { onSelect(ids); } };
-        const itemRow = (item: DesignItem, indented: boolean): React.ReactNode => {
+        const itemRow = (item: DesignItem, depth: number): React.ReactNode => {
           const inside = item.type === "repeater" ? item.repeater?.source : undefined;
           const twirl = !!inside?.length && !flatLayers;
           const opened = twirl && openRepeaters.has(item.id);
           const row = (
-          <div key={item.id} data-layer-id={item.id} data-repeater={inside?.length ? item.id : undefined} className={`${selectedItems.some((x) => x.id === item.id) ? "layer-row selected" : "layer-row"}${indented ? " nested" : ""}${twirl ? " group" : ""}${dropClass(item.id)}`} onClick={(e) => pick([item.id], e)} onContextMenu={(e) => { if (onItemContextMenu && (e.nativeEvent as PointerEvent).pointerType !== "touch") { e.preventDefault(); onItemContextMenu(e, item); } }}>
+          <div key={item.id} data-layer-id={item.id} data-repeater={inside?.length ? item.id : undefined} style={depth ? { paddingLeft: 10 + 16 * depth } : undefined} className={`${selectedItems.some((x) => x.id === item.id) ? "layer-row selected" : "layer-row"}${twirl ? " group" : ""}${dropClass(item.id)}`} onClick={(e) => pick([item.id], e)} onContextMenu={(e) => { if (onItemContextMenu && (e.nativeEvent as PointerEvent).pointerType !== "touch") { e.preventDefault(); onItemContextMenu(e, item); } }}>
             {twirl && <button className="mini-button chev" aria-label={opened ? "Collapse repeater" : "Expand repeater"} onClick={(e) => { e.stopPropagation(); setOpenRepeaters((o) => { const n = new Set(o); if (n.has(item.id)) n.delete(item.id); else n.add(item.id); return n; }); }}><ChevronDown size={13} style={{ transform: opened ? undefined : "rotate(-90deg)" }} /></button>}
             <span className="layer-kind">{kindIcon(item, 13)}</span>
             <span className="layer-label" onClick={tapName(item.id, layerLabel(item))} title="Double-tap to rename">{renaming?.key === item.id ? nameEditor(item.id, (name) => onUpdate(item.id, { name: name || undefined })) : layerLabel(item)}{isLinked(item) ? <Database size={11} className="layer-linked" aria-label="Linked to your data" /> : null}{item.reference ? <em className="ref-tag">reference</em> : null}{item.rules?.length ? <Filter size={11} className="layer-rules" aria-label="Has conditional rules" /> : null}</span>
@@ -110,26 +111,33 @@ export function LayersPanel({ items, selectedItems, onSelect, onUpdate, onUpdate
         };
         const rows: React.ReactNode[] = [];
         const seen = new Set<string>();
-        for (const item of [...items].reverse()) {
-          if (!item.groupId || flatLayers) { rows.push(itemRow(item, false)); continue; }
-          if (seen.has(item.groupId)) continue;
-          seen.add(item.groupId);
-          const members = [...items].reverse().filter((m) => m.groupId === item.groupId);
-          const ids = members.map((m) => m.id);
-          const open = !collapsed.has(item.groupId);
-          const allHidden = members.every((m) => m.visible === false), allLocked = members.every((m) => m.locked);
-          rows.push(
-            <div key={`g-${item.groupId}`} data-layer-id={ids[0]} className={`${ids.every((id) => selectedItems.some((x) => x.id === id)) ? "layer-row group selected" : "layer-row group"}${dropClass(ids[0])}`} onClick={(e) => pick(ids, e)}>
-              <button className="mini-button chev" aria-label={open ? "Collapse group" : "Expand group"} onClick={(e) => { e.stopPropagation(); setCollapsed((c) => { const n = new Set(c); if (n.has(item.groupId!)) n.delete(item.groupId!); else n.add(item.groupId!); return n; }); }}><ChevronDown size={13} style={{ transform: open ? undefined : "rotate(-90deg)" }} /></button>
-              <span className="layer-kind"><Group size={13} /></span>
-              <span className="layer-label" onClick={tapName(`g-${item.groupId}`, item.groupName ?? "Group")} title="Double-tap to rename">{renaming?.key === `g-${item.groupId}` ? nameEditor(`g-${item.groupId}`, (name) => onRenameGroup(item.groupId!, name || "Group")) : <>{item.groupName ?? "Group"} <em>{members.length}</em></>}</span>
-              <button className="mini-button" title={allHidden ? "Show group" : "Hide group"} onClick={(e) => { e.stopPropagation(); onUpdateMany(ids, { visible: allHidden }); }}>{allHidden ? <EyeOff size={13} /> : <Eye size={13} />}</button>
-              <button className="mini-button" title={allLocked ? "Unlock group" : "Lock group"} onClick={(e) => { e.stopPropagation(); onUpdateMany(ids, { locked: !allLocked }); }}>{allLocked ? <Lock size={13} /> : <Unlock size={13} />}</button>
-              <span className="layer-grip" title="Drag to change the stacking order" aria-label="Drag group to reorder" role="button" onClick={(e) => e.stopPropagation()} onPointerDown={startDrag(ids[0], true)}><ChevronsUpDown size={14} /></span>
-            </div>,
-          );
-          if (open) members.forEach((m) => rows.push(itemRow(m, true)));
-        }
+        const indent = (depth: number): React.CSSProperties | undefined => (depth ? { paddingLeft: 10 + 16 * depth } : undefined);
+        // Groups can hold groups: each level lists the objects in front-to-back order, and a group row opens onto the next level down.
+        const level = (list: DesignItem[], depth: number) => {
+          for (const item of list) {
+            const path = pathOf(item);
+            if (path.length <= depth || flatLayers) { rows.push(itemRow(item, depth)); continue; }
+            const g = path[depth];
+            if (seen.has(g.id)) continue;
+            seen.add(g.id);
+            const members = list.filter((m) => pathOf(m)[depth]?.id === g.id);
+            const ids = members.map((m) => m.id);
+            const open = !collapsed.has(g.id);
+            const allHidden = members.every((m) => m.visible === false), allLocked = members.every((m) => m.locked);
+            rows.push(
+              <div key={`g-${g.id}`} data-layer-id={ids[0]} style={indent(depth)} className={`${ids.every((id) => selectedItems.some((x) => x.id === id)) ? "layer-row group selected" : "layer-row group"}${dropClass(ids[0])}`} onClick={(e) => pick(ids, e)}>
+                <button className="mini-button chev" aria-label={open ? "Collapse group" : "Expand group"} onClick={(e) => { e.stopPropagation(); setCollapsed((c) => { const n = new Set(c); if (n.has(g.id)) n.delete(g.id); else n.add(g.id); return n; }); }}><ChevronDown size={13} style={{ transform: open ? undefined : "rotate(-90deg)" }} /></button>
+                <span className="layer-kind"><Group size={13} /></span>
+                <span className="layer-label" onClick={tapName(`g-${g.id}`, g.name ?? "Group")} title="Double-tap to rename">{renaming?.key === `g-${g.id}` ? nameEditor(`g-${g.id}`, (name) => onRenameGroup(g.id, name || "Group")) : <>{g.name ?? "Group"} <em>{members.length}</em></>}</span>
+                <button className="mini-button" title={allHidden ? "Show group" : "Hide group"} onClick={(e) => { e.stopPropagation(); onUpdateMany(ids, { visible: allHidden }); }}>{allHidden ? <EyeOff size={13} /> : <Eye size={13} />}</button>
+                <button className="mini-button" title={allLocked ? "Unlock group" : "Lock group"} onClick={(e) => { e.stopPropagation(); onUpdateMany(ids, { locked: !allLocked }); }}>{allLocked ? <Lock size={13} /> : <Unlock size={13} />}</button>
+                {depth === 0 && <span className="layer-grip" title="Drag to change the stacking order" aria-label="Drag group to reorder" role="button" onClick={(e) => e.stopPropagation()} onPointerDown={startDrag(ids[0], true)}><ChevronsUpDown size={14} /></span>}
+              </div>,
+            );
+            if (open) level(members, depth + 1);
+          }
+        };
+        level([...items].reverse(), 0);
         return rows;
       })()}
       {!items.length && <p className="empty-note">Nothing on this template yet.</p>}

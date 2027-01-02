@@ -53,7 +53,7 @@ export function useSelectionOps({ history, items, selectedItems, selectedIds, se
   const repeatSelected = () => {
     if (!selectedItems.length) return;
     const minX = Math.min(...selectedItems.map((i) => i.x)), minY = Math.min(...selectedItems.map((i) => i.y));
-    const source = selectedItems.map((i) => ({ ...i, x: Number((i.x - minX).toFixed(4)), y: Number((i.y - minY).toFixed(4)), groupId: undefined, groupName: undefined, locked: undefined }));
+    const source = selectedItems.map((i) => ({ ...i, x: Number((i.x - minX).toFixed(4)), y: Number((i.y - minY).toFixed(4)), groupId: undefined, groupName: undefined, inner: undefined, locked: undefined }));
     const size = sourceSize(source);
     const id = uid();
     const gap = 0.1, count = 4;

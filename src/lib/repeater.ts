@@ -3,6 +3,7 @@ import { radialCopies, type RadialSpec } from "./radial";
 import { PX_PER_IN } from "./data";
 import { aabb, type Box } from "./align";
 import { DESIGN } from "./designColors";
+import { pathOf, withPath, type GroupRef } from "./groups";
 
 /**
  * A repeater copies something evenly: around a circle (radial) or along a line (linear).
@@ -119,7 +120,7 @@ export function copyBoxes(item: DesignItem): Box[] {
 /** A repeater from objects on the page: they are measured from their own top-left corner, and the repeater is placed so its first copy sits exactly where they are. */
 export function packRepeater(base: DesignItem, kids: DesignItem[]): DesignItem {
   const minX = Math.min(...kids.map((k) => k.x)), minY = Math.min(...kids.map((k) => k.y));
-  const source = kids.map((c) => ({ ...c, x: r4(c.x - minX), y: r4(c.y - minY), groupId: undefined, groupName: undefined, locked: undefined }));
+  const source = kids.map((c) => ({ ...c, x: r4(c.x - minX), y: r4(c.y - minY), groupId: undefined, groupName: undefined, inner: undefined, locked: undefined }));
   const spec = { ...base.repeater!, source };
   const o = firstCopyOrigin({ ...base, x: 0, y: 0, repeater: spec });
   return { ...base, x: r4(minX - o.x), y: r4(minY - o.y), repeater: spec };
@@ -179,7 +180,7 @@ function placeCopy(rep: DesignItem, source: DesignItem[], center: { x: number; y
     const local = { x: center.x + (s.x + s.w / 2 - size.w / 2), y: center.y + (s.y + s.h / 2 - size.h / 2) };
     const c = turn(turn(local, center, angle), rc, own);
     const rotation = (s.rotation ?? 0) + angle + own;
-    return { ...s, id: newId(), x: r4(c.x - s.w / 2), y: r4(c.y - s.h / 2), ...(rotation % 360 ? { rotation: r4(rotation) } : { rotation: undefined }), groupId: undefined, groupName: undefined };
+    return { ...s, id: newId(), x: r4(c.x - s.w / 2), y: r4(c.y - s.h / 2), ...(rotation % 360 ? { rotation: r4(rotation) } : { rotation: undefined }), groupId: undefined, groupName: undefined, inner: undefined };
   });
 }
 
@@ -199,8 +200,8 @@ export function copiesAsItems(rep: DesignItem, newId: () => string): DesignItem[
 
 const groupUp = (items: DesignItem[], name: string, newId: () => string): DesignItem[] => {
   if (items.length < 2) return items;
-  const groupId = newId();
-  return items.map((i) => ({ ...i, groupId, groupName: name }));
+  const ref: GroupRef = { id: newId(), name };
+  return items.map((i) => withPath(i, [ref, ...pathOf(i)]));
 };
 
 /**
@@ -218,13 +219,19 @@ export function releaseRepeater(list: DesignItem[], repeaterId: string, groupNam
 
 /**
  * Make every copy real. One shape repeated becomes that many shapes in one group; several shapes repeated become one group per copy,
- * so each repeat moves as a unit. Groups are one level deep, so there is no outer group around the copies.
+ * so each repeat moves as a unit, and a group around all the copies keeps the whole pattern together.
  */
 export function copiesToLayers(list: DesignItem[], repeaterId: string, groupName: (n: number) => string, newId: () => string): { list: DesignItem[]; ids: string[] } {
   const rep = list.find((i) => i.id === repeaterId);
   const copies = rep ? copiesAsItems(rep, newId) : [];
   if (!rep || !copies.length) return { list, ids: [repeaterId] };
-  const made = copies.length && copies[0].length > 1 ? copies.flatMap((c, n) => groupUp(c, groupName(n + 1), newId)) : groupUp(copies.flat(), groupName(0), newId);
+  let made: DesignItem[];
+  if (copies[0].length > 1) {
+    const each = copies.flatMap((c, n) => groupUp(c, groupName(n + 1), newId));
+    // A group of groups: every copy is its own group, and one group holds them all.
+    const outer: GroupRef | null = copies.length > 1 ? { id: newId(), name: groupName(0) } : null;
+    made = outer ? each.map((i) => withPath(i, [outer, ...pathOf(i)])) : each;
+  } else made = groupUp(copies.flat(), groupName(0), newId);
   return { list: replaceWith(list, repeaterId, made), ids: made.map((m) => m.id) };
 }
 
